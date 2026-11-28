@@ -237,6 +237,7 @@ id, name, sprite id, size in tiles, whether it blocks the ball, contact effect, 
 | Kind | Starter examples | Milestone |
 |---|---|---|
 | Static blockers | Rock, tree stump (was the post; renamed by the owner 2026-11-14, built in Milestone 4), low wall | 3 |
+| Trees (blockers) | Dead tree (round 2a). **Planned (owner, 2026-11-28): the weathered willow** (T01 V3 art, three looks of one object; sheet `docs/plans/milestone-9-trees.md`, waiting for sign-off) | 8 (dead tree), 9 (willow) |
 | Moving obstacles (not enemies; cannot be defeated) | Sliding block on a path, gate that opens and closes on a timer | 4 |
 | Destructibles | Crate that drops a pickup; secured crate that takes 2 hits (owner, 2026-11-14); cracked tile that breaks under the Anchor ability | 4 |
 | Guard rails (owner, 2026-11-15) | A thin, low, mostly see-through rail through the middle of a tile (straight, corner and 45° pieces) | 5b |
