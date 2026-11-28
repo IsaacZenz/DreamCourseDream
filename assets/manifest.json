@@ -1003,15 +1003,19 @@
     },
     "exit": {
       "file": "sprites/exit.png",
-      "frameWidth": 16,
-      "frameHeight": 10,
+      "frameWidth": 26,
+      "frameHeight": 15,
       "frames": [
         "closed",
+        "lit-a",
+        "lit-b",
+        "opening-1",
+        "opening-2",
         "open"
       ],
       "anchor": [
-        8,
-        5
+        13,
+        7
       ]
     },
     "star-yellow": {
@@ -3617,7 +3621,7 @@
     "wall-sheet-left": {
       "file": "sprites/wall-sheet-left.png",
       "frameWidth": 16,
-      "frameHeight": 48,
+      "frameHeight": 128,
       "frames": [
         "wall-earth-overhang",
         "wall-earth-rocks-large-1",
@@ -3634,21 +3638,21 @@
         0
       ],
       "heights": [
-        3,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48
+        5,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128
       ]
     },
     "wall-sheet-right": {
       "file": "sprites/wall-sheet-right.png",
       "frameWidth": 16,
-      "frameHeight": 48,
+      "frameHeight": 128,
       "frames": [
         "wall-earth-overhang",
         "wall-earth-rocks-large-1",
@@ -3665,15 +3669,15 @@
         8
       ],
       "heights": [
-        3,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48
+        5,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128
       ]
     },
     "willow-t01-a": {
@@ -4784,7 +4788,7 @@
     "wall-sheet-left@bog": {
       "file": "sprites/wall-sheet-left@bog.png",
       "frameWidth": 16,
-      "frameHeight": 48,
+      "frameHeight": 128,
       "frames": [
         "wall-earth-overhang",
         "wall-earth-rocks-large-1",
@@ -4801,21 +4805,21 @@
         0
       ],
       "heights": [
-        3,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48
+        5,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128
       ]
     },
     "wall-sheet-right@bog": {
       "file": "sprites/wall-sheet-right@bog.png",
       "frameWidth": 16,
-      "frameHeight": 48,
+      "frameHeight": 128,
       "frames": [
         "wall-earth-overhang",
         "wall-earth-rocks-large-1",
@@ -4832,15 +4836,15 @@
         8
       ],
       "heights": [
-        3,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48
+        5,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128
       ]
     },
     "willow-t01-a@bog": {
@@ -5951,7 +5955,7 @@
     "wall-sheet-left@thornwood": {
       "file": "sprites/wall-sheet-left@thornwood.png",
       "frameWidth": 16,
-      "frameHeight": 48,
+      "frameHeight": 128,
       "frames": [
         "wall-earth-overhang",
         "wall-earth-rocks-large-1",
@@ -5968,21 +5972,21 @@
         0
       ],
       "heights": [
-        3,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48
+        5,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128
       ]
     },
     "wall-sheet-right@thornwood": {
       "file": "sprites/wall-sheet-right@thornwood.png",
       "frameWidth": 16,
-      "frameHeight": 48,
+      "frameHeight": 128,
       "frames": [
         "wall-earth-overhang",
         "wall-earth-rocks-large-1",
@@ -5999,15 +6003,15 @@
         8
       ],
       "heights": [
-        3,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48
+        5,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128
       ]
     },
     "willow-t01-a@thornwood": {
@@ -7118,7 +7122,7 @@
     "wall-sheet-left@night": {
       "file": "sprites/wall-sheet-left@night.png",
       "frameWidth": 16,
-      "frameHeight": 48,
+      "frameHeight": 128,
       "frames": [
         "wall-earth-overhang",
         "wall-earth-rocks-large-1",
@@ -7135,21 +7139,21 @@
         0
       ],
       "heights": [
-        3,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48
+        5,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128
       ]
     },
     "wall-sheet-right@night": {
       "file": "sprites/wall-sheet-right@night.png",
       "frameWidth": 16,
-      "frameHeight": 48,
+      "frameHeight": 128,
       "frames": [
         "wall-earth-overhang",
         "wall-earth-rocks-large-1",
@@ -7166,15 +7170,15 @@
         8
       ],
       "heights": [
-        3,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48
+        5,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128
       ]
     },
     "willow-t01-a@night": {
@@ -8285,7 +8289,7 @@
     "wall-sheet-left@underground": {
       "file": "sprites/wall-sheet-left@underground.png",
       "frameWidth": 16,
-      "frameHeight": 48,
+      "frameHeight": 128,
       "frames": [
         "wall-earth-overhang",
         "wall-earth-rocks-large-1",
@@ -8302,21 +8306,21 @@
         0
       ],
       "heights": [
-        3,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48
+        5,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128
       ]
     },
     "wall-sheet-right@underground": {
       "file": "sprites/wall-sheet-right@underground.png",
       "frameWidth": 16,
-      "frameHeight": 48,
+      "frameHeight": 128,
       "frames": [
         "wall-earth-overhang",
         "wall-earth-rocks-large-1",
@@ -8333,15 +8337,15 @@
         8
       ],
       "heights": [
-        3,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48
+        5,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128
       ]
     },
     "willow-t01-a@underground": {
@@ -9452,7 +9456,7 @@
     "wall-sheet-left@starfall": {
       "file": "sprites/wall-sheet-left@starfall.png",
       "frameWidth": 16,
-      "frameHeight": 48,
+      "frameHeight": 128,
       "frames": [
         "wall-earth-overhang",
         "wall-earth-rocks-large-1",
@@ -9469,21 +9473,21 @@
         0
       ],
       "heights": [
-        3,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48
+        5,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128
       ]
     },
     "wall-sheet-right@starfall": {
       "file": "sprites/wall-sheet-right@starfall.png",
       "frameWidth": 16,
-      "frameHeight": 48,
+      "frameHeight": 128,
       "frames": [
         "wall-earth-overhang",
         "wall-earth-rocks-large-1",
@@ -9500,15 +9504,15 @@
         8
       ],
       "heights": [
-        3,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48
+        5,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128
       ]
     },
     "willow-t01-a@starfall": {
@@ -10619,7 +10623,7 @@
     "wall-sheet-left@spooky": {
       "file": "sprites/wall-sheet-left@spooky.png",
       "frameWidth": 16,
-      "frameHeight": 48,
+      "frameHeight": 128,
       "frames": [
         "wall-earth-overhang",
         "wall-earth-rocks-large-1",
@@ -10636,21 +10640,21 @@
         0
       ],
       "heights": [
-        3,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48
+        5,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128
       ]
     },
     "wall-sheet-right@spooky": {
       "file": "sprites/wall-sheet-right@spooky.png",
       "frameWidth": 16,
-      "frameHeight": 48,
+      "frameHeight": 128,
       "frames": [
         "wall-earth-overhang",
         "wall-earth-rocks-large-1",
@@ -10667,15 +10671,15 @@
         8
       ],
       "heights": [
-        3,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48,
-        48
+        5,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128
       ]
     },
     "willow-t01-a@spooky": {
