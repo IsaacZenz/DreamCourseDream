@@ -4,6 +4,8 @@
  * abilities, the stored gear, and starting or continuing a run. The game
  * opens here.
  */
+import { LIGHT_B } from './config';
+import { GENERATED_ID, TEST_COURSES } from '../content/courses';
 import Phaser from 'phaser';
 import { GEAR, GEAR_CATEGORIES } from '../content/gear';
 import { buyUpgrade } from '../sim/profile';
@@ -43,6 +45,11 @@ export class BurrowScene extends Phaser.Scene {
       openedFromUrl = true;
       if (window.location.search || window.location.hash) {
         this.scene.start('course');
+        return;
+      }
+      // Option B prototype build: only the course screen is ready, so it opens on a generated course.
+      if (LIGHT_B) {
+        this.scene.start('course', { courseIndex: TEST_COURSES.findIndex((c) => c.id === GENERATED_ID) });
         return;
       }
     }
