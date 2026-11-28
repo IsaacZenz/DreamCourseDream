@@ -130,6 +130,9 @@ export const SKY_B: Readonly<Record<string, SkyB>> = {
   'night-on-day': { ambient: [0.16, 0.2, 0.4], sun: [0.35, -0.75, 0.56], sunColour: [0.14, 0.18, 0.34] },
 };
 
+/** Option B trial theme: the day art, lit as night by the shader (owner's question B-Q2). */
+export const NIGHT_ON_DAY = 'night-on-day';
+
 /** The theme whose lamps a sky trial uses ("night-on-day" places night's lamps). */
 export function lampThemeOf(sky: string): string {
   return sky.replace(/-on-day$/u, '');

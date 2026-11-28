@@ -77,7 +77,7 @@ import { THEMES, biomeForRegion, themeForRegion } from '../content/biomes';
 import { pixelText } from './pixelText';
 import { LIGHT_B, RENDER_SCALE, VIEW_HEIGHT, VIEW_WIDTH } from './config';
 import { LightB, type StandingSprite } from './atmosphere/lightB';
-import { SKY_B, lampThemeOf } from '../content/atmosphere';
+import { NIGHT_ON_DAY, SKY_B, lampThemeOf } from '../content/atmosphere';
 import { COURSE_INTRO } from '../content/places';
 import { goRun, walking } from './nav';
 import practiceGreen from '../content/courses/practice-green.json';
@@ -423,7 +423,7 @@ export class CourseScene extends Phaser.Scene {
     this.tileImgs = [];
     // Round 2b: the region's theme (or the U panel's pick, or ?theme= / ?region= on a test course).
     this.theme = this.pickTheme();
-    this.cameras.main.setBackgroundColor(manifest.themes?.[this.theme]?.sky ?? '#1d2b53');
+    this.cameras.main.setBackgroundColor(manifest.themes?.[this.theme === NIGHT_ON_DAY ? 'night' : this.theme]?.sky ?? '#1d2b53');
     this.drawGround(course);
 
     panel = getPanel();
@@ -1095,7 +1095,7 @@ export class CourseScene extends Phaser.Scene {
   private drawGround(course: Course): void {
     // The same course always gets the same walls: generated and run courses by their seed, hand-built ones by name.
     const seed = this.runMode || this.isGenerated ? this.seed : course.name;
-    this.walls = getPanel().organicWalls ? new WallPainter(this, manifest, { seed, theme: this.theme === 'day' ? null : this.theme, overhang: getPanel().wallOverhang }) : null;
+    this.walls = getPanel().organicWalls ? new WallPainter(this, manifest, { seed, theme: this.artTheme, overhang: getPanel().wallOverhang }) : null;
     for (const p of buildDrawList(course)) if (p.kind !== 'exit') this.place(p);
     this.walls?.flush();
   }
@@ -1108,14 +1108,19 @@ export class CourseScene extends Phaser.Scene {
     if ((this.runMode || this.practiceMode) && session.run) return themeForRegion(session.run.region, session.run.seed);
     const params = new URLSearchParams(window.location.search);
     const t = params.get('theme');
-    if (t && (THEMES as readonly string[]).includes(t)) return t;
+    if (t && ((THEMES as readonly string[]).includes(t) || (LIGHT_B && t === NIGHT_ON_DAY))) return t;
     const n = Number(params.get('region'));
     return n ? themeForRegion(n) : 'day';
   }
 
+  /** The art's theme (null: the plain sprites). Option B's "night on day art" trial draws the day art. */
+  private get artTheme(): string | null {
+    return this.theme === 'day' || this.theme === NIGHT_ON_DAY ? null : this.theme;
+  }
+
   /** The sprite to draw for an id in this course's theme. */
   private sprite(id: string): string {
-    return themedSprite(manifest, id, this.theme === 'day' ? null : this.theme);
+    return themedSprite(manifest, id, this.artTheme);
   }
 
   private place(p: Placement): void {

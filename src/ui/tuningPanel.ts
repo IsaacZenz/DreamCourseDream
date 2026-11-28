@@ -7,6 +7,8 @@ import { THEMES } from '../content/biomes';
 import { DEFAULT_TUNING, TUNING_CONTROLS, getTuningValue, setTuningValue, type Tuning } from '../content/tuning';
 import { clearTuning, saveTuning } from '../save/tuningStore';
 import { buildLightLab, defaultLightLab, type LightLabValues } from './lightLab';
+import { LIGHT_B } from '../render/config';
+import { NIGHT_ON_DAY } from '../content/atmosphere';
 
 const CSS = `
 #tuning-panel { position: fixed; top: 0; right: 0; bottom: 0; width: 300px; overflow-y: auto; z-index: 10;
@@ -157,7 +159,8 @@ export class TuningPanel {
       scenery.textContent = this.showScenery ? 'Hide scenery' : 'Show scenery';
     });
     const theme = document.createElement('select');
-    for (const t of ['', ...THEMES]) {
+    // Option B prototype: also "night on day art" (the day art lit as night by the shader).
+    for (const t of ['', ...THEMES, ...(LIGHT_B ? [NIGHT_ON_DAY] : [])]) {
       const o = document.createElement('option');
       o.value = t;
       o.textContent = t ? `Theme: ${t}` : 'Theme: by region';

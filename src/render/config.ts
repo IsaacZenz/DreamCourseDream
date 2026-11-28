@@ -14,9 +14,11 @@ export function integerScale(windowWidth: number, windowHeight: number): number 
  * Round 9L option B prototype (owner, 2026-11-28): `?light=b` in the address
  * draws the game on a canvas the size of the screen, with the art scaled up by
  * a whole number (so every art pixel is still an exact square), and light and
- * shadow worked out per screen pixel by a shader. Off by default.
+ * shadow worked out per screen pixel by a shader. Off by default; a build made
+ * with VITE_LIGHT_B=1 has it on (for a test build, whose address can't carry `?light=b`).
  */
-export const LIGHT_B = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('light') === 'b';
+export const LIGHT_B =
+  typeof window !== 'undefined' && (new URLSearchParams(window.location.search).get('light') === 'b' || import.meta.env?.VITE_LIGHT_B === '1');
 
 /** How many screen pixels each art pixel covers when the canvas is screen-sized (option B); 1 otherwise. */
 export const RENDER_SCALE = LIGHT_B ? integerScale(window.innerWidth, window.innerHeight) : 1;
