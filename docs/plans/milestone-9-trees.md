@@ -1,6 +1,6 @@
 # Trees design sheet: the weathered willow
 
-**Status: waiting for the owner's review. Nothing on this sheet is built yet.**
+**Status: signed off by the owner 2026-11-28, with changes:** willows grow in **regions 1 and 2** ("for now"); **region 2 (bog) keeps dead trees as well**; the art is **the owner's own render**, so the licence question is settled. Everything else uses the defaults below. Section 3 shows the as-agreed version; section 7 records the answers.
 
 ## 0. Where this fits
 
@@ -83,21 +83,29 @@ it uses `sprite` as now. Nothing else in the object system changes.
 
 ---
 
-## 3. Where willows grow (Default)
+## 3. Where willows grow (owner, 2026-11-28; numbers Default)
 
-| Region (theme) | Groves | Extra obstacles | Crossroads |
+| Region (theme) | Groves | Extra obstacles (count unchanged) | Crossroads |
 |---|---|---|---|
-| 1 (day) | none (unchanged: region 1 has no set pieces) | none (unchanged: owner, 2026-11-21, round 2a question 10: region 1 keeps only a few low-risk obstacles) | unchanged |
-| 2 (bog) | **willow groves** (were dead trees) | **willow** takes the dead tree's weight of 3 | unchanged (rock, stump, dead tree) |
+| 1 (day) | none (unchanged: region 1 has no set pieces) | **willow joins the pick:** rock 2, stump 2, low wall 1, **willow 2** | unchanged |
+| 2 (bog) | **each grove is all willows or all dead trees, half and half** | **the dead tree's weight of 3 is shared:** dead tree 1.5, **willow 1.5** | unchanged (rock, stump, dead tree) |
 | 3 (thornwood) and later | dead trees, unchanged | dead trees, unchanged | unchanged |
 
-**Why region 2:** willows grow by water, and region 2 is the bog. Dead trees still suit thornwood and the dark
-themes. This gives each region its own kind of tree with no change to how many there are.
+**Region 1 (owner, 2026-11-28):** this updates the round 2a answer (question 10, "no dead trees in region 1").
+Region 1 still gets the same number of extra obstacles (1.3 per 100 tiles, about 4 to 8 a course); some of them
+are now willows instead of rocks, stumps and low walls. A willow is a thin trunk, about as easy to get round
+as a stump, so it stays "low risk".
+
+**Region 2 (owner, 2026-11-28: "bog should still have dead trees as well"):** a grove picks one kind of tree
+for the whole grove (Default), so a grove reads as one stand of trees rather than a mix. The tree weight in the
+extra obstacles stays 3 in total, so the number of trees is unchanged.
 
 **The one code change this needs (rule 4, "content is data"):** today the generator writes `'dead-tree'`
-straight into its code (`src/gen/generate.ts`, line 342). That moves into data: each region's detail
-settings (`DetailDef`, defined in `src/content/gen.ts`, values in `DETAIL` in `src/content/run.ts`) get a **`groveTree`** field, the object id the groves use.
-Region 2 says `willow`; region 3 says `dead-tree`. After this, a future tree is a data edit only.
+straight into its code (`src/gen/generate.ts`, line 342). That moves into data: each region's set piece settings
+(`DetailDef.setPieces`, defined in `src/content/gen.ts`, values in `DETAIL` in `src/content/run.ts`) get a
+**`groveTrees`** field, the weighted list of tree ids a grove may use. Region 2 says
+`{ willow: 1, 'dead-tree': 1 }`; region 3 says `{ 'dead-tree': 1 }`. The pick uses its own seeded random stream
+(`rng.fork('groves')`), so nothing else about the course changes. After this, a future tree is a data edit only.
 
 **Placement stays as it is.** Trees stand in tile centres, at least 1.2 tiles apart in a grove. Off-centre
 placement (so groves look less like a grid; noted in the review packs) would change the course format, so it
@@ -119,12 +127,12 @@ the art, not for play. (Default; Question 6.)
 3. **Object.** `willow` in `src/content/objects.ts`, with the numbers in section 1 and `variants`.
 4. **Looks.** The renderer picks a variant from the tile position for any blocker that has `variants`.
 5. **Data, not code.** `groveTree` in `DetailDef`; `src/gen/generate.ts` reads it instead of `'dead-tree'`.
-   Region 2 switches its grove and extra-obstacle tree to `willow`.
+   Regions 1 and 2 get the willow weights in section 3.
 6. **Test course.** `willows.json` in `src/content/courses/`.
 7. **Checks** (section 5), then screenshots of a region 2 course, then the owner's playtest.
 
 **Not in this sheet:** tree shadows (round 9c), theme versions of the willow (Question 3), off-centre placement
-(Question 4), new dead-tree art, and willows anywhere other than region 2.
+(Question 4), new dead-tree art, and willows in region 3 and later.
 
 ---
 
@@ -161,5 +169,11 @@ the art, not for play. (Default; Question 6.)
 
 ## 7. Sign-off
 
-Waiting for the owner. Record the date, any changes and the answers to section 6 here and in FEATURES.md
-section 6.
+**Owner, 2026-11-28:** "have the willow show up in region 1 and 2 for now. This is my render so we're good there.
+Bog should still have dead trees as well."
+
+| # | Answer |
+|---|---|
+| Q1 | **The owner's own render.** Recorded in `assets/LICENSES.md` as the owner's work for this project |
+| Q2 | **Changed: regions 1 and 2**, and region 2 keeps dead trees too (section 3) |
+| Q3 to Q7 | Defaults kept: no automatic recolour, tile-centred placement, dead-tree numbers with height 2.5, the test course kept, built with V3 as supplied |

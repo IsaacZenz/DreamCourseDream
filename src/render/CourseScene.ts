@@ -70,7 +70,7 @@ import { BLUE_STARS } from '../content/progress';
 import { LAST_REGION } from '../content/run';
 import { gearBoxes, getPanel, getTuning, preloadAssets, shared } from './shared';
 import { WallPainter } from './wallAtlas';
-import { buildDrawList, bumpTopDepth, courseBounds, groundBump, pickTile, project, tileDepth, type Placement } from './iso';
+import { buildDrawList, bumpTopDepth, courseBounds, groundBump, objectSprite, pickTile, project, tileDepth, type Placement } from './iso';
 import { frameIndex, themedSprite, type Manifest } from './manifest';
 import { THEMES, biomeForRegion, themeForRegion } from '../content/biomes';
 import { pixelText } from './pixelText';
@@ -1354,7 +1354,8 @@ export class CourseScene extends Phaser.Scene {
     const ball = ballNow(play);
     const moving = !!play.shot;
 
-    for (const b of play.blockers) show(b.uid, b.def.sprite, b.x, b.y, b.z);
+    // Owner, 2026-11-28: a blocker with several looks (the willow) shows the one its tile picks.
+    for (const b of play.blockers) show(b.uid, objectSprite(b.def, b.x, b.y), b.x, b.y, b.z);
     for (const m of play.movers) {
       const gate = m.def.motion.kind === 'gate' || m.def.motion.kind === 'linked';
       show(m.uid, m.def.sprite, m.x, m.y, m.z, gate ? { frame: m.open ? 'open' : 'closed' } : {});

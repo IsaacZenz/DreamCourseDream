@@ -124,7 +124,8 @@ export const DETAIL: readonly DetailDef[] = [
   {
     setPieces: null,
     // Owner, 2026-11-21 (round 2c): a few more low-risk obstacles in region 1 (about 4 to 8 a course; was 0.5 per 100).
-    extraObstacles: { per100: 1.3, weights: { rock: 2, stump: 2, 'low-wall': 1 } },
+    // Owner, 2026-11-28 (trees sheet section 3): willows join the pick; the count is unchanged.
+    extraObstacles: { per100: 1.3, weights: { rock: 2, stump: 2, 'low-wall': 1, willow: 2 } },
     scenery: { per100: 4, cluster: [1, 3], weights: { tuft: 4, flowers: 3, pebbles: 2, fireflies: 1 } },
   },
   {
@@ -139,10 +140,13 @@ export const DETAIL: readonly DetailDef[] = [
       oneWideChance: 0,
       // Round 2b (sheet sections 2.2 and 2.3).
       drawbridgeChance: 0.3,
+      // Owner, 2026-11-28 (trees sheet section 3): the bog keeps dead trees as well as willows; each grove is one kind.
+      groveTrees: { willow: 1, 'dead-tree': 1 },
     },
     linkedGateChance: 0.25,
     // Built 2026-11-21: 1.0, not the sheet's 1.5, because the groves' trees already add obstacles (target about 2 per 100 tiles).
-    extraObstacles: { per100: 1.0, weights: { rock: 2, stump: 2, 'low-wall': 1, 'dead-tree': 3 } },
+    // Owner, 2026-11-28: the dead tree's weight of 3 is shared with the willow, so the number of trees is unchanged.
+    extraObstacles: { per100: 1.0, weights: { rock: 2, stump: 2, 'low-wall': 1, 'dead-tree': 1.5, willow: 1.5 } },
     scenery: { per100: 6, cluster: [1, 4], weights: { tuft: 3, flowers: 2, pebbles: 2, mushrooms: 4, leaves: 2, fireflies: 2 } },
   },
   {
@@ -155,6 +159,7 @@ export const DETAIL: readonly DetailDef[] = [
       railChance: 0.5,
       oneWideChance: 0.3,
       drawbridgeChance: 0.5,
+      groveTrees: { 'dead-tree': 1 },
     },
     linkedGateChance: 0.4,
     // Built 2026-11-21: 1.5, not the sheet's 2.5, because the groves' trees already add obstacles (target about 3 per 100 tiles).

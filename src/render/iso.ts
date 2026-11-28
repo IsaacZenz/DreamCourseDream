@@ -269,6 +269,26 @@ export function groundBump(tile: Tile): number {
 }
 
 /**
+ * Owner, 2026-11-28 (trees sheet section 2): which of `count` looks the thing
+ * on tile (x, y) shows. Picked from the tile alone, like the ground bumps but
+ * with its own mix so the two do not line up: the same tile always gets the
+ * same look, on every frame, reload and replay. Display only.
+ */
+export function tileVariant(x: number, y: number, count: number): number {
+  if (count <= 1) return 0;
+  let h = (Math.floor(x) * 1103515245 + Math.floor(y) * 2654435761 + 0x5bd1e995) | 0;
+  h = Math.imul(h ^ (h >>> 15), 2246822519);
+  h = Math.imul(h ^ (h >>> 13), 3266489917);
+  const r = ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  return Math.min(count - 1, Math.floor(r * count));
+}
+
+/** The sprite id an object on tile (x, y) shows: one of its `variants` if it has them, else its `sprite`. */
+export function objectSprite(def: { readonly sprite: string; readonly variants?: readonly string[] }, x: number, y: number): string {
+  return def.variants?.length ? def.variants[tileVariant(x, y, def.variants.length)]! : def.sprite;
+}
+
+/**
  * The draw depth for a raised (ground bump) tile top: just under anything
  * standing on the row behind it, so its lifted back edge never covers the
  * feet of the ball, the armadillo or an enemy there. Only where the tiles

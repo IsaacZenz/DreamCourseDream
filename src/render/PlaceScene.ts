@@ -21,7 +21,7 @@ import { courseModLabel } from './courseModView';
 import { BagMenu } from './bagMenu';
 import { prefetch } from './genQueue';
 import { WallPainter } from './wallAtlas';
-import { buildDrawList, bumpTopDepth, courseBounds, groundBump, project, tileDepth } from './iso';
+import { buildDrawList, bumpTopDepth, courseBounds, groundBump, objectSprite, project, tileDepth } from './iso';
 import { frameIndex, themedSprite } from './manifest';
 import { NODE_NAME, nodeInfo } from './MapScene';
 import { goRun } from './nav';
@@ -339,7 +339,8 @@ export class PlaceScene extends Phaser.Scene {
       const x = o.x + 0.5;
       const y = o.y + 0.5;
       const q = this.onGround(x, y);
-      this.image(def.sprite, m.sprites[this.sprite(def.sprite)]?.frames[0] ?? 'idle', q.x, q.y, this.standingDepth(x, y));
+      const sprite = 'variants' in def ? objectSprite(def, x, y) : def.sprite;
+      this.image(sprite, m.sprites[this.sprite(sprite)]?.frames[0] ?? 'idle', q.x, q.y, this.standingDepth(x, y));
     }
     // Scenery, lying on the ground; fireflies float and flicker.
     g.scenery.forEach((s, k) => {
