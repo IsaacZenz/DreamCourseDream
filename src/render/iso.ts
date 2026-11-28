@@ -269,6 +269,63 @@ export function groundBump(tile: Tile): number {
 }
 
 /**
+ * Owner, 2026-11-28 (trees sheet section 2): which of `count` looks the thing
+ * on tile (x, y) shows. Picked from the tile alone, like the ground bumps but
+ * with its own mix so the two do not line up: the same tile always gets the
+ * same look, on every frame, reload and replay. Display only.
+ */
+export function tileVariant(x: number, y: number, count: number): number {
+  if (count <= 1) return 0;
+  let h = (Math.floor(x) * 1103515245 + Math.floor(y) * 2654435761 + 0x5bd1e995) | 0;
+  h = Math.imul(h ^ (h >>> 15), 2246822519);
+  h = Math.imul(h ^ (h >>> 13), 3266489917);
+  const r = ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  return Math.min(count - 1, Math.floor(r * count));
+}
+
+/** How near two things of the same kind must be to count as neighbours that should look different (tiles). */
+const LOOK_NEAR = 1.5;
+/** Further out, a different look is still preferred when one is free. */
+const LOOK_FAR = 2.25;
+
+/**
+ * Owner, 2026-11-28: the looks for a set of objects with `variants` (the
+ * willows on a course), so that **neighbours of the same kind never look the
+ * same**. Each object starts from its tile's look (`tileVariant`). Going
+ * through them in a fixed order (row by row), an object takes the first look,
+ * from its own onwards, that no earlier one of its kind within 2.25 tiles has;
+ * failing that, one that none within 1.5 tiles has; failing that, its own.
+ * Trees stand at least 1.2 tiles apart, so at most two earlier neighbours are
+ * within 1.5 and three looks always cover them. Display only, and it depends
+ * on nothing but the course, so the same course always looks the same.
+ */
+export function objectLooks<T extends { readonly x: number; readonly y: number; readonly def: { readonly id: string; readonly sprite: string; readonly variants?: readonly string[] } }>(
+  items: readonly T[],
+): Map<T, string> {
+  const out = new Map<T, string>();
+  const order = [...items].sort((a, b) => a.y - b.y || a.x - b.x);
+  const done: { item: T; look: number }[] = [];
+  for (const it of order) {
+    const looks = it.def.variants;
+    if (!looks?.length) {
+      out.set(it, it.def.sprite);
+      continue;
+    }
+    const own = tileVariant(it.x, it.y, looks.length);
+    const usedWithin = (r: number) =>
+      new Set(done.filter((d) => d.item.def.id === it.def.id && Math.hypot(d.item.x - it.x, d.item.y - it.y) < r).map((d) => d.look));
+    const far = usedWithin(LOOK_FAR);
+    const near = usedWithin(LOOK_NEAR);
+    const tries = looks.map((_, k) => (own + k) % looks.length);
+    const look = tries.find((k) => !far.has(k)) ?? tries.find((k) => !near.has(k)) ?? own;
+    done.push({ item: it, look });
+    out.set(it, looks[look]!);
+  }
+  return out;
+}
+
+
+/**
  * The draw depth for a raised (ground bump) tile top: just under anything
  * standing on the row behind it, so its lifted back edge never covers the
  * feet of the ball, the armadillo or an enemy there. Only where the tiles

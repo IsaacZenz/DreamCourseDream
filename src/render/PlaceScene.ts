@@ -21,7 +21,7 @@ import { courseModLabel } from './courseModView';
 import { BagMenu } from './bagMenu';
 import { prefetch } from './genQueue';
 import { WallPainter } from './wallAtlas';
-import { buildDrawList, bumpTopDepth, courseBounds, groundBump, project, tileDepth } from './iso';
+import { buildDrawList, bumpTopDepth, courseBounds, groundBump, objectLooks, project, tileDepth } from './iso';
 import { frameIndex, themedSprite } from './manifest';
 import { NODE_NAME, nodeInfo } from './MapScene';
 import { goRun } from './nav';
@@ -343,14 +343,17 @@ export class PlaceScene extends Phaser.Scene {
         }
       });
     }
-    // Rocks, stumps and trees.
-    for (const o of g.objects) {
+    // Rocks, stumps and trees (owner, 2026-11-28: neighbouring willows look different).
+    const placed = g.objects.flatMap((o) => {
       const def = OBJECTS.get(o.id);
-      if (!def) continue;
-      const x = o.x + 0.5;
-      const y = o.y + 0.5;
+      return def ? [{ x: o.x + 0.5, y: o.y + 0.5, def: { id: def.id, sprite: def.sprite, ...('variants' in def && def.variants && { variants: def.variants }) } }] : [];
+    });
+    const looks = objectLooks(placed);
+    for (const o of placed) {
+      const { x, y } = o;
       const q = this.onGround(x, y);
-      this.image(def.sprite, m.sprites[this.sprite(def.sprite)]?.frames[0] ?? 'idle', q.x, q.y, this.standingDepth(x, y));
+      const sprite = looks.get(o) ?? o.def.sprite;
+      this.image(sprite, m.sprites[this.sprite(sprite)]?.frames[0] ?? 'idle', q.x, q.y, this.standingDepth(x, y));
     }
     // Scenery, lying on the ground; fireflies float and flicker.
     g.scenery.forEach((s, k) => {

@@ -55,6 +55,11 @@ export interface DetailDef {
     readonly oneWideChance: number;
     /** Round 2b: chance a moat's bridge is a drawbridge (up until its switch is pressed). */
     readonly drawbridgeChance?: number;
+    /**
+     * Owner, 2026-11-28 (trees sheet section 3): the trees a grove may use, as
+     * blocker ids by weight. Each grove picks one kind for all its trees.
+     */
+    readonly groveTrees: Readonly<Record<string, number>>;
   } | null;
   /** Round 2b: chance a course gets a linked gate across one passage, with its switch in the area before. */
   readonly linkedGateChance?: number;

@@ -1,0 +1,2 @@
+T01 V3 — weathered willow sprites
+Three 24x48 RGBA PNGs, anchor [12,45], idle frame. Binary alpha, shared ten-color palette, no cast shadows. Converted from approved refined concept by resampling and palette reduction. Replace V2 assets in Claude Artifact only. Preserve placement, rendering, dimensions and anchors; distribution is deliberately a test fixture. Do not commit or create branches. Compare at native and enlarged nearest-neighbor scales.

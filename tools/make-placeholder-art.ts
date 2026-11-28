@@ -1103,10 +1103,11 @@ const sprites: Record<string, SpriteEntry> = {};
 /** Every sprite's image, kept for the theme sets made at the end (round 2b). */
 const images = new Map<string, { img: Image; frameWidth: number; frameHeight: number; frames: string[]; anchor: P; heights?: number[] }>();
 
-function emit(id: string, img: Image, frameWidth: number, frameHeight: number, frames: string[], anchor: P, heights?: number[]): void {
+function emit(id: string, img: Image, frameWidth: number, frameHeight: number, frames: string[], anchor: P, heights?: number[], bytes?: Buffer): void {
   const file = `sprites/${id}.png`;
   mkdirSync(join(OUT, 'sprites'), { recursive: true });
-  writeFileSync(join(OUT, file), encodePng(img));
+  // A brand-new drawn sprite is copied byte for byte (owner, 2026-11-28: supplied art stays exactly as delivered).
+  writeFileSync(join(OUT, file), bytes ?? encodePng(img));
   sprites[id] = { file, frameWidth, frameHeight, frames, anchor };
   images.set(id, { img, frameWidth, frameHeight, frames, anchor, ...(heights && { heights }) });
   if (heights) sprites[id] = { ...sprites[id]!, heights };
@@ -1136,8 +1137,13 @@ const THEMES: Record<string, { sky: string; recolour: Recolour }> = {
   spooky: { sky: '#2a2a36', recolour: (r, g, b) => { const l = lum(r, g, b); return [l * 0.72 + b * 0.2 + 10, l * 0.88 + 8, l * 0.7 + r * 0.25 + 14]; } },
 };
 
-/** Which sprites a theme recolours. */
-const themed = (id: string) => /^(tile-|face-|scenery-|wall-)/.test(id) || ['water-shore', 'rock', 'stump', 'dead-tree', 'low-wall', 'drawbridge-up'].includes(id);
+/**
+ * Which sprites a theme recolours. Owner, 2026-11-28: the willow's looks too,
+ * as a stand-in until the owner's own theme art (art/drawn/willow-t01-a@bog.png
+ * and so on) replaces the recolour. The day look stays exactly as supplied.
+ */
+const themed = (id: string) =>
+  /^(tile-|face-|scenery-|wall-|willow-)/.test(id) || ['water-shore', 'rock', 'stump', 'dead-tree', 'low-wall', 'drawbridge-up'].includes(id);
 
 function recolourImage(src: Image, f: Recolour): Image {
   const out = new Image(src.width, src.height);
@@ -2148,7 +2154,8 @@ const DRAWN = join(ROOT, 'art', 'drawn');
 const drawnFiles = existsSync(DRAWN) ? readdirSync(DRAWN).filter((f) => f.endsWith('.png')).sort() : [];
 function applyDrawn(file: string): void {
   const id = file.slice(0, -4);
-  const img = decodePng(readFileSync(join(DRAWN, file)), `art/drawn/${file}`);
+  const bytes = readFileSync(join(DRAWN, file));
+  const img = decodePng(bytes, `art/drawn/${file}`);
   const metaFile = join(DRAWN, `${id}.json`);
   const old = images.get(id);
   if (old) {
@@ -2166,7 +2173,7 @@ function applyDrawn(file: string): void {
   if (!Number.isInteger(cols) || !Number.isInteger(rows) || cols * rows < meta.frames.length) {
     throw new Error(`art/drawn/${file} (${img.width}x${img.height}) does not hold ${meta.frames.length} frames of ${meta.frameWidth}x${meta.frameHeight}.`);
   }
-  emit(id, img, meta.frameWidth, meta.frameHeight, meta.frames, meta.anchor);
+  emit(id, img, meta.frameWidth, meta.frameHeight, meta.frames, meta.anchor, undefined, bytes);
 }
 /**
  * Organic wall textures (owner, 2026-11-26) arrive as one drawn file per
