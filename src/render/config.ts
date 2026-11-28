@@ -11,14 +11,39 @@ export function integerScale(windowWidth: number, windowHeight: number): number 
 }
 
 /**
- * Round 9L option B prototype (owner, 2026-11-28): `?light=b` in the address
- * draws the game on a canvas the size of the screen, with the art scaled up by
- * a whole number (so every art pixel is still an exact square), and light and
- * shadow worked out per screen pixel by a shader. Off by default; a build made
- * with VITE_LIGHT_B=1 has it on (for a test build, whose address can't carry `?light=b`).
+ * Option B (owner, 2026-11-28; docs/plans/milestone-9-light.md section 9):
+ * the game draws on a canvas the size of the screen, and every camera scales
+ * the art by a whole number (RENDER_SCALE), so every art pixel is still an
+ * exact square while light and shadow are worked out per screen pixel.
+ * `?light=a` in the address goes back to option A (a 384 x 216 canvas
+ * stretched by the browser, with the flat light map), for comparing.
  */
-export const LIGHT_B =
-  typeof window !== 'undefined' && (new URLSearchParams(window.location.search).get('light') === 'b' || import.meta.env?.VITE_LIGHT_B === '1');
+export const LIGHT_B = typeof window === 'undefined' || new URLSearchParams(window.location.search).get('light') !== 'a';
 
-/** How many screen pixels each art pixel covers when the canvas is screen-sized (option B); 1 otherwise. */
-export const RENDER_SCALE = LIGHT_B ? integerScale(window.innerWidth, window.innerHeight) : 1;
+/** How many screen pixels each art pixel covers (option B); 1 with option A. Changes when the window is resized. */
+export let RENDER_SCALE = LIGHT_B && typeof window !== 'undefined' ? integerScale(window.innerWidth, window.innerHeight) : 1;
+
+/** The window was resized: the new whole-number scale (option B). */
+export function setRenderScale(scale: number): void {
+  RENDER_SCALE = scale;
+}
+
+/** A camera scaled from the top left, so its scroll is the world point at the screen's top left, as with a 384 x 216 canvas. */
+interface PixelCamera {
+  setOrigin(x: number, y?: number): unknown;
+  setZoom(z: number): unknown;
+  useBounds: boolean;
+}
+
+/**
+ * Set a scene's camera for option B: scaled from its top left by
+ * `zoom` x RENDER_SCALE. `zoom` is the scene's own zoom (1 = the normal
+ * view; the opening zoom and the overview use others). Phaser's own bounds
+ * clamp assumes a camera scaled from its middle, so scenes keep their camera
+ * inside the world themselves.
+ */
+export function pixelCamera(cam: PixelCamera, zoom = 1): void {
+  cam.setOrigin(0, 0);
+  cam.setZoom(zoom * RENDER_SCALE);
+  cam.useBounds = false;
+}

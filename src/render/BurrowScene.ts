@@ -4,12 +4,10 @@
  * abilities, the stored gear, and starting or continuing a run. The game
  * opens here.
  */
-import { LIGHT_B } from './config';
-import { GENERATED_ID, TEST_COURSES } from '../content/courses';
 import Phaser from 'phaser';
 import { GEAR, GEAR_CATEGORIES } from '../content/gear';
 import { buyUpgrade } from '../sim/profile';
-import { VIEW_HEIGHT, VIEW_WIDTH } from './config';
+import { VIEW_HEIGHT, VIEW_WIDTH, pixelCamera } from './config';
 import { pixelText } from './pixelText';
 import { drawRows, progressRows, type MenuRow } from './progressMenu';
 import { BOSS_FIGHTS, continueRun, debugBossFight, debugRegionTwo, newRunSeed, persist, resetProgress, session, startRun } from './runSession';
@@ -40,16 +38,13 @@ export class BurrowScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Option B: a screen-sized canvas, the art scaled by a whole number (config.ts).
+    pixelCamera(this.cameras.main);
     // An address that names a course or a run (?course=, ?run=, #<course id>) goes straight to it, for testing.
     if (!openedFromUrl) {
       openedFromUrl = true;
       if (window.location.search || window.location.hash) {
         this.scene.start('course');
-        return;
-      }
-      // Option B prototype build: only the course screen is ready, so it opens on a generated course.
-      if (LIGHT_B) {
-        this.scene.start('course', { courseIndex: TEST_COURSES.findIndex((c) => c.id === GENERATED_ID) });
         return;
       }
     }

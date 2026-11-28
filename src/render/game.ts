@@ -1,16 +1,17 @@
 import Phaser from 'phaser';
+import './pixelStrokes';
 import { CourseScene } from './CourseScene';
 import { MapScene } from './MapScene';
 import { TownScene } from './TownScene';
 import { BurrowScene } from './BurrowScene';
 import { PlaceScene } from './PlaceScene';
-import { LIGHT_B, RENDER_SCALE, VIEW_HEIGHT, VIEW_WIDTH, integerScale } from './config';
+import { LIGHT_B, RENDER_SCALE, VIEW_HEIGHT, VIEW_WIDTH, integerScale, setRenderScale } from './config';
 
 export function startGame(parent: HTMLElement): Phaser.Game {
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
-    // Option B prototype: the canvas is the screen's size; the camera scales the art by RENDER_SCALE.
+    // Option B: the canvas is the screen's size; each camera scales the art by RENDER_SCALE (config.ts).
     width: VIEW_WIDTH * RENDER_SCALE,
     height: VIEW_HEIGHT * RENDER_SCALE,
     backgroundColor: '#1d2b53',
@@ -24,11 +25,22 @@ export function startGame(parent: HTMLElement): Phaser.Game {
     scene: [BurrowScene, CourseScene, MapScene, TownScene, PlaceScene],
   });
 
-  if (!LIGHT_B) {
-    window.addEventListener('resize', () => {
-      game.scale.setZoom(integerScale(window.innerWidth, window.innerHeight));
-    });
-  }
+  window.addEventListener('resize', () => {
+    const scale = integerScale(window.innerWidth, window.innerHeight);
+    if (!LIGHT_B) {
+      game.scale.setZoom(scale);
+      return;
+    }
+    // Option B: resize the canvas and rescale every running scene's camera by the same factor.
+    if (scale === RENDER_SCALE) return;
+    const factor = scale / RENDER_SCALE;
+    setRenderScale(scale);
+    game.scale.resize(VIEW_WIDTH * scale, VIEW_HEIGHT * scale);
+    for (const scene of game.scene.getScenes(true)) {
+      const cam = scene.cameras.main;
+      cam.setSize(VIEW_WIDTH * scale, VIEW_HEIGHT * scale).setZoom(cam.zoom * factor);
+    }
+  });
 
   return game;
 }

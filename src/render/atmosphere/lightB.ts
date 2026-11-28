@@ -25,7 +25,11 @@ import type { Course } from '../../sim/course';
 import { tileAt } from '../../sim/course';
 import { triangles } from '../../sim/tileShape';
 import { groundBump } from '../iso';
-import { VIEW_HEIGHT, VIEW_WIDTH } from '../config';
+import { RENDER_SCALE, VIEW_HEIGHT, VIEW_WIDTH } from '../config';
+
+/** The sprite mask, in art pixels: big enough for the view zoomed out to about 0.38 (the overview). */
+const MASK_W = 1024;
+const MASK_H = 576;
 
 const MAX_LIGHTS = 16;
 const NO_OCC = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('noocc') === '1';
@@ -56,6 +60,8 @@ precision mediump float;
 varying vec2 outTexCoord;
 uniform vec2 uScroll;
 uniform vec2 uView;
+uniform vec2 uMaskOrigin;
+uniform vec2 uMaskSize;
 uniform vec2 uGrid;
 uniform sampler2D uHeight;
 uniform sampler2D uInfo;
@@ -200,7 +206,7 @@ float visible(vec3 P, vec3 dir, float maxT, float self, vec2 lightXY, float isPo
 }
 
 float maskIndex(vec2 sc) {
-  vec2 uv = (floor(sc) + 0.5) / uView;
+  vec2 uv = (floor(sc - uMaskOrigin) + 0.5) / uMaskSize;
   if (uMaskFlip > 0.5) uv.y = 1.0 - uv.y;
   vec4 m = texture2D(uMask, uv);
   if (m.a < 0.9) return 0.0;
@@ -208,15 +214,16 @@ float maskIndex(vec2 sc) {
 }
 
 void main () {
-  vec2 sc = vec2(outTexCoord.x, 1.0 - outTexCoord.y) * uView;
-  vec2 s = sc + uScroll;
+  // uView: the part of the world on screen (384 x 216 divided by the camera's own zoom).
+  vec2 s = vec2(outTexCoord.x, 1.0 - outTexCoord.y) * uView + uScroll;
+  vec2 sc = s;
   vec3 P = vec3(0.0);
   vec3 N = vec3(0.0, 0.0, 1.0);
   float self = -1.0;
   // Which surface this is, is decided at the middle of the ART pixel, so the light's
   // shapes line up exactly with the art's edges; the light itself is worked out
   // at the screen pixel (onPlane below), so it stays smooth.
-  vec2 sMid = floor(sc) + 0.5 + uScroll;
+  vec2 sMid = floor(s) + 0.5;
   bool hit = castTerrain(sMid, P);
   bool sprite = false;
   float idx = maskIndex(sc);
@@ -323,6 +330,8 @@ export class LightB {
   private readonly zMax: number;
   private state = {
     scroll: [0, 0],
+    view: [VIEW_WIDTH, VIEW_HEIGHT],
+    maskOrigin: [0, 0],
     sun: { ambient: [1, 1, 1], dir: [0, 0, 1], colour: [0, 0, 0] } as SunLight,
     lightPos: new Float32Array(MAX_LIGHTS * 4),
     lightCol: new Float32Array(MAX_LIGHTS * 4),
@@ -364,7 +373,8 @@ export class LightB {
     heights.refresh();
     this.zMax = top + 0.5;
 
-    this.mask = scene.add.renderTexture(0, 0, VIEW_WIDTH, VIEW_HEIGHT).setVisible(false);
+    // Big enough for the overview's zoomed-out view (down to MASK_SCALE of the normal zoom).
+    this.mask = scene.add.renderTexture(0, 0, MASK_W, MASK_H).setVisible(false);
     // Per sprite, three texels down a column (red, green, blue only: browsers alter colours where alpha isn't 255).
     this.spriteTex = scene.textures.createCanvas(`${key}-s`, 256, 3)!;
     this.spriteData = this.spriteTex.getContext().createImageData(256, 3);
@@ -384,7 +394,9 @@ export class LightB {
             set('uMask', 2);
             set('uSprites', 3);
             set('uMaskFlip', 1);
-            set('uView', [VIEW_WIDTH, VIEW_HEIGHT]);
+            set('uView', st.view);
+            set('uMaskOrigin', st.maskOrigin);
+            set('uMaskSize', [MASK_W, MASK_H]);
             set('uGrid', [gridW, gridH]);
             set('uZMax', zMax);
             set('uScroll', st.scroll);
@@ -428,7 +440,16 @@ export class LightB {
     const sx = cam.scrollX;
     const sy = cam.scrollY;
     const st = this.state;
+    // The camera's own zoom (the opening zoom, the overview): the screen shows 384 x 216 divided by it.
+    const zoom = cam.zoom / RENDER_SCALE;
+    const vw = VIEW_WIDTH / zoom;
+    const vh = VIEW_HEIGHT / zoom;
+    this.shader.setSize(vw, vh);
     st.scroll = [sx, sy];
+    st.view = [vw, vh];
+    const mx = Math.round(sx);
+    const my = Math.round(sy);
+    st.maskOrigin = [mx, my];
     const len = Math.hypot(...sun.dir) || 1;
     st.sun = { ...sun, dir: [sun.dir[0] / len, sun.dir[1] / len, sun.dir[2] / len] };
 
@@ -449,7 +470,7 @@ export class LightB {
       for (let k = 0; k < 8; k++) d[Math.floor(k / 3) * 1024 + n * 4 + (k % 3)] = bytes[k]!;
       saved.push({ img: s.img, tint: s.img.tintTopLeft, mode: s.img.tintMode });
       s.img.setTint(n << 16).setTintMode(Phaser.TintModes.FILL);
-      this.mask.draw(s.img, -sx, -sy);
+      this.mask.draw(s.img, -mx, -my);
     });
     for (let i = 0; i < 768; i++) d[i * 4 + 3] = 255;
     this.mask.render();
@@ -470,7 +491,7 @@ export class LightB {
     st.occCount = NO_OCC ? 0 : casters.length;
 
     // Lights: the ones nearest the middle of the view.
-    const mid = { x: sx + VIEW_WIDTH / 2, y: sy + VIEW_HEIGHT / 2 };
+    const mid = { x: sx + vw / 2, y: sy + vh / 2 };
     const near = [...lights]
       .map((l) => ({ l, d: Math.hypot((l.x - l.y) * 16 - mid.x, (l.x + l.y) * 8 - l.z * 16 - mid.y) }))
       .sort((a, b) => a.d - b.d)

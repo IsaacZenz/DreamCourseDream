@@ -28,7 +28,7 @@ import { goRun } from './nav';
 import { pixelText } from './pixelText';
 import { BOSS_FIGHTS, debugBossFight, persist, session } from './runSession';
 import { gearBoxes, getPanel, preloadAssets, shared } from './shared';
-import { VIEW_HEIGHT, VIEW_WIDTH } from './config';
+import { VIEW_HEIGHT, VIEW_WIDTH, pixelCamera } from './config';
 
 const UI_TEXT = 0xf0f0f0;
 const UI_DIM = 0xa0a8c0;
@@ -159,6 +159,8 @@ export class PlaceScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Option B: a screen-sized canvas, the art scaled by a whole number (config.ts).
+    pixelCamera(this.cameras.main);
     preloadAssets(this);
     const run = session.run;
     if (!run) return void this.scene.start('burrow');

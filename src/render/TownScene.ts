@@ -26,7 +26,7 @@ import {
   type RunState,
   type ShopKind,
 } from '../sim/run';
-import { VIEW_HEIGHT, VIEW_WIDTH } from './config';
+import { VIEW_HEIGHT, VIEW_WIDTH, pixelCamera } from './config';
 import { pixelText } from './pixelText';
 import { gearBoxes } from './shared';
 import type { Pocket } from '../sim/pockets';
@@ -110,6 +110,8 @@ export class TownScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Option B: a screen-sized canvas, the art scaled by a whole number (config.ts).
+    pixelCamera(this.cameras.main);
     preloadAssets(this);
     const run = session.run;
     if (!run || (run.status !== 'shop' && run.status !== 'cache')) {

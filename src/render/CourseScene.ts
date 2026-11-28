@@ -75,7 +75,7 @@ import { buildDrawList, bumpTopDepth, courseBounds, groundBump, pickTile, projec
 import { frameIndex, themedSprite, type Manifest } from './manifest';
 import { THEMES, biomeForRegion, themeForRegion } from '../content/biomes';
 import { pixelText } from './pixelText';
-import { LIGHT_B, RENDER_SCALE, VIEW_HEIGHT, VIEW_WIDTH } from './config';
+import { LIGHT_B, VIEW_HEIGHT, VIEW_WIDTH, pixelCamera } from './config';
 import { LightB, type StandingSprite } from './atmosphere/lightB';
 import { NIGHT_ON_DAY, SKY_B, lampThemeOf } from '../content/atmosphere';
 import { COURSE_INTRO } from '../content/places';
@@ -350,12 +350,10 @@ export class CourseScene extends Phaser.Scene {
   }
 
   create(): void {
-    // Option B prototype: the canvas is screen-sized; the camera scales the art by a whole number from the top left.
-    if (LIGHT_B) {
-      this.cameras.main.setOrigin(0, 0).setZoom(RENDER_SCALE);
-      this.worldOf = new Map();
-      this.lightB = null;
-    }
+    // Option B: a screen-sized canvas, the art scaled by a whole number (config.ts).
+    pixelCamera(this.cameras.main);
+    this.worldOf = new Map();
+    this.lightB = null;
     // A restart during the opening zoom must not leave input switched off.
     this.intro = false;
     this.input.enabled = true;
@@ -510,8 +508,8 @@ export class CourseScene extends Phaser.Scene {
     const margin = 48;
     this.cameras.main.setBounds(b.left - margin, b.top - margin, b.right - b.left + margin * 2, b.bottom - b.top + margin * 2);
     this.cameras.main.setRoundPixels(true);
-    // Option B: the course screen keeps the camera inside the course itself (applyCamera); Phaser's own clamp assumes a centred zoom.
-    if (LIGHT_B) this.cameras.main.useBounds = false;
+    // The bounds are kept for applyCamera's own clamp; Phaser's clamp assumes a camera scaled from its middle.
+    this.cameras.main.useBounds = false;
     this.centreOnBall();
 
     this.drawHud(file.id, course);
@@ -540,22 +538,22 @@ export class CourseScene extends Phaser.Scene {
    * scaled with the camera), and the round begins when the zoom ends.
    */
   private startIntro(): void {
-    // Option B prototype: no opening zoom yet.
-    if (LIGHT_B) {
-      this.centreOnBall();
-      return;
-    }
-    const cam = this.cameras.main;
     this.intro = true;
     this.input.enabled = false;
     if (this.input.keyboard) this.input.keyboard.enabled = false;
     const hud = this.children.list.filter((o) => (o as unknown as { scrollFactorX?: number }).scrollFactorX === 0) as unknown as { setVisible: (v: boolean) => void; visible: boolean }[];
     const hidden = hud.filter((o) => o.visible);
     for (const o of hidden) o.setVisible(false);
-    cam.setZoom(COURSE_INTRO.zoom);
-    this.time.delayedCall(COURSE_INTRO.holdMs, () => cam.zoomTo(1, COURSE_INTRO.zoomMs, 'Sine.easeInOut'));
+    // Zoom round the middle of the view (the ball, after centreOnBall).
+    const cx = this.camX + VIEW_WIDTH / 2;
+    const cy = this.camY + VIEW_HEIGHT / 2;
+    const zoom = { z: COURSE_INTRO.zoom };
+    this.viewAt(zoom.z, cx, cy);
+    this.time.delayedCall(COURSE_INTRO.holdMs, () =>
+      this.tweens.add({ targets: zoom, z: 1, duration: COURSE_INTRO.zoomMs, ease: 'Sine.easeInOut', onUpdate: () => this.viewAt(zoom.z, cx, cy) }),
+    );
     this.time.delayedCall(COURSE_INTRO.holdMs + COURSE_INTRO.zoomMs, () => {
-      cam.setZoom(1);
+      this.viewAt(1, cx, cy);
       for (const o of hidden) o.setVisible(true);
       this.intro = false;
       this.input.enabled = true;
@@ -996,11 +994,8 @@ export class CourseScene extends Phaser.Scene {
   /** Thumbnail for the contact sheet: no HUD, zoomed out so the whole course shows. */
   private thumbView(course: Course): void {
     const b = courseBounds(course);
-    const cam = this.cameras.main;
     const zoom = Math.min(1, VIEW_WIDTH / (b.right - b.left + 16), VIEW_HEIGHT / (b.bottom - b.top + 16));
-    cam.removeBounds();
-    cam.setZoom(zoom);
-    cam.centerOn((b.left + b.right) / 2, (b.top + b.bottom) / 2);
+    this.viewAt(zoom, (b.left + b.right) / 2, (b.top + b.bottom) / 2);
     for (const o of this.children.list) {
       const hud = o as unknown as { scrollFactorX?: number; setVisible?: (v: boolean) => void };
       if (hud.scrollFactorX === 0) hud.setVisible?.(false);
@@ -1242,6 +1237,17 @@ export class CourseScene extends Phaser.Scene {
     this.applyCamera();
   }
 
+  /**
+   * Show the world at the camera's own `zoom` (1 = normal; the art is scaled
+   * by RENDER_SCALE on top), centred on world point (cx, cy). The camera scales
+   * from its top left (pixelCamera), so the centring is done here.
+   */
+  private viewAt(zoom: number, cx: number, cy: number): void {
+    const cam = this.cameras.main;
+    pixelCamera(cam, zoom);
+    cam.setScroll(cx - VIEW_WIDTH / zoom / 2, cy - VIEW_HEIGHT / zoom / 2);
+  }
+
   private centreOnBall(): void {
     this.camX = this.ballScreen.x - VIEW_WIDTH / 2;
     this.camY = this.ballScreen.y - VIEW_HEIGHT / 2;
@@ -1250,8 +1256,7 @@ export class CourseScene extends Phaser.Scene {
 
   /** Overview (O key, Milestone 5b): zoom out to the whole course; O again goes back to the ball. */
   private toggleOverview(): void {
-    // Option B prototype: no overview yet.
-    if (!this.course || LIGHT_B) return;
+    if (!this.course) return;
     const cam = this.cameras.main;
     const b = courseBounds(this.course);
     this.overview = !this.overview;
@@ -1259,13 +1264,11 @@ export class CourseScene extends Phaser.Scene {
     if (this.overview) {
       this.hiddenHud = hud.filter((o) => o.visible);
       for (const o of this.hiddenHud) o.setVisible(false);
-      cam.removeBounds();
-      cam.setZoom(Math.min(1, VIEW_WIDTH / (b.right - b.left + 16), VIEW_HEIGHT / (b.bottom - b.top + 16)));
-      cam.centerOn((b.left + b.right) / 2, (b.top + b.bottom) / 2);
+      this.viewAt(Math.min(1, VIEW_WIDTH / (b.right - b.left + 16), VIEW_HEIGHT / (b.bottom - b.top + 16)), (b.left + b.right) / 2, (b.top + b.bottom) / 2);
     } else {
-      cam.setZoom(1);
       const margin = 48;
       cam.setBounds(b.left - margin, b.top - margin, b.right - b.left + margin * 2, b.bottom - b.top + margin * 2);
+      pixelCamera(cam);
       for (const o of this.hiddenHud) o.setVisible(true);
       this.hiddenHud = [];
       this.centreOnBall();

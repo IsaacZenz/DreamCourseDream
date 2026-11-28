@@ -158,3 +158,19 @@ describe('light colours live with the art (rule 5)', () => {
     for (const p of Object.values(ATMOSPHERE)) for (const id of Object.keys(p.lightsPer100)) expect(LIGHTS.has(id), id).toBe(true);
   });
 });
+
+describe('option B camera (step B1)', () => {
+  it('scales from the top left by the whole-number scale times the scene zoom, and leaves bounds to the scene', async () => {
+    const { pixelCamera, RENDER_SCALE } = await import('../src/render/config');
+    const calls: Record<string, unknown> = {};
+    const cam = {
+      useBounds: true,
+      setOrigin: (x: number, y?: number) => (calls.origin = [x, y]),
+      setZoom: (z: number) => (calls.zoom = z),
+    };
+    pixelCamera(cam, 1.25);
+    expect(calls.origin).toEqual([0, 0]);
+    expect(calls.zoom).toBe(1.25 * RENDER_SCALE);
+    expect(cam.useBounds).toBe(false);
+  });
+});

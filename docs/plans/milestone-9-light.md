@@ -2,7 +2,7 @@
 
 **Status: signed off by the owner, 2026-11-26.** Option A (section 1), with option B kept in reserve: if A doesn't feel right once it's on screen, we pivot to B. The other questions in section 7 take their Defaults. Building starts with step L1.
 
-**Update, 2026-11-28: the owner is now exploring option B** (section 9). Step L1 (option A) is built and stays the default; a working option B prototype is behind `?light=b`. Section 9 waits for the owner's decision.
+**Update, 2026-11-28: option B signed off by the owner** ("the shadows look good, I think we can proceed"), after trying the prototype. Section 9 is now the plan; questions B-Q1 to B-Q4 take their Defaults. Building starts with step B1.
 
 **Owner request, 2026-11-26:** start Milestone 9 with the dynamic lighting and shadows, and widen it into an "atmosphere engine" with the feel of *Sea of Stars* and *Octopath Traveler*. This sheet replaces section 7.1 of `docs/plans/milestone-9.md` and moves it from round 9c to the first round. The rest of that sheet (name, art, sound, tutorial) is unchanged and still waiting for your review.
 
@@ -236,7 +236,19 @@ What it does: ray-marched terrain, sun or moon shadows, up to 16 lamps with shad
 | **B3: air** | Fog pooling in low ground, haze, cloud shadows, light shafts, glow (bloom), water sparkle. |
 | **B4: camera** | Colour grading per theme, vignette, tilt-shift, particles, a speed pass on the owner's laptop. |
 
+### 9.4a Built: step B1 (2026-11-28)
+
+- **Option B is the default.** `?light=a` in the address goes back to option A for comparing.
+- **Every screen** (Burrow, course, crossroads and places, run map, town) draws on a screen-sized canvas; each camera scales the art by the whole-number RENDER_SCALE from its top left (`pixelCamera` in `src/render/config.ts`). Resizing the window rescales.
+- **The opening zoom and the overview** work again: the course screen zooms round its own centre point (`viewAt`), and the light and sprite mask follow whatever the camera shows.
+- **Checked:** with lighting off, every art pixel is an exact square of screen pixels, except a few pixels at the corners of HUD boxes.
+- **Fixed on the way:** 1-pixel box outlines (HUD boxes, menus) sat half an art pixel off the grid on the bigger canvas; they are now drawn on it (`src/render/pixelStrokes.ts`).
+- **Known differences:** thin lines drawn by code (the aim guide, map lines, rings) are now drawn at screen resolution, so their steps are finer than the art's. The walking places scale the art by 1.25, so their pixels are uneven at some screen sizes, as before.
+- Lighting is on courses only; the town, crossroads and map are unlit until a later step.
+
 ### 9.5 Questions for the owner
+
+**Owner, 2026-11-28: signed off; all four take their Defaults** (full screen size; dark themes drawn with the day art and made dark by the light; a simplified option B as the light setting; steps B1 to B4 in order).
 
 | # | Question | Default |
 |---|---|---|
