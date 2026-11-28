@@ -1,0 +1,442 @@
+/**
+ * Round 9L option B prototype (owner, 2026-11-28): light and shadow worked
+ * out per SCREEN pixel by a shader, over art that stays pixel-exact.
+ *
+ * How it works, per screen pixel:
+ * 1. Which point of the course is this? The ground's heights are in a texture;
+ *    the shader walks down the line of sight until it meets the ground (a
+ *    "ray march"), which gives the point's grid position and height.
+ * 2. Is it a sprite instead? Standing sprites are drawn each frame into a
+ *    small "mask" picture, each in its own colour; a sprite pixel gets the
+ *    sprite's position, its height up the sprite, and a rounded normal made
+ *    from its outline (so lights shade it from the side).
+ * 3. Light it: an ambient term, the sun (or moon), and the lamps, each
+ *    checked for shadow by walking from the point towards the light through
+ *    the heights and past the standing things (upright cylinders).
+ * 4. The result is laid over the art with a "double multiply" blend: 0.5
+ *    leaves the art as drawn, less darkens it, more brightens it.
+ *
+ * Display only: it reads the course and positions, and changes nothing.
+ * A prototype for the owner to see; the real build would bake the parts
+ * that don't move (sun and lamp shadows) once per course for speed.
+ */
+import Phaser from 'phaser';
+import type { Course } from '../../sim/course';
+import { tileAt } from '../../sim/course';
+import { triangles } from '../../sim/tileShape';
+import { groundBump } from '../iso';
+import { VIEW_HEIGHT, VIEW_WIDTH } from '../config';
+
+const MAX_LIGHTS = 16;
+/** `?lightdebug=1`: show each pixel's grid position as colour instead of light (for checking the ray march). */
+const DEBUG = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('lightdebug') === '1';
+const MAX_OCCLUDERS = 32;
+const MAX_SPRITES = 254;
+
+/** The blend mode index of "double multiply" (result = 2 x light x art), registered once. */
+let blend2x = -1;
+export function registerLightBlend(game: Phaser.Game): void {
+  const r = game.renderer as Phaser.Renderer.WebGL.WebGLRenderer;
+  if (blend2x >= 0 || !r.gl) return;
+  const gl = r.gl;
+  r.addBlendMode([gl.DST_COLOR, gl.SRC_COLOR], gl.FUNC_ADD);
+  // Phaser 4.2.1's addBlendMode returns one less than the new mode's index, so read it from the list.
+  blend2x = r.blendModes.length - 1;
+}
+
+const FRAG = `
+#define MAXL ${MAX_LIGHTS}
+#define MAXO ${MAX_OCCLUDERS}
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 outTexCoord;
+uniform vec2 uScroll;
+uniform vec2 uView;
+uniform vec2 uGrid;
+uniform sampler2D uHeight;
+uniform sampler2D uInfo;
+uniform sampler2D uMask;
+uniform sampler2D uSprites;
+uniform float uMaskFlip;
+uniform float uZMax;
+uniform vec3 uAmbient;
+uniform vec3 uSunDir;
+uniform vec3 uSunCol;
+uniform vec4 uLightPos[MAXL];
+uniform vec4 uLightCol[MAXL];
+uniform float uLightCount;
+uniform vec4 uOcc[MAXO];
+uniform vec4 uOcc2[MAXO];
+uniform float uOccCount;
+uniform float uDebug;
+
+// Ground height (tiles) at grid point g; far below when there is no ground.
+float terrainH(vec2 g) {
+  if (g.x < 0.0 || g.y < 0.0 || g.x >= uGrid.x || g.y >= uGrid.y) return -100.0;
+  vec2 t = floor(g);
+  // Two texels per tile, red/green/blue only: (nw, ne, se) then (sw, fold, unused).
+  float v = 1.0 - (t.y + 0.5) / uGrid.y;
+  vec3 c0 = texture2D(uHeight, vec2((t.x * 2.0 + 0.5) / (uGrid.x * 2.0), v)).rgb * 255.0;
+  vec3 c1 = texture2D(uHeight, vec2((t.x * 2.0 + 1.5) / (uGrid.x * 2.0), v)).rgb * 255.0;
+  if (c0.r < 0.5) return -100.0;
+  vec4 c = (vec4(c0, c1.r) - 8.0) / 16.0;
+  float split = c1.g / 255.0;
+  vec2 f = g - t;
+  if (split > 0.5) {
+    if (f.x + f.y <= 1.0) return c.r + (c.g - c.r) * f.x + (c.a - c.r) * f.y;
+    return c.b + (c.a - c.b) * (1.0 - f.x) + (c.g - c.b) * (1.0 - f.y);
+  }
+  if (f.x >= f.y) return c.r + (c.g - c.r) * f.x + (c.b - c.g) * f.y;
+  return c.r + (c.a - c.r) * f.y + (c.b - c.a) * f.x;
+}
+
+// The grid point under screen point s at height z (tiles).
+vec2 gridAt(vec2 s, float z) {
+  float u = s.x / 16.0;
+  float v = (s.y + z * 16.0) / 8.0;
+  return vec2((u + v) * 0.5, (v - u) * 0.5);
+}
+
+bool castTerrain(vec2 s, out vec3 P) {
+  float z = uZMax;
+  float prev = z;
+  for (int i = 0; i < 400; i++) {
+    if (z < -0.75) break;
+    if (terrainH(gridAt(s, z)) >= z) {
+      float lo = z;
+      float hi = prev;
+      for (int k = 0; k < 7; k++) {
+        float m = (lo + hi) * 0.5;
+        if (terrainH(gridAt(s, m)) >= m) lo = m; else hi = m;
+      }
+      P = vec3(gridAt(s, lo), lo);
+      return true;
+    }
+    prev = z;
+    z -= 0.0625;
+  }
+  return false;
+}
+
+float clampedH(vec2 g, float z) {
+  return clamp(terrainH(g), z - 0.6, z + 0.6);
+}
+
+vec3 terrainNormal(vec3 P) {
+  float e = 0.03;
+  float hx = clampedH(P.xy + vec2(e, 0.0), P.z) - clampedH(P.xy - vec2(e, 0.0), P.z);
+  float hy = clampedH(P.xy + vec2(0.0, e), P.z) - clampedH(P.xy - vec2(0.0, e), P.z);
+  return normalize(vec3(-hx / (2.0 * e), -hy / (2.0 * e), 1.0));
+}
+
+// 1 if nothing blocks the way from P along dir for maxT tiles, else 0.
+float visible(vec3 P, vec3 dir, float maxT, float self, vec2 lightXY, float isPoint) {
+  float t = 0.04;
+  for (int i = 0; i < 300; i++) {
+    if (t > maxT) break;
+    vec3 q = P + dir * t;
+    if (q.z > uZMax + 0.1) break;
+    if (terrainH(q.xy) > q.z + 0.01) return 0.0;
+    t += 0.05;
+  }
+  for (int j = 0; j < MAXO; j++) {
+    if (float(j) >= uOccCount) break;
+    vec4 o = uOcc[j];
+    vec4 o2 = uOcc2[j];
+    if (abs(o2.y - self) < 0.5) continue;
+    if (isPoint > 0.5 && distance(o.xy, lightXY) < o.w + 0.15) continue;
+    vec2 d2 = dir.xy;
+    vec2 oc = P.xy - o.xy;
+    float a = dot(d2, d2);
+    if (a < 1e-6) continue;
+    float b = dot(oc, d2);
+    float c = dot(oc, oc) - o.w * o.w;
+    float disc = b * b - a * c;
+    if (disc < 0.0) continue;
+    float sq = sqrt(disc);
+    float t0 = max((-b - sq) / a, 0.0);
+    float t1 = min((-b + sq) / a, maxT);
+    if (t1 < t0) continue;
+    float z0 = P.z + dir.z * t0;
+    float z1 = P.z + dir.z * t1;
+    if (min(z0, z1) < o.z + o2.x && max(z0, z1) > o.z) return 0.0;
+  }
+  return 1.0;
+}
+
+float maskIndex(vec2 sc) {
+  vec2 uv = (floor(sc) + 0.5) / uView;
+  if (uMaskFlip > 0.5) uv.y = 1.0 - uv.y;
+  vec4 m = texture2D(uMask, uv);
+  if (m.a < 0.9) return 0.0;
+  return floor(m.r * 255.0 + 0.5);
+}
+
+void main () {
+  vec2 sc = vec2(outTexCoord.x, 1.0 - outTexCoord.y) * uView;
+  vec2 s = sc + uScroll;
+  vec3 P = vec3(0.0);
+  vec3 N = vec3(0.0, 0.0, 1.0);
+  float self = -1.0;
+  bool hit = castTerrain(s, P);
+  bool sprite = false;
+  float idx = maskIndex(sc);
+  if (idx > 0.5) {
+    // Canvas textures are stored bottom row first, so row r is read at 1 - (r + 0.5) / 3.
+    vec3 a = texture2D(uSprites, vec2((idx + 0.5) / 256.0, 1.0 - 0.5 / 3.0)).rgb * 255.0;
+    vec3 b = texture2D(uSprites, vec2((idx + 0.5) / 256.0, 1.0 - 1.5 / 3.0)).rgb * 255.0;
+    vec3 c = texture2D(uSprites, vec2((idx + 0.5) / 256.0, 1.0 - 2.5 / 3.0)).rgb * 255.0;
+    float gx = (a.r * 256.0 + a.g) / 256.0;
+    float gy = (a.b * 256.0 + b.r) / 256.0;
+    float zf = (b.g * 256.0 + b.b) / 256.0 - 32.0;
+    float fy = (c.r * 256.0 + c.g) / 4.0 - 8192.0;
+    if (!hit || P.x + P.y <= gx + gy + 0.35) {
+      sprite = true;
+      self = idx;
+      P = vec3(gx, gy, zf + max(0.0, fy - s.y) / 16.0);
+      // A rounded normal from the outline: near an edge it leans towards that edge.
+      vec2 acc = vec2(0.0);
+      for (int k = 0; k < 8; k++) {
+        float ang = float(k) * 0.785398;
+        vec2 d = vec2(cos(ang), sin(ang));
+        if (abs(maskIndex(sc + d * 2.5) - idx) > 0.5) acc += d;
+        if (abs(maskIndex(sc + d * 1.25) - idx) > 0.5) acc += d;
+      }
+      acc /= 8.0;
+      vec3 V = vec3(0.612, 0.612, 0.5);
+      vec3 R = vec3(0.707, -0.707, 0.0);
+      N = normalize(V + R * acc.x * 1.6 + vec3(0.0, 0.0, 1.0) * (-acc.y) * 1.6);
+    }
+  }
+  if (!hit && !sprite) {
+    gl_FragColor = vec4(0.5, 0.5, 0.5, 1.0);
+    return;
+  }
+  if (!sprite) N = terrainNormal(P);
+  if (uDebug > 0.5) { gl_FragColor = vec4(fract(P.x), fract(P.y), P.z / 4.0, 1.0); return; }
+  vec3 L = uAmbient * (0.7 + 0.3 * max(N.z, 0.0));
+  vec3 start = P + N * 0.03;
+  if (uSunCol.r + uSunCol.g + uSunCol.b > 0.001) {
+    float nd = max(dot(N, uSunDir), 0.0);
+    if (nd > 0.0) L += uSunCol * nd * visible(start, uSunDir, 16.0, self, vec2(0.0), 0.0);
+  }
+  for (int i = 0; i < MAXL; i++) {
+    if (float(i) >= uLightCount) break;
+    vec4 lp = uLightPos[i];
+    vec3 d = lp.xyz - P;
+    float dist = length(d);
+    if (dist >= lp.w) continue;
+    vec3 dir = d / max(dist, 0.001);
+    float nd = max(dot(N, dir), 0.0) * 0.8 + 0.2;
+    float edge = clamp(1.0 - pow(dist / lp.w, 4.0), 0.0, 1.0);
+    float att = edge * edge / (1.0 + dist * dist * 0.35);
+    if (att <= 0.002) continue;
+    L += uLightCol[i].rgb * nd * att * visible(start, dir, dist - 0.08, self, lp.xy, 1.0);
+  }
+  gl_FragColor = vec4(clamp(L * 0.5, 0.0, 1.0), 1.0);
+}
+`;
+
+/** A sprite standing on the course: its image and where it stands. */
+export interface StandingSprite {
+  readonly img: Phaser.GameObjects.Image;
+  /** Grid position and ground height (tiles) of its foot. */
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  /** Casts a shadow (an upright cylinder this tall and wide, in tiles). */
+  readonly occludes: boolean;
+}
+
+/** A light, in grid coordinates and tiles; colour already times its strength. */
+export interface PointLight {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly radius: number;
+  readonly r: number;
+  readonly g: number;
+  readonly b: number;
+}
+
+export interface SunLight {
+  readonly ambient: readonly [number, number, number];
+  /** Towards the sun (any length). */
+  readonly dir: readonly [number, number, number];
+  readonly colour: readonly [number, number, number];
+}
+
+export class LightB {
+  private readonly scene: Phaser.Scene;
+  private readonly shader: Phaser.GameObjects.Shader;
+  private readonly mask: Phaser.GameObjects.RenderTexture;
+  private readonly spriteTex: Phaser.Textures.CanvasTexture;
+  private readonly spriteData: ImageData;
+  private readonly gridW: number;
+  private readonly gridH: number;
+  private readonly zMax: number;
+  private state = {
+    scroll: [0, 0],
+    sun: { ambient: [1, 1, 1], dir: [0, 0, 1], colour: [0, 0, 0] } as SunLight,
+    lightPos: new Float32Array(MAX_LIGHTS * 4),
+    lightCol: new Float32Array(MAX_LIGHTS * 4),
+    lightCount: 0,
+    occ: new Float32Array(MAX_OCCLUDERS * 4),
+    occ2: new Float32Array(MAX_OCCLUDERS * 4),
+    occCount: 0,
+  };
+
+  constructor(scene: Phaser.Scene, course: Course, depth: number, key: string) {
+    this.scene = scene;
+    this.gridW = course.width;
+    this.gridH = course.height;
+    // Heights: each tile's four corners in quarter steps (= 1/16 tile) + 8; 0 = no ground. Two texels
+    // per tile, (nw, ne, se) and (sw, fold, -), using red, green and blue only: browsers alter colours
+    // stored with alpha below 255. Fold: 255 when the tile folds along ne-sw (src/sim/tileShape.ts triangles()).
+    const heights = scene.textures.createCanvas(`${key}-h`, course.width * 2, course.height)!;
+    const hd = heights.getContext().createImageData(course.width * 2, course.height);
+    let top = 0;
+    for (let y = 0; y < course.height; y++) {
+      for (let x = 0; x < course.width; x++) {
+        const t = tileAt(course, x, y);
+        const i = (y * course.width * 2 + x * 2) * 4;
+        hd.data[i + 3] = 255;
+        hd.data[i + 7] = 255;
+        if (!t) continue;
+        const lift = groundBump(t);
+        const q = (k: number) => Math.max(1, Math.min(255, t.corners[k]! * 4 + lift + 8));
+        hd.data[i] = q(0);
+        hd.data[i + 1] = q(1);
+        hd.data[i + 2] = q(2);
+        hd.data[i + 4] = q(3);
+        hd.data[i + 5] = triangles(t.shape)[0][2] === 3 ? 255 : 0;
+        for (const c of t.corners) top = Math.max(top, (c * 4 + lift) / 16);
+      }
+    }
+    heights.getContext().putImageData(hd, 0, 0);
+    heights.refresh();
+    this.zMax = top + 0.5;
+
+    this.mask = scene.add.renderTexture(0, 0, VIEW_WIDTH, VIEW_HEIGHT).setVisible(false);
+    // Per sprite, three texels down a column (red, green, blue only: browsers alter colours where alpha isn't 255).
+    this.spriteTex = scene.textures.createCanvas(`${key}-s`, 256, 3)!;
+    this.spriteData = this.spriteTex.getContext().createImageData(256, 3);
+
+    const st = this.state;
+    const gridW = this.gridW;
+    const gridH = this.gridH;
+    const zMax = this.zMax;
+    this.shader = scene.add
+      .shader(
+        {
+          name: 'light-b',
+          fragmentSource: FRAG,
+          setupUniforms: (set: (name: string, value: unknown) => void) => {
+            set('uHeight', 0);
+            set('uInfo', 1);
+            set('uMask', 2);
+            set('uSprites', 3);
+            set('uMaskFlip', 1);
+            set('uView', [VIEW_WIDTH, VIEW_HEIGHT]);
+            set('uGrid', [gridW, gridH]);
+            set('uZMax', zMax);
+            set('uScroll', st.scroll);
+            set('uAmbient', st.sun.ambient);
+            set('uSunDir', st.sun.dir);
+            set('uSunCol', st.sun.colour);
+            set('uLightPos[0]', st.lightPos);
+            set('uLightCol[0]', st.lightCol);
+            set('uLightCount', st.lightCount);
+            set('uOcc[0]', st.occ);
+            set('uOcc2[0]', st.occ2);
+            set('uOccCount', st.occCount);
+            set('uDebug', DEBUG ? 1 : 0);
+          },
+        } as unknown as Phaser.Types.GameObjects.Shader.ShaderQuadConfig,
+        0,
+        0,
+        VIEW_WIDTH,
+        VIEW_HEIGHT,
+        [`${key}-h`, `${key}-h`, this.mask.texture.key, `${key}-s`],
+      )
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setDepth(depth);
+    registerLightBlend(scene.game);
+    if (blend2x >= 0) this.shader.setBlendMode(blend2x);
+  }
+
+  destroy(): void {
+    this.shader.destroy();
+    this.mask.destroy();
+  }
+
+  setVisible(on: boolean): void {
+    this.shader.setVisible(on);
+  }
+
+  /** Update for this frame: what stands where, the lights, and the sun. */
+  update(sprites: readonly StandingSprite[], lights: readonly PointLight[], sun: SunLight): void {
+    const cam = this.scene.cameras.main;
+    const sx = cam.scrollX;
+    const sy = cam.scrollY;
+    const st = this.state;
+    st.scroll = [sx, sy];
+    const len = Math.hypot(...sun.dir) || 1;
+    st.sun = { ...sun, dir: [sun.dir[0] / len, sun.dir[1] / len, sun.dir[2] / len] };
+
+    // The mask: each visible standing sprite in its own colour (red = its number), back to front.
+    const shown = sprites.filter((s) => s.img.visible && s.img.alpha > 0.9).sort((a, b) => a.img.depth - b.img.depth).slice(0, MAX_SPRITES);
+    const d = this.spriteData.data;
+    d.fill(0);
+    this.mask.clear();
+    const saved: { img: Phaser.GameObjects.Image; tint: number; mode: Phaser.TintModes }[] = [];
+    shown.forEach((s, i) => {
+      const n = i + 1;
+      // Bytes in order: gx hi, gx lo, gy hi | gy lo, z hi, z lo | foot y hi, foot y lo, unused.
+      const bytes: number[] = [];
+      for (const v of [s.x * 256, s.y * 256, (s.z + 32) * 256, (s.img.y + 8192) * 4]) {
+        const q = Math.max(0, Math.min(65535, Math.round(v)));
+        bytes.push(q >> 8, q & 255);
+      }
+      for (let k = 0; k < 8; k++) d[Math.floor(k / 3) * 1024 + n * 4 + (k % 3)] = bytes[k]!;
+      saved.push({ img: s.img, tint: s.img.tintTopLeft, mode: s.img.tintMode });
+      s.img.setTint(n << 16).setTintMode(Phaser.TintModes.FILL);
+      this.mask.draw(s.img, -sx, -sy);
+    });
+    for (let i = 0; i < 768; i++) d[i * 4 + 3] = 255;
+    this.mask.render();
+    for (const s of saved) s.img.setTint(s.tint).setTintMode(s.mode);
+    this.spriteTex.getContext().putImageData(this.spriteData, 0, 0);
+    this.spriteTex.refresh();
+
+    // Shadow casters: the standing sprites nearest the view, as upright cylinders.
+    st.occ.fill(0);
+    st.occ2.fill(0);
+    const casters = shown.map((s, i) => ({ s, i })).filter(({ s }) => s.occludes).slice(0, MAX_OCCLUDERS);
+    casters.forEach(({ s, i }, k) => {
+      const h = s.img.displayOriginY / 16;
+      const r = Math.max(0.08, (s.img.width * 0.32) / 22.6);
+      st.occ.set([s.x, s.y, s.z, r], k * 4);
+      st.occ2.set([h, i + 1, 0, 0], k * 4);
+    });
+    st.occCount = casters.length;
+
+    // Lights: the ones nearest the middle of the view.
+    const mid = { x: sx + VIEW_WIDTH / 2, y: sy + VIEW_HEIGHT / 2 };
+    const near = [...lights]
+      .map((l) => ({ l, d: Math.hypot((l.x - l.y) * 16 - mid.x, (l.x + l.y) * 8 - l.z * 16 - mid.y) }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, MAX_LIGHTS);
+    st.lightPos.fill(0);
+    st.lightCol.fill(0);
+    near.forEach(({ l }, k) => {
+      st.lightPos.set([l.x, l.y, l.z, l.radius], k * 4);
+      st.lightCol.set([l.r, l.g, l.b, 0], k * 4);
+    });
+    st.lightCount = near.length;
+  }
+}

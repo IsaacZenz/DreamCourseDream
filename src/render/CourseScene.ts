@@ -75,7 +75,9 @@ import { buildDrawList, bumpTopDepth, courseBounds, groundBump, pickTile, projec
 import { frameIndex, themedSprite, type Manifest } from './manifest';
 import { THEMES, biomeForRegion, themeForRegion } from '../content/biomes';
 import { pixelText } from './pixelText';
-import { VIEW_HEIGHT, VIEW_WIDTH } from './config';
+import { LIGHT_B, RENDER_SCALE, VIEW_HEIGHT, VIEW_WIDTH } from './config';
+import { LightB, type StandingSprite } from './atmosphere/lightB';
+import { SKY_B, lampThemeOf } from '../content/atmosphere';
 import { COURSE_INTRO } from '../content/places';
 import { goRun, walking } from './nav';
 import practiceGreen from '../content/courses/practice-green.json';
@@ -348,6 +350,12 @@ export class CourseScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Option B prototype: the canvas is screen-sized; the camera scales the art by a whole number from the top left.
+    if (LIGHT_B) {
+      this.cameras.main.setOrigin(0, 0).setZoom(RENDER_SCALE);
+      this.worldOf = new Map();
+      this.lightB = null;
+    }
     // A restart during the opening zoom must not leave input switched off.
     this.intro = false;
     this.input.enabled = true;
@@ -502,6 +510,8 @@ export class CourseScene extends Phaser.Scene {
     const margin = 48;
     this.cameras.main.setBounds(b.left - margin, b.top - margin, b.right - b.left + margin * 2, b.bottom - b.top + margin * 2);
     this.cameras.main.setRoundPixels(true);
+    // Option B: the course screen keeps the camera inside the course itself (applyCamera); Phaser's own clamp assumes a centred zoom.
+    if (LIGHT_B) this.cameras.main.useBounds = false;
     this.centreOnBall();
 
     this.drawHud(file.id, course);
@@ -530,6 +540,11 @@ export class CourseScene extends Phaser.Scene {
    * scaled with the camera), and the round begins when the zoom ends.
    */
   private startIntro(): void {
+    // Option B prototype: no opening zoom yet.
+    if (LIGHT_B) {
+      this.centreOnBall();
+      return;
+    }
     const cam = this.cameras.main;
     this.intro = true;
     this.input.enabled = false;
@@ -607,8 +622,13 @@ export class CourseScene extends Phaser.Scene {
    * fireflies, over the theme's ambient colour. Off in the U panel: none.
    */
   private atmo: CourseLights | null = null;
+  /** Option B prototype: the shader light, and where each standing sprite stands (grid x, y; height in tiles). */
+  private lightB: LightB | null = null;
+  private worldOf = new Map<Phaser.GameObjects.Image, { x: number; y: number; z: number }>();
+  private static lightBCount = 0;
   private setupLights(course: Course): void {
     this.atmo = null;
+    this.lightB = null;
     if (!(panel?.lighting ?? true)) return;
     const seed = this.runMode || this.isGenerated ? this.seed : course.name;
     this.atmo = new CourseLights(
@@ -625,13 +645,43 @@ export class CourseScene extends Phaser.Scene {
         depth: OVERLAY_DEPTH - 40,
       },
       course,
-      this.theme,
+      lampThemeOf(this.lightTheme),
       String(seed),
       this.play.courseMod?.id === 'darkness',
       getPanel().lightLab,
+      !LIGHT_B,
     );
+    if (LIGHT_B) this.lightB = new LightB(this, course, OVERLAY_DEPTH - 40, `lightb-${++CourseScene.lightBCount}`);
+  }
+
+  /**
+   * Option B prototype: `?sky=<theme>` lights the course as that theme while
+   * drawing the art of the course's own theme (e.g. day art lit as night).
+   */
+  private get lightTheme(): string {
+    const sky = new URLSearchParams(window.location.search).get('sky');
+    return LIGHT_B && sky && SKY_B[sky] ? sky : this.theme;
+  }
+
+  /** Option B prototype: ground height in tiles. */
+  private groundZ(x: number, y: number): number {
+    return (groundAt(this.play.course, x, y)?.h ?? 0) / STEP_HEIGHT / 4;
+  }
+
+  private drawLightB(): void {
+    if (!this.lightB || !this.atmo || !this.play) return;
+    const sprites: StandingSprite[] = [];
+    for (const [img, at] of this.worldOf) if (img.active) sprites.push({ img, ...at, occludes: img !== this.exitImg });
+    for (const p of this.atmo.standing) sprites.push({ img: p.img, x: p.x, y: p.y, z: this.groundZ(p.x, p.y), occludes: true });
+    const b = ballNow(this.play);
+    const glowing = this.play.enemies.filter((e) => !e.defeated && !e.burrowed).map((e) => ({ x: e.x, y: e.y, z: e.z / STEP_HEIGHT / 4, sprite: e.def.sprite }));
+    const lights = this.atmo.pointLights(this.time.now, { x: b.x, y: b.y, z: b.z / STEP_HEIGHT / 4 }, glowing, (x, y) => this.groundZ(x, y));
+    const sky = SKY_B[this.lightTheme] ?? SKY_B.day!;
+    const dark = this.atmo.darknessAmbient();
+    this.lightB.update(sprites, lights, { ambient: dark ?? sky.ambient, dir: sky.sun, colour: dark ? [0, 0, 0] : sky.sunColour });
   }
   private drawLights(): void {
+    if (this.lightB) return this.drawLightB();
     if (!this.atmo || !this.play) return;
     const b = ballNow(this.play);
     const glowing = this.play.enemies.filter((e) => !e.defeated && !e.burrowed).map((e) => ({ x: e.x, y: e.y, sprite: e.def.sprite }));
@@ -1195,7 +1245,8 @@ export class CourseScene extends Phaser.Scene {
 
   /** Overview (O key, Milestone 5b): zoom out to the whole course; O again goes back to the ball. */
   private toggleOverview(): void {
-    if (!this.course) return;
+    // Option B prototype: no overview yet.
+    if (!this.course || LIGHT_B) return;
     const cam = this.cameras.main;
     const b = courseBounds(this.course);
     this.overview = !this.overview;
@@ -1386,6 +1437,7 @@ export class CourseScene extends Phaser.Scene {
       if (img.texture.key !== themedId || opts.frame) img.setTexture(themedId, frameIndex(entry, opts.frame ?? entry.frames[0]!));
       const p = project(x, y, z / STEP_HEIGHT);
       p.y -= this.bumpAt(x, y, z);
+      this.worldOf.set(img, { x, y, z: z / STEP_HEIGHT / 4 });
       img
         .setVisible(true)
         .setAlpha(opts.alpha ?? 1)
@@ -1492,6 +1544,7 @@ export class CourseScene extends Phaser.Scene {
       const p = project(c.exit.x + 0.5, c.exit.y + 0.5, (t?.h ?? 0) / STEP_HEIGHT);
       p.y -= this.bumpAt(c.exit.x + 0.5, c.exit.y + 0.5);
       const entry = manifest.sprites.exit!;
+      this.worldOf.set(this.exitImg, { x: c.exit.x + 0.5, y: c.exit.y + 0.5, z: (t?.h ?? 0) / STEP_HEIGHT / 4 });
       this.exitImg
         .setTexture('exit', frameIndex(entry, play.exitOpen ? 'open' : 'closed'))
         .setPosition(Math.round(p.x), Math.round(p.y))
@@ -1548,6 +1601,7 @@ export class CourseScene extends Phaser.Scene {
       const e = manifest.sprites[id]!;
       this.ballImg.setOrigin(e.anchor[0] / e.frameWidth, e.anchor[1] / e.frameHeight);
     }
+    this.worldOf.set(this.ballImg, { x: b.x, y: b.y, z: b.z / STEP_HEIGHT / 4 });
     this.ballImg
       .setPosition(Math.round(p.x), Math.round(p.y))
       .setDepth(depth)

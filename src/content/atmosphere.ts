@@ -103,3 +103,34 @@ export const LIGHT_SPACING = 3.5;
  * part (the shorter aim guide) is unchanged.
  */
 export const DARKNESS_MOD = { ambient: 1, heroRadius: 5.5, heroStrength: 0.85 } as const;
+
+/**
+ * Option B prototype (owner, 2026-11-28): each theme's sky light for the
+ * shader. `ambient` lights everything (red, green, blue; 1 = as drawn),
+ * `sun` points towards the sun or moon in grid terms (x, y, up), and
+ * `sunColour` is its strength. A flat tile in full sun adds up to about 1;
+ * shadow leaves only the ambient. No sun: all zeros.
+ */
+export interface SkyB {
+  readonly ambient: readonly [number, number, number];
+  readonly sun: readonly [number, number, number];
+  readonly sunColour: readonly [number, number, number];
+}
+
+export const SKY_B: Readonly<Record<string, SkyB>> = {
+  // Sun from the upper left on screen, like the light drawn on the sprites.
+  day: { ambient: [0.52, 0.55, 0.62], sun: [-0.62, -0.18, 0.76], sunColour: [0.62, 0.58, 0.5] },
+  bog: { ambient: [0.6, 0.66, 0.6], sun: [-0.5, -0.3, 0.8], sunColour: [0.4, 0.42, 0.34] },
+  thornwood: { ambient: [0.48, 0.46, 0.5], sun: [-0.75, -0.45, 0.48], sunColour: [0.78, 0.62, 0.42] },
+  night: { ambient: [0.36, 0.4, 0.6], sun: [0.35, -0.75, 0.56], sunColour: [0.22, 0.26, 0.42] },
+  starfall: { ambient: [0.44, 0.36, 0.6], sun: [0.3, -0.7, 0.65], sunColour: [0.26, 0.2, 0.4] },
+  underground: { ambient: [0.34, 0.34, 0.38], sun: [0, 0, 1], sunColour: [0, 0, 0] },
+  spooky: { ambient: [0.34, 0.4, 0.38], sun: [0.2, -0.8, 0.55], sunColour: [0.12, 0.18, 0.16] },
+  // Trial: night made by the light alone, over the day theme's art (`?theme=day&sky=night-on-day`).
+  'night-on-day': { ambient: [0.16, 0.2, 0.4], sun: [0.35, -0.75, 0.56], sunColour: [0.14, 0.18, 0.34] },
+};
+
+/** The theme whose lamps a sky trial uses ("night-on-day" places night's lamps). */
+export function lampThemeOf(sky: string): string {
+  return sky.replace(/-on-day$/u, '');
+}

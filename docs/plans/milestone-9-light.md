@@ -2,6 +2,8 @@
 
 **Status: signed off by the owner, 2026-11-26.** Option A (section 1), with option B kept in reserve: if A doesn't feel right once it's on screen, we pivot to B. The other questions in section 7 take their Defaults. Building starts with step L1.
 
+**Update, 2026-11-28: the owner is now exploring option B** (section 9). Step L1 (option A) is built and stays the default; a working option B prototype is behind `?light=b`. Section 9 waits for the owner's decision.
+
 **Owner request, 2026-11-26:** start Milestone 9 with the dynamic lighting and shadows, and widen it into an "atmosphere engine" with the feel of *Sea of Stars* and *Octopath Traveler*. This sheet replaces section 7.1 of `docs/plans/milestone-9.md` and moves it from round 9c to the first round. The rest of that sheet (name, art, sound, tutorial) is unchanged and still waiting for your review.
 
 ## 0. What makes those two games look the way they do
@@ -183,3 +185,54 @@ What was built, and where it differs from the plan above:
 - In a bright theme, do the cliff shadows make heights and slopes **easier** or **harder** to judge before a shot?
 - Turn Atmosphere to "off": does the game still look and play right?
 - Watch for slowdown in the bog and spooky themes (the most fog and particles).
+
+## 9. Option B: modern light on SNES art (owner, 2026-11-28)
+
+**The owner's brief:** keep the pixel art looking exactly as it does now, as if the whole game sits on one pixel grid, but with sharp, realistic shadows and atmosphere: "modern-day shaders on an SNES-era game". The art must not change.
+
+### 9.1 Answers so far (owner, 2026-11-28)
+
+| Question | Answer |
+|---|---|
+| Grid for the edges of light and shadow | **Leaning to full screen size; wants to see it first.** A prototype was built for that (9.3). |
+| Directional shading | **Terrain and sprites.** Terrain normals come from the course shape; sprites get normals made from their outline. |
+| Effects in the plan | **All four groups:** shadows and light; fog, mist and haze; glow and light shafts; camera finish (grade, vignette, tilt-shift, particles). |
+| Hardware | **Ordinary laptops:** 60 frames a second on built-in graphics, with a full / light / off setting. |
+
+### 9.2 How option B works
+
+- **The art stays exactly as drawn.** The game draws on a canvas the size of the screen, and the camera scales the art by a whole number (2, 3, 4...), so every art pixel is still an exact square of screen pixels.
+- **Light is worked out per screen pixel** by a shader (a small program on the graphics card). For each pixel it finds which point of the course it shows by walking down the line of sight through the course's heights; standing sprites come from a "mask" picture drawn each frame, which gives each sprite pixel its 3D spot and a rounded normal from the sprite's outline.
+- **Shadows are real:** from each point the shader walks towards the sun and each lamp, through the heights and past standing things (upright cylinders). Cliffs, walls, the hero, enemies, trees and lamp posts cast sharp shadows that move as things move.
+- **Blend: "double multiply".** The light is laid over the art so that 1 leaves the art as drawn, less darkens it, and more brightens it (lamps can make the art glow).
+- Everything is display only: `src/sim/` and `src/gen/` are untouched.
+
+### 9.3 The prototype (built 2026-11-28, behind `?light=b`)
+
+`src/render/atmosphere/lightB.ts` (the shader), `SKY_B` in `src/content/atmosphere.ts` (each theme's sky light), and small changes in the course screen and `src/render/game.ts`. Without `?light=b` the game is exactly as before.
+
+What it does: ray-marched terrain, sun or moon shadows, up to 16 lamps with shadows, up to 32 shadow-casting sprites, outline normals on sprites, the Darkness modifier. What it doesn't do yet: the opening zoom and the overview (switched off), the town and other screens (course screen only), fog, glow, particles, grading, settings.
+
+**What it showed:**
+
+1. **It works and looks right.** Shadows are sharp and follow the terrain exactly, on every generated course, with no hand work.
+2. **Dark themes look better on day-coloured art.** The night, underground and spooky art is already recoloured dark, with little red in it, so warm lamp light has nothing to brighten. Night drawn as *day art lit by a dark blue sky* (`?theme=day&sky=night-on-day`) lets lamps glow warm and fireflies green. This is how modern-lit games do night. See question B-Q2.
+3. **Speed needs the real build's tricks.** The prototype works everything out every frame. The real build would "bake" what doesn't move (sun and lamp shadows on the ground) once per course into pictures, and only work out the moving things each frame. The test browser here has no graphics card, so it can't measure laptop speed; the owner's own computer is the real test.
+
+### 9.4 Build steps if option B is chosen
+
+| Step | Builds |
+|---|---|
+| **B1: the canvas** | Every screen drawn at screen size with whole-number scaling (course, town, map, rooms), the opening zoom and the overview working again, the HUD untouched by light. |
+| **B2: light and shadow** | The prototype made fast: baked ground light per course, a proper sprite buffer (height, normal, which sprite), generated sprite normal maps through the asset manifest, the settings switch. |
+| **B3: air** | Fog pooling in low ground, haze, cloud shadows, light shafts, glow (bloom), water sparkle. |
+| **B4: camera** | Colour grading per theme, vignette, tilt-shift, particles, a speed pass on the owner's laptop. |
+
+### 9.5 Questions for the owner
+
+| # | Question | Default |
+|---|---|---|
+| B-Q1 | Having seen it: edges of light and shadow at full screen size (as in the prototype), or on the art grid? | full screen size |
+| B-Q2 | Dark themes: draw them with the day art and let the light make them dark (warm lamps work), or keep the recoloured dark art? | day art, made dark by the light |
+| B-Q3 | Keep option A's light map as the "light" setting for weak computers, or a simplified option B? | simplified option B |
+| B-Q4 | Go ahead with B1 to B4 in that order? | yes |

@@ -9,3 +9,14 @@ export const VIEW_HEIGHT = 216;
 export function integerScale(windowWidth: number, windowHeight: number): number {
   return Math.max(1, Math.floor(Math.min(windowWidth / VIEW_WIDTH, windowHeight / VIEW_HEIGHT)));
 }
+
+/**
+ * Round 9L option B prototype (owner, 2026-11-28): `?light=b` in the address
+ * draws the game on a canvas the size of the screen, with the art scaled up by
+ * a whole number (so every art pixel is still an exact square), and light and
+ * shadow worked out per screen pixel by a shader. Off by default.
+ */
+export const LIGHT_B = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('light') === 'b';
+
+/** How many screen pixels each art pixel covers when the canvas is screen-sized (option B); 1 otherwise. */
+export const RENDER_SCALE = LIGHT_B ? integerScale(window.innerWidth, window.innerHeight) : 1;
