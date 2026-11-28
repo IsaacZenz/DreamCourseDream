@@ -28,8 +28,9 @@ import { groundBump } from '../iso';
 import { VIEW_HEIGHT, VIEW_WIDTH } from '../config';
 
 const MAX_LIGHTS = 16;
-/** `?lightdebug=1`: show each pixel's grid position as colour instead of light (for checking the ray march). */
-const DEBUG = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('lightdebug') === '1';
+const NO_OCC = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('noocc') === '1';
+/** `?lightdebug=1` position, `2` normal, `3` sun shadow, instead of light (for checking the shader). */
+const DEBUG = typeof window !== 'undefined' ? Number(new URLSearchParams(window.location.search).get('lightdebug') ?? 0) : 0;
 const MAX_OCCLUDERS = 32;
 const MAX_SPRITES = 254;
 
@@ -73,24 +74,34 @@ uniform vec4 uOcc2[MAXO];
 uniform float uOccCount;
 uniform float uDebug;
 
-// Ground height (tiles) at grid point g; far below when there is no ground.
-float terrainH(vec2 g) {
-  if (g.x < 0.0 || g.y < 0.0 || g.x >= uGrid.x || g.y >= uGrid.y) return -100.0;
+// Ground height (tiles) at grid point g, and the tile's ground-bump lift (tiles); far below when there is no ground.
+vec2 terrainHL(vec2 g) {
+  if (g.x < 0.0 || g.y < 0.0 || g.x >= uGrid.x || g.y >= uGrid.y) return vec2(-100.0, 0.0);
   vec2 t = floor(g);
-  // Two texels per tile, red/green/blue only: (nw, ne, se) then (sw, fold, unused).
+  // Two texels per tile, red/green/blue only: (nw, ne, se) then (sw, fold, lift).
   float v = 1.0 - (t.y + 0.5) / uGrid.y;
   vec3 c0 = texture2D(uHeight, vec2((t.x * 2.0 + 0.5) / (uGrid.x * 2.0), v)).rgb * 255.0;
   vec3 c1 = texture2D(uHeight, vec2((t.x * 2.0 + 1.5) / (uGrid.x * 2.0), v)).rgb * 255.0;
-  if (c0.r < 0.5) return -100.0;
+  if (c0.r < 0.5) return vec2(-100.0, 0.0);
   vec4 c = (vec4(c0, c1.r) - 8.0) / 16.0;
-  float split = c1.g / 255.0;
+  float lift = c1.b / 16.0;
   vec2 f = g - t;
-  if (split > 0.5) {
-    if (f.x + f.y <= 1.0) return c.r + (c.g - c.r) * f.x + (c.a - c.r) * f.y;
-    return c.b + (c.a - c.b) * (1.0 - f.x) + (c.g - c.b) * (1.0 - f.y);
+  if (c1.g > 127.0) {
+    if (f.x + f.y <= 1.0) return vec2(c.r + (c.g - c.r) * f.x + (c.a - c.r) * f.y, lift);
+    return vec2(c.b + (c.a - c.b) * (1.0 - f.x) + (c.g - c.b) * (1.0 - f.y), lift);
   }
-  if (f.x >= f.y) return c.r + (c.g - c.r) * f.x + (c.b - c.g) * f.y;
-  return c.r + (c.a - c.r) * f.y + (c.b - c.a) * f.x;
+  if (f.x >= f.y) return vec2(c.r + (c.g - c.r) * f.x + (c.b - c.g) * f.y, lift);
+  return vec2(c.r + (c.a - c.r) * f.y + (c.b - c.a) * f.x, lift);
+}
+
+float terrainH(vec2 g) {
+  return terrainHL(g).x;
+}
+
+// Height for shadows: the ground bumps (1-2 pixel lifts, drawn for texture only) cast none.
+float shadowH(vec2 g) {
+  vec2 hl = terrainHL(g);
+  return hl.x - hl.y;
 }
 
 // The grid point under screen point s at height z (tiles).
@@ -121,15 +132,36 @@ bool castTerrain(vec2 s, out vec3 P) {
   return false;
 }
 
-float clampedH(vec2 g, float z) {
-  return clamp(terrainH(g), z - 0.6, z + 0.6);
+// The surface's normal at P. A point below its tile's top is on a side wall: the
+// visible walls are a tile's two front edges, facing +x or +y. On a top, the
+// slope is measured inside the tile only, so an edge never bends it.
+vec3 terrainNormal(vec3 P) {
+  vec2 t = floor(P.xy);
+  vec2 f = P.xy - t;
+  vec2 hl = terrainHL(P.xy);
+  // The 1-2 pixel edge of a ground bump is lit like the top it belongs to.
+  if (hl.x > P.z + 0.02 && hl.x - P.z > hl.y + 0.02) return f.x > f.y ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+  if (hl.x > P.z + 0.02) return vec3(0.0, 0.0, 1.0);
+  float e = 0.04;
+  vec2 lo = t + vec2(0.001);
+  vec2 hi = t + vec2(0.999);
+  vec2 x0 = clamp(P.xy - vec2(e, 0.0), lo, hi);
+  vec2 x1 = clamp(P.xy + vec2(e, 0.0), lo, hi);
+  vec2 y0 = clamp(P.xy - vec2(0.0, e), lo, hi);
+  vec2 y1 = clamp(P.xy + vec2(0.0, e), lo, hi);
+  float dx = (terrainH(x1) - terrainH(x0)) / max(x1.x - x0.x, 0.001);
+  float dy = (terrainH(y1) - terrainH(y0)) / max(y1.y - y0.y, 0.001);
+  return normalize(vec3(-dx, -dy, 1.0));
 }
 
-vec3 terrainNormal(vec3 P) {
-  float e = 0.03;
-  float hx = clampedH(P.xy + vec2(e, 0.0), P.z) - clampedH(P.xy - vec2(e, 0.0), P.z);
-  float hy = clampedH(P.xy + vec2(0.0, e), P.z) - clampedH(P.xy - vec2(0.0, e), P.z);
-  return normalize(vec3(-hx / (2.0 * e), -hy / (2.0 * e), 1.0));
+// Where the line of sight through screen point s meets the plane through P with normal N.
+vec3 onPlane(vec2 s, vec3 P, vec3 N) {
+  vec2 g0 = gridAt(s, 0.0);
+  float den = N.x + N.y + N.z;
+  if (abs(den) < 0.001) return P;
+  float z = -(N.x * (g0.x - P.x) + N.y * (g0.y - P.y) - N.z * P.z) / den;
+  z = clamp(z, P.z - 0.15, P.z + 0.15);
+  return vec3(gridAt(s, z), z);
 }
 
 // 1 if nothing blocks the way from P along dir for maxT tiles, else 0.
@@ -139,7 +171,7 @@ float visible(vec3 P, vec3 dir, float maxT, float self, vec2 lightXY, float isPo
     if (t > maxT) break;
     vec3 q = P + dir * t;
     if (q.z > uZMax + 0.1) break;
-    if (terrainH(q.xy) > q.z + 0.01) return 0.0;
+    if (shadowH(q.xy) > q.z + 0.01) return 0.0;
     t += 0.05;
   }
   for (int j = 0; j < MAXO; j++) {
@@ -181,7 +213,11 @@ void main () {
   vec3 P = vec3(0.0);
   vec3 N = vec3(0.0, 0.0, 1.0);
   float self = -1.0;
-  bool hit = castTerrain(s, P);
+  // Which surface this is, is decided at the middle of the ART pixel, so the light's
+  // shapes line up exactly with the art's edges; the light itself is worked out
+  // at the screen pixel (onPlane below), so it stays smooth.
+  vec2 sMid = floor(sc) + 0.5 + uScroll;
+  bool hit = castTerrain(sMid, P);
   bool sprite = false;
   float idx = maskIndex(sc);
   if (idx > 0.5) {
@@ -215,12 +251,19 @@ void main () {
     gl_FragColor = vec4(0.5, 0.5, 0.5, 1.0);
     return;
   }
-  if (!sprite) N = terrainNormal(P);
-  if (uDebug > 0.5) { gl_FragColor = vec4(fract(P.x), fract(P.y), P.z / 4.0, 1.0); return; }
-  vec3 L = uAmbient * (0.7 + 0.3 * max(N.z, 0.0));
+  if (!sprite) {
+    N = terrainNormal(P);
+    P = onPlane(s, P, N);
+  }
+  if (uDebug > 0.5 && uDebug < 1.5) { gl_FragColor = vec4(fract(P.x), fract(P.y), P.z / 4.0, 1.0); return; }
+  if (uDebug > 1.5 && uDebug < 2.5) { gl_FragColor = vec4(N * 0.5 + 0.5, 1.0); return; }
+  if (uDebug > 2.5) { float v = visible(P + N * 0.03, uSunDir, 16.0, self, vec2(0.0), 0.0); gl_FragColor = vec4(v, v, v, 1.0); return; }
+  // Sprites are drawn with their own shading already, so light wraps round them
+  // (half the sun reaches even the far side) instead of darkening them fully.
+  vec3 L = sprite ? uAmbient * 1.15 : uAmbient * (0.85 + 0.15 * max(N.z, 0.0));
   vec3 start = P + N * 0.03;
   if (uSunCol.r + uSunCol.g + uSunCol.b > 0.001) {
-    float nd = max(dot(N, uSunDir), 0.0);
+    float nd = sprite ? 0.55 + 0.45 * dot(N, uSunDir) : max(dot(N, uSunDir), 0.0);
     if (nd > 0.0) L += uSunCol * nd * visible(start, uSunDir, 16.0, self, vec2(0.0), 0.0);
   }
   for (int i = 0; i < MAXL; i++) {
@@ -313,6 +356,7 @@ export class LightB {
         hd.data[i + 2] = q(2);
         hd.data[i + 4] = q(3);
         hd.data[i + 5] = triangles(t.shape)[0][2] === 3 ? 255 : 0;
+        hd.data[i + 6] = lift;
         for (const c of t.corners) top = Math.max(top, (c * 4 + lift) / 16);
       }
     }
@@ -353,7 +397,7 @@ export class LightB {
             set('uOcc[0]', st.occ);
             set('uOcc2[0]', st.occ2);
             set('uOccCount', st.occCount);
-            set('uDebug', DEBUG ? 1 : 0);
+            set('uDebug', DEBUG);
           },
         } as unknown as Phaser.Types.GameObjects.Shader.ShaderQuadConfig,
         0,
@@ -423,7 +467,7 @@ export class LightB {
       st.occ.set([s.x, s.y, s.z, r], k * 4);
       st.occ2.set([h, i + 1, 0, 0], k * 4);
     });
-    st.occCount = casters.length;
+    st.occCount = NO_OCC ? 0 : casters.length;
 
     // Lights: the ones nearest the middle of the view.
     const mid = { x: sx + VIEW_WIDTH / 2, y: sy + VIEW_HEIGHT / 2 };

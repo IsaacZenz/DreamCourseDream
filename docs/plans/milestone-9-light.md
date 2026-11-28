@@ -219,6 +219,14 @@ What it does: ray-marched terrain, sun or moon shadows, up to 16 lamps with shad
 2. **Dark themes look better on day-coloured art.** The night, underground and spooky art is already recoloured dark, with little red in it, so warm lamp light has nothing to brighten. Night drawn as *day art lit by a dark blue sky* (`?theme=day&sky=night-on-day`) lets lamps glow warm and fireflies green. This is how modern-lit games do night. See question B-Q2.
 3. **Speed needs the real build's tricks.** The prototype works everything out every frame. The real build would "bake" what doesn't move (sun and lamp shadows on the ground) once per course into pictures, and only work out the moving things each frame. The test browser here has no graphics card, so it can't measure laptop speed; the owner's own computer is the real test.
 
+**Owner playtest, 2026-11-28: "black lines outlining everything".** Fixed the same day:
+
+- The shader decided *where* each surface was per screen pixel, but the art's edges are whole art pixels, so a strip one screen pixel wide along every edge (course edges, cliff tops, ground bumps) was lit as if it were the side wall. Now the surface is decided at the middle of each art pixel (so light and shadow shapes line up exactly with the art), and the light inside the art pixel is still worked out per screen pixel.
+- The ground bumps (1-2 pixel lifts drawn for texture) no longer cast shadows, and their thin edge is lit like their top; before, the art's dark-green edge went black.
+- Sprites were too dark: they are drawn with their own shading, so the light now wraps round them instead of darkening their far side fully.
+- Not a bug: gentle slopes now show as soft shading (they face the sun more or less), which the flat art barely shows. A row of slopes running towards the camera looks like a vertical band.
+- Debug views for checking the shader: `?lightdebug=1` (which point of the course), `2` (which way it faces), `3` (sun shadow).
+
 ### 9.4 Build steps if option B is chosen
 
 | Step | Builds |
