@@ -1,6 +1,6 @@
 # Trees design sheet: the weathered willow
 
-**Status: signed off by the owner 2026-11-28, with changes:** willows grow in **regions 1 and 2** ("for now"); **region 2 (bog) keeps dead trees as well**; the art is **the owner's own render**, so the licence question is settled. Everything else uses the defaults below. Section 3 shows the as-agreed version; section 7 records the answers.
+**Status: signed off by the owner 2026-11-28, with changes:** willows grow in **regions 1 and 2** ("for now"); **region 2 (bog) keeps dead trees as well**; the art is **the owner's own render**, so the licence question is settled. Everything else uses the defaults below. Section 3 shows the as-agreed version; section 7 records the answers. **Built 2026-11-28**; as-built notes in section 8.
 
 ## 0. Where this fits
 
@@ -177,3 +177,47 @@ Bog should still have dead trees as well."
 | Q1 | **The owner's own render.** Recorded in `assets/LICENSES.md` as the owner's work for this project |
 | Q2 | **Changed: regions 1 and 2**, and region 2 keeps dead trees too (section 3) |
 | Q3 to Q7 | Defaults kept: no automatic recolour, tile-centred placement, dead-tree numbers with height 2.5, the test course kept, built with V3 as supplied |
+
+---
+
+## 8. As built (2026-11-28)
+
+Built as in sections 1 to 4, with these notes:
+
+- **Art.** The three PNGs and their JSON are in `art/drawn/`, and the delivery notes and preview are in
+  `art/source/willow-t01-v3/`. `npm run art` now copies a **brand-new** drawn sprite byte for byte
+  (`tools/make-placeholder-art.ts`, `emit`); sprites that replace a placeholder are still re-saved as before.
+  `tests/trees.test.ts` checks the SHA-256 of both copies against the delivery.
+- **Looks.** `tileVariant` and `objectSprite` in `src/render/iso.ts`. They're used for blockers in the course
+  (`CourseScene`) and at the crossroads (`PlaceScene`). The pick uses its own hash, different from the ground
+  bumps, so the two don't line up.
+- **Groves.** `Terrain.trees` is now one list per grove (`src/gen/journey.ts`). `generate.ts` picks each grove's
+  tree from `setPieces.groveTrees` on its own stream (`rng.fork('groves')`), so ground, enemies and the other
+  obstacles of every course are unchanged. The region-one detail test still holds, with willows allowed among
+  the extras.
+- **Test course.** `src/content/courses/willows.json`, `?course=willows` (the last test course).
+- **Checks.** Typecheck, lint and all 568 tests pass (11 new in `tests/trees.test.ts`, one updated in
+  `tests/round2a.test.ts`). In the browser (late region 1 seed `W1X0`, late region 2 seed `W2X0`, the test course),
+  every solid willow pixel matched the supplied PNG, apart from 22 root-tip pixels hidden by a real half-tile step
+  in front of one tree. The browser console showed no errors.
+- **Balance.** `npm run balance 30` was run before (on `main`) and after, for regions 1 and 2:
+
+  | Row | Par bot first-try win, before → after | Other columns |
+  |---|---|---|
+  | Region 1, course after 0 | 94% → 94% | unchanged |
+  | Region 1, course after 3 | 88% → 86% | stars 4.5 → 4.6 |
+  | Region 1, hard after 3 | **65% → 58%** | shots, health and stars unchanged |
+  | Region 1, course after 6 | 58% → 60% | unchanged |
+  | Region 1, hard after 6 | 33% → 33% | shots 17.2 → 17.4 |
+  | Region 2, all five rows | unchanged | stars ±0.1 |
+  | Boss fights | unchanged | |
+
+  The one drop (hard courses after 3 nodes in region 1) is about 2 courses in 30, with the rows round it steady
+  or up, so I read it as noise from different obstacle picks rather than a harder region. No fallback courses in
+  either run. The committed `docs/plans/balance-report.md` is left as it was.
+- **Seen in testing, for the owner:**
+  1. **Matching looks can cluster.** A look is picked per tile, so neighbours can match by chance. In seed
+     `W2X0` four of the grove's five willows show look C. An option (not built): make neighbouring willows
+     always differ.
+  2. **Willows are bright in the bog.** They aren't recoloured (question 3), so in region 2 they're lighter than
+     the bog-tinted ground and the dead trees around them. The fix would be `@bog` versions of the art, not code.
