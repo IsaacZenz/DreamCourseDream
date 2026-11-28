@@ -221,3 +221,23 @@ Built as in sections 1 to 4, with these notes:
      always differ.
   2. **Willows are bright in the bog.** They aren't recoloured (question 3), so in region 2 they're lighter than
      the bog-tinted ground and the dead trees around them. The fix would be `@bog` versions of the art, not code.
+
+## 9. Owner changes after the build (2026-11-28)
+
+The owner approved the build and it was merged (pull request 17). Then:
+
+1. **"Sure":** neighbouring willows always look different. `objectLooks` in `src/render/iso.ts` replaces
+   `objectSprite`. Each willow starts from its tile's look. Going row by row, it takes the first look that no
+   earlier willow within 2.25 tiles has; failing that, one that none within 1.5 tiles has. Trees stand at least
+   1.2 tiles apart, so neighbours within 1.5 tiles always differ. It is still display only, and the same course
+   always looks the same. Only willows count as each other's neighbours (a dead tree beside a willow doesn't).
+   Used in the course and at the crossroads. In seed `W2X0` the bog grove went from looks C, C, C to A, C, C,
+   with the two C trees no longer neighbours.
+2. **"Add for now so it's in the game, I'll address the art later":** this answers question 3 differently. The
+   willow's looks are now on the themes' recolour list (`themed` in `tools/make-placeholder-art.ts`), so the bog
+   and the other themes tint them like the dead tree. **The day look is unchanged and still byte-exact.** When
+   the owner's theme art arrives, `art/drawn/willow-t01-a@bog.png` (and so on) replaces that theme's recolour,
+   with no code change.
+
+Tests: 4 new in `tests/trees.test.ts` (572 in total), and the "never recoloured" test now checks that every
+theme has a version and that the day look is still exact.

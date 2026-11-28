@@ -70,7 +70,7 @@ import { BLUE_STARS } from '../content/progress';
 import { LAST_REGION } from '../content/run';
 import { gearBoxes, getPanel, getTuning, preloadAssets, shared } from './shared';
 import { WallPainter } from './wallAtlas';
-import { buildDrawList, bumpTopDepth, courseBounds, groundBump, objectSprite, pickTile, project, tileDepth, type Placement } from './iso';
+import { buildDrawList, bumpTopDepth, courseBounds, groundBump, objectLooks, pickTile, project, tileDepth, type Placement } from './iso';
 import { frameIndex, themedSprite, type Manifest } from './manifest';
 import { THEMES, biomeForRegion, themeForRegion } from '../content/biomes';
 import { pixelText } from './pixelText';
@@ -294,6 +294,8 @@ export class CourseScene extends Phaser.Scene {
   private endScreen: Phaser.GameObjects.Container | null = null;
   /** Course objects on screen, by their uid in the simulation. */
   private objectImgs = new Map<string, Phaser.GameObjects.Image>();
+  /** Owner, 2026-11-28: each blocker's look (neighbouring willows differ), worked out once per course. */
+  private blockerLooks: { list: PlayState['blockers']; looks: Map<PlayState['blockers'][number], string> } | null = null;
   private exitImg: Phaser.GameObjects.Image | null = null;
   private animated: { img: Phaser.GameObjects.Image; frame: string; entry: Manifest['sprites'][string] }[] = [];
   private animPhase = -1;
@@ -1354,8 +1356,10 @@ export class CourseScene extends Phaser.Scene {
     const ball = ballNow(play);
     const moving = !!play.shot;
 
-    // Owner, 2026-11-28: a blocker with several looks (the willow) shows the one its tile picks.
-    for (const b of play.blockers) show(b.uid, objectSprite(b.def, b.x, b.y), b.x, b.y, b.z);
+    // Owner, 2026-11-28: a blocker with several looks (the willow) shows its own, and neighbours differ.
+    if (this.blockerLooks?.list !== play.blockers) this.blockerLooks = { list: play.blockers, looks: objectLooks(play.blockers) };
+    const looks = this.blockerLooks.looks;
+    for (const b of play.blockers) show(b.uid, looks.get(b) ?? b.def.sprite, b.x, b.y, b.z);
     for (const m of play.movers) {
       const gate = m.def.motion.kind === 'gate' || m.def.motion.kind === 'linked';
       show(m.uid, m.def.sprite, m.x, m.y, m.z, gate ? { frame: m.open ? 'open' : 'closed' } : {});

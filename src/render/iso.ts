@@ -283,10 +283,47 @@ export function tileVariant(x: number, y: number, count: number): number {
   return Math.min(count - 1, Math.floor(r * count));
 }
 
-/** The sprite id an object on tile (x, y) shows: one of its `variants` if it has them, else its `sprite`. */
-export function objectSprite(def: { readonly sprite: string; readonly variants?: readonly string[] }, x: number, y: number): string {
-  return def.variants?.length ? def.variants[tileVariant(x, y, def.variants.length)]! : def.sprite;
+/** How near two things of the same kind must be to count as neighbours that should look different (tiles). */
+const LOOK_NEAR = 1.5;
+/** Further out, a different look is still preferred when one is free. */
+const LOOK_FAR = 2.25;
+
+/**
+ * Owner, 2026-11-28: the looks for a set of objects with `variants` (the
+ * willows on a course), so that **neighbours of the same kind never look the
+ * same**. Each object starts from its tile's look (`tileVariant`). Going
+ * through them in a fixed order (row by row), an object takes the first look,
+ * from its own onwards, that no earlier one of its kind within 2.25 tiles has;
+ * failing that, one that none within 1.5 tiles has; failing that, its own.
+ * Trees stand at least 1.2 tiles apart, so at most two earlier neighbours are
+ * within 1.5 and three looks always cover them. Display only, and it depends
+ * on nothing but the course, so the same course always looks the same.
+ */
+export function objectLooks<T extends { readonly x: number; readonly y: number; readonly def: { readonly id: string; readonly sprite: string; readonly variants?: readonly string[] } }>(
+  items: readonly T[],
+): Map<T, string> {
+  const out = new Map<T, string>();
+  const order = [...items].sort((a, b) => a.y - b.y || a.x - b.x);
+  const done: { item: T; look: number }[] = [];
+  for (const it of order) {
+    const looks = it.def.variants;
+    if (!looks?.length) {
+      out.set(it, it.def.sprite);
+      continue;
+    }
+    const own = tileVariant(it.x, it.y, looks.length);
+    const usedWithin = (r: number) =>
+      new Set(done.filter((d) => d.item.def.id === it.def.id && Math.hypot(d.item.x - it.x, d.item.y - it.y) < r).map((d) => d.look));
+    const far = usedWithin(LOOK_FAR);
+    const near = usedWithin(LOOK_NEAR);
+    const tries = looks.map((_, k) => (own + k) % looks.length);
+    const look = tries.find((k) => !far.has(k)) ?? tries.find((k) => !near.has(k)) ?? own;
+    done.push({ item: it, look });
+    out.set(it, looks[look]!);
+  }
+  return out;
 }
+
 
 /**
  * The draw depth for a raised (ground bump) tile top: just under anything

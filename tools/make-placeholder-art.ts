@@ -1089,8 +1089,13 @@ const THEMES: Record<string, { sky: string; recolour: Recolour }> = {
   spooky: { sky: '#2a2a36', recolour: (r, g, b) => { const l = lum(r, g, b); return [l * 0.72 + b * 0.2 + 10, l * 0.88 + 8, l * 0.7 + r * 0.25 + 14]; } },
 };
 
-/** Which sprites a theme recolours. */
-const themed = (id: string) => /^(tile-|face-|scenery-|wall-)/.test(id) || ['water-shore', 'rock', 'stump', 'dead-tree', 'low-wall', 'drawbridge-up'].includes(id);
+/**
+ * Which sprites a theme recolours. Owner, 2026-11-28: the willow's looks too,
+ * as a stand-in until the owner's own theme art (art/drawn/willow-t01-a@bog.png
+ * and so on) replaces the recolour. The day look stays exactly as supplied.
+ */
+const themed = (id: string) =>
+  /^(tile-|face-|scenery-|wall-|willow-)/.test(id) || ['water-shore', 'rock', 'stump', 'dead-tree', 'low-wall', 'drawbridge-up'].includes(id);
 
 function recolourImage(src: Image, f: Recolour): Image {
   const out = new Image(src.width, src.height);

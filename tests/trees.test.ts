@@ -13,7 +13,8 @@ import type { JourneySize } from '../src/content/gen';
 import { parseCourse } from '../src/sim/course';
 import { mixFor, regionDefFor } from '../src/sim/run';
 import { generateAttempt } from '../src/gen/generate';
-import { objectSprite, tileVariant } from '../src/render/iso';
+import { objectLooks, tileVariant } from '../src/render/iso';
+import { THEMES } from '../src/content/biomes';
 
 const LOOKS = ['willow-t01-a', 'willow-t01-b', 'willow-t01-c'];
 
@@ -56,8 +57,8 @@ describe('the willow (sheet section 1)', () => {
       expect(sha(`assets/${entry.file}`)).toBe(DELIVERY[id]);
       expect([entry.frameWidth, entry.frameHeight]).toEqual([24, 48]);
       expect(entry.anchor).toEqual([12, 45]);
-      // Never recoloured per theme (sheet question 3).
-      expect(Object.keys(manifest.sprites).filter((k) => k.startsWith(`${id}@`))).toEqual([]);
+      // Owner, 2026-11-28: themes recolour it as a stand-in until the owner's theme art arrives; the day look is exact.
+      for (const theme of THEMES.filter((t) => t !== 'day')) expect(manifest.sprites[`${id}@${theme}`]).toBeDefined();
     }
   });
 });
@@ -75,8 +76,58 @@ describe('three looks, picked from the tile (sheet section 2)', () => {
   });
 
   it('an object without looks keeps its one sprite', () => {
-    expect(objectSprite(OBJECTS.get('dead-tree')!, 3.5, 4.5)).toBe('dead-tree');
-    expect(LOOKS).toContain(objectSprite(OBJECTS.get('willow')!, 3.5, 4.5));
+    const dead = { x: 3.5, y: 4.5, def: OBJECTS.get('dead-tree')! as { id: string; sprite: string } };
+    expect(objectLooks([dead]).get(dead)).toBe('dead-tree');
+  });
+});
+
+describe('neighbouring willows look different (owner, 2026-11-28)', () => {
+  const willow = OBJECTS.get('willow')! as { id: string; sprite: string; variants?: readonly string[] };
+  const at = (x: number, y: number) => ({ x: x + 0.5, y: y + 0.5, def: willow });
+
+  it('trees next to each other never share a look, whatever the tiles would pick', () => {
+    for (let ox = 0; ox < 30; ox += 3) {
+      for (let oy = 0; oy < 30; oy += 3) {
+        // A tight grove: every other tile on a diagonal lattice (diagonal neighbours 1.41 apart).
+        const grove = [at(ox, oy), at(ox + 2, oy), at(ox + 1, oy + 1), at(ox + 3, oy + 1), at(ox, oy + 2), at(ox + 2, oy + 2)];
+        const looks = objectLooks(grove);
+        for (const a of grove) for (const b of grove) if (a !== b && Math.hypot(a.x - b.x, a.y - b.y) < 1.5) expect(looks.get(a)).not.toBe(looks.get(b));
+      }
+    }
+  });
+
+  it('a lone tree keeps its own tile look, and the same course always looks the same', () => {
+    const lone = at(7, 9);
+    expect(objectLooks([lone]).get(lone)).toBe(LOOKS[tileVariant(lone.x, lone.y, 3)]);
+    const grove = [at(1, 1), at(2, 2), at(3, 1), at(1, 3)];
+    const a = objectLooks(grove);
+    const b = objectLooks([...grove].reverse());
+    for (const t of grove) expect(b.get(t)).toBe(a.get(t));
+  });
+
+  it('only trees of the same kind count as neighbours', () => {
+    const dead = { x: 1.5, y: 1.5, def: OBJECTS.get('dead-tree')! as { id: string; sprite: string } };
+    const w = at(2, 2);
+    expect(objectLooks([dead, w]).get(w)).toBe(LOOKS[tileVariant(w.x, w.y, 3)]);
+  });
+
+  it('in generated region 2 courses, no two willows within 1.5 tiles share a look', () => {
+    const size = lateSize(2);
+    let pairs = 0;
+    for (let i = 0; i < 10; i++) {
+      const g = generateAttempt(`LOOK${i}`, 24, 0, size);
+      if (!g.ok) continue;
+      const trees = (g.raw as { objects: { id: string; at: [number, number] }[] }).objects.filter((o) => o.id === 'willow').map((o) => at(o.at[0], o.at[1]));
+      const looks = objectLooks(trees);
+      for (const a of trees) {
+        for (const b of trees) {
+          if (a === b || Math.hypot(a.x - b.x, a.y - b.y) >= 1.5) continue;
+          pairs++;
+          expect(looks.get(a)).not.toBe(looks.get(b));
+        }
+      }
+    }
+    expect(pairs).toBeGreaterThan(0);
   });
 });
 
