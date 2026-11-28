@@ -4843,6 +4843,42 @@
         48
       ]
     },
+    "willow-t01-a@bog": {
+      "file": "sprites/willow-t01-a@bog.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
+      ]
+    },
+    "willow-t01-b@bog": {
+      "file": "sprites/willow-t01-b@bog.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
+      ]
+    },
+    "willow-t01-c@bog": {
+      "file": "sprites/willow-t01-c@bog.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
+      ]
+    },
     "tile-grass@thornwood": {
       "file": "sprites/tile-grass@thornwood.png",
       "frameWidth": 32,
@@ -5972,6 +6008,42 @@
         48,
         48,
         48
+      ]
+    },
+    "willow-t01-a@thornwood": {
+      "file": "sprites/willow-t01-a@thornwood.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
+      ]
+    },
+    "willow-t01-b@thornwood": {
+      "file": "sprites/willow-t01-b@thornwood.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
+      ]
+    },
+    "willow-t01-c@thornwood": {
+      "file": "sprites/willow-t01-c@thornwood.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
       ]
     },
     "tile-grass@night": {
@@ -7105,6 +7177,42 @@
         48
       ]
     },
+    "willow-t01-a@night": {
+      "file": "sprites/willow-t01-a@night.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
+      ]
+    },
+    "willow-t01-b@night": {
+      "file": "sprites/willow-t01-b@night.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
+      ]
+    },
+    "willow-t01-c@night": {
+      "file": "sprites/willow-t01-c@night.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
+      ]
+    },
     "tile-grass@underground": {
       "file": "sprites/tile-grass@underground.png",
       "frameWidth": 32,
@@ -8234,6 +8342,42 @@
         48,
         48,
         48
+      ]
+    },
+    "willow-t01-a@underground": {
+      "file": "sprites/willow-t01-a@underground.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
+      ]
+    },
+    "willow-t01-b@underground": {
+      "file": "sprites/willow-t01-b@underground.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
+      ]
+    },
+    "willow-t01-c@underground": {
+      "file": "sprites/willow-t01-c@underground.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
       ]
     },
     "tile-grass@starfall": {
@@ -9367,6 +9511,42 @@
         48
       ]
     },
+    "willow-t01-a@starfall": {
+      "file": "sprites/willow-t01-a@starfall.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
+      ]
+    },
+    "willow-t01-b@starfall": {
+      "file": "sprites/willow-t01-b@starfall.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
+      ]
+    },
+    "willow-t01-c@starfall": {
+      "file": "sprites/willow-t01-c@starfall.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
+      ]
+    },
     "tile-grass@spooky": {
       "file": "sprites/tile-grass@spooky.png",
       "frameWidth": 32,
@@ -10496,6 +10676,42 @@
         48,
         48,
         48
+      ]
+    },
+    "willow-t01-a@spooky": {
+      "file": "sprites/willow-t01-a@spooky.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
+      ]
+    },
+    "willow-t01-b@spooky": {
+      "file": "sprites/willow-t01-b@spooky.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
+      ]
+    },
+    "willow-t01-c@spooky": {
+      "file": "sprites/willow-t01-c@spooky.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
       ]
     }
   },
