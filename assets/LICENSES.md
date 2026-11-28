@@ -5,3 +5,4 @@ Every third-party asset used in the game must be listed here with its source and
 | File | Source | Author | Licence |
 |---|---|---|---|
 | `art/drawn/tile-grass.png`, `art/drawn/face-earth-left.png`, `art/drawn/face-earth-right.png`, and the `wall-earth-*` textures assembled from them (`art/source/b1b/`) | "B1B Meadow terrain prototype", made for this project with ChatGPT (2026-11-26) | the owner, using ChatGPT | The owner's output under OpenAI's terms; **commercial use to be confirmed by the owner before release** |
+| `art/drawn/willow-t01-a.png`, `willow-t01-b.png`, `willow-t01-c.png` (and their `.json`; delivery notes in `art/source/willow-t01-v3/`) | "T01 V3 weathered willow", the owner's own render for this project (2026-11-28) | the owner | The owner's own work (owner, 2026-11-28: "this is my render") |

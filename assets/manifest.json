@@ -3676,6 +3676,42 @@
         48
       ]
     },
+    "willow-t01-a": {
+      "file": "sprites/willow-t01-a.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
+      ]
+    },
+    "willow-t01-b": {
+      "file": "sprites/willow-t01-b.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
+      ]
+    },
+    "willow-t01-c": {
+      "file": "sprites/willow-t01-c.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
+      ]
+    },
     "tile-grass@bog": {
       "file": "sprites/tile-grass@bog.png",
       "frameWidth": 32,

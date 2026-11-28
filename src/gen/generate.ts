@@ -339,7 +339,14 @@ export function generateAttempt(seed: string, budget: number, attempt: number, s
   // and enemies and only gains a few rocks and stumps.
   const detail = size?.detail;
   const detailRng = rng.fork('detail');
-  for (const p of terrain.trees) objects.push({ id: 'dead-tree', at: p });
+  // Owner, 2026-11-28 (trees sheet section 3): each grove picks one tree kind from the region's data, on its own
+  // stream so nothing else about the course changes. Without a list (never in practice), dead trees as before.
+  const groveRng = rng.fork('groves');
+  const groveTrees = Object.entries(detail?.setPieces?.groveTrees ?? { 'dead-tree': 1 }).map(([item, weight]) => ({ item, weight }));
+  for (const grove of terrain.trees) {
+    const id = weighted(groveRng, groveTrees) ?? 'dead-tree';
+    for (const p of grove) objects.push({ id, at: p });
+  }
   const courseTiles = tiles.filter((t) => t).length;
   if (detail) {
     const wantObstacles = Math.round((detail.extraObstacles.per100 * courseTiles) / 100);

@@ -1055,10 +1055,11 @@ const sprites: Record<string, SpriteEntry> = {};
 /** Every sprite's image, kept for the theme sets made at the end (round 2b). */
 const images = new Map<string, { img: Image; frameWidth: number; frameHeight: number; frames: string[]; anchor: P; heights?: number[] }>();
 
-function emit(id: string, img: Image, frameWidth: number, frameHeight: number, frames: string[], anchor: P, heights?: number[]): void {
+function emit(id: string, img: Image, frameWidth: number, frameHeight: number, frames: string[], anchor: P, heights?: number[], bytes?: Buffer): void {
   const file = `sprites/${id}.png`;
   mkdirSync(join(OUT, 'sprites'), { recursive: true });
-  writeFileSync(join(OUT, file), encodePng(img));
+  // A brand-new drawn sprite is copied byte for byte (owner, 2026-11-28: supplied art stays exactly as delivered).
+  writeFileSync(join(OUT, file), bytes ?? encodePng(img));
   sprites[id] = { file, frameWidth, frameHeight, frames, anchor };
   images.set(id, { img, frameWidth, frameHeight, frames, anchor, ...(heights && { heights }) });
   if (heights) sprites[id] = { ...sprites[id]!, heights };
@@ -2098,7 +2099,8 @@ const DRAWN = join(ROOT, 'art', 'drawn');
 const drawnFiles = existsSync(DRAWN) ? readdirSync(DRAWN).filter((f) => f.endsWith('.png')).sort() : [];
 function applyDrawn(file: string): void {
   const id = file.slice(0, -4);
-  const img = decodePng(readFileSync(join(DRAWN, file)), `art/drawn/${file}`);
+  const bytes = readFileSync(join(DRAWN, file));
+  const img = decodePng(bytes, `art/drawn/${file}`);
   const metaFile = join(DRAWN, `${id}.json`);
   const old = images.get(id);
   if (old) {
@@ -2116,7 +2118,7 @@ function applyDrawn(file: string): void {
   if (!Number.isInteger(cols) || !Number.isInteger(rows) || cols * rows < meta.frames.length) {
     throw new Error(`art/drawn/${file} (${img.width}x${img.height}) does not hold ${meta.frames.length} frames of ${meta.frameWidth}x${meta.frameHeight}.`);
   }
-  emit(id, img, meta.frameWidth, meta.frameHeight, meta.frames, meta.anchor);
+  emit(id, img, meta.frameWidth, meta.frameHeight, meta.frames, meta.anchor, undefined, bytes);
 }
 /**
  * Organic wall textures (owner, 2026-11-26) arrive as one drawn file per

@@ -1,0 +1,518 @@
+{
+ "format": 3,
+ "name": "Test: willows",
+ "legend": {
+  "g": "grass",
+  "s": "sand",
+  "w": "water",
+  "r": "rough"
+ },
+ "tiles": [
+  "ga ga ga ga ga ga ga g2 g2 g2 g2 g2 g2 g6 g6 g6 g6 g6 g6 g2",
+  "ga ga ga ga ga ga gaa99 g2 g2 g2 g2 g2 g2 g6 g6 g6 g6 g6 g6 g2",
+  "ga ga ga ga ga ga g9988 g2 g2 g2 g2 g2 g2 g6 g6 g6 g6 g6 g6 g2",
+  "ga ga ga ga ga ga g8877 g2 g2 g2 g2 g2 g2 g6 g6 g6 g6 g6 g6 g2",
+  "ga ga ga ga ga ga g7766 g2 g2 g2 g2 g2 g2 g6 g6 g6 g6 g6 g6 g2",
+  "g6 g6 g6 g6 g6 g6 g6 g2 g2 g4 g4 g4 g2 g6 g6 g6 g6 g6 g6 g2",
+  "g6 g6 g6 g6 g6 g6 g6 g2 g2 g4 g4 g4 g2 g2 g6655 g6655 g2 g2 r2 r2",
+  "g6 g6 g6 g6 g6 g6 g6 g2 g2 g4 g4 g4 g2 g2 g5544 g5544 g2 g2 g2 r2",
+  "g6 g6 g6 g6 g6 g6 g6 g2 g2 g2 g2 g2 g2 g2 g4433 g4433 g2 g2 g2 g2",
+  "g6 g6 g6 g6 g6 g6 g6 g6556 g5445 g4334 g3223 g2 g2 g2 g3322 g3322 g2 g2 g2 g2",
+  "g6 g6 g6 g6 g6 g6 g6 g2 g2 g2 g2 g2 r2 g2 g2 g2 g2 g2 g2 g2",
+  "g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 r2 r2 g2 g2 g2 g2 g2 g2 g2",
+  "g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 w1 w1 w1 g2 g2 g2",
+  "g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 w1 w1 w1 w1 g2 g2 g2",
+  "g2 g2 g2 g2 g2 g2 g2 s2 s2 g2 g2 g2 g2 w1 w1 w1 w1 g2 g2 g2",
+  "g2 g2 g2 g2 g2 g2 s2 s2 s2 g2 g2 g2 g2 w1 w1 w1 g2 g2 g2 g2",
+  "g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2",
+  "g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2 g2"
+ ],
+ "start": [
+  11,
+  16
+ ],
+ "exit": [
+  2,
+  0
+ ],
+ "quota": 0,
+ "objects": [
+  {
+   "id": "willow",
+   "at": [
+    1,
+    0
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    3,
+    1
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    2,
+    2
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    0,
+    3
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    4,
+    3
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    5,
+    4
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    5,
+    1
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    7,
+    1
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    7,
+    3
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    8,
+    2
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    2,
+    10
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    3,
+    10
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    6,
+    7
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    1,
+    7
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    1,
+    12
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    4,
+    11
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    10,
+    6
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    11,
+    8
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    16,
+    1
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    17,
+    3
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    13,
+    2
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    18,
+    5
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    10,
+    13
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    17,
+    9
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    4,
+    15
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    12,
+    3
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    12,
+    13
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    13,
+    11
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    17,
+    13
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    16,
+    16
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    17,
+    16
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    18,
+    15
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    18,
+    17
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    15,
+    17
+   ]
+  },
+  {
+   "id": "willow",
+   "at": [
+    19,
+    16
+   ]
+  }
+ ],
+ "scenery": [
+  [
+   "flowers",
+   10.59,
+   4.24
+  ],
+  [
+   "flowers",
+   11.33,
+   1.25
+  ],
+  [
+   "flowers",
+   7.45,
+   2.7
+  ],
+  [
+   "mushrooms",
+   3.58,
+   7.77
+  ],
+  [
+   "tuft",
+   18.79,
+   12.23
+  ],
+  [
+   "flowers",
+   4.29,
+   9.27
+  ],
+  [
+   "mushrooms",
+   9.31,
+   17.55
+  ],
+  [
+   "tuft",
+   6.53,
+   11.24
+  ],
+  [
+   "flowers",
+   1.61,
+   6.46
+  ],
+  [
+   "pebbles",
+   10.75,
+   14.42
+  ],
+  [
+   "leaves",
+   7.67,
+   5.25
+  ],
+  [
+   "flowers",
+   9.73,
+   16.64
+  ],
+  [
+   "tuft",
+   9.51,
+   2.3
+  ],
+  [
+   "flowers",
+   1.54,
+   2.73
+  ],
+  [
+   "leaves",
+   10.41,
+   10.5
+  ],
+  [
+   "tuft",
+   14.77,
+   2.48
+  ],
+  [
+   "leaves",
+   2.62,
+   1.59
+  ],
+  [
+   "tuft",
+   12.76,
+   11.41
+  ],
+  [
+   "flowers",
+   19.24,
+   3.66
+  ],
+  [
+   "flowers",
+   4.43,
+   7.72
+  ],
+  [
+   "flowers",
+   2.44,
+   5.37
+  ],
+  [
+   "flowers",
+   4.37,
+   13.45
+  ],
+  [
+   "tuft",
+   11.29,
+   12.31
+  ],
+  [
+   "tuft",
+   7.49,
+   7.55
+  ],
+  [
+   "flowers",
+   0.52,
+   4.57
+  ],
+  [
+   "flowers",
+   14.44,
+   17.44
+  ],
+  [
+   "flowers",
+   2.3,
+   6.4
+  ],
+  [
+   "tuft",
+   1.54,
+   3.52
+  ],
+  [
+   "tuft",
+   11.72,
+   0.57
+  ],
+  [
+   "tuft",
+   4.56,
+   8.48
+  ],
+  [
+   "flowers",
+   3.49,
+   15.39
+  ],
+  [
+   "flowers",
+   10.7,
+   8.3
+  ],
+  [
+   "flowers",
+   0.42,
+   6.61
+  ],
+  [
+   "tuft",
+   0.79,
+   16.72
+  ],
+  [
+   "tuft",
+   8.74,
+   16.41
+  ],
+  [
+   "flowers",
+   7.67,
+   17.4
+  ],
+  [
+   "tuft",
+   7.69,
+   6.64
+  ],
+  [
+   "tuft",
+   16.64,
+   15.79
+  ],
+  [
+   "leaves",
+   8.56,
+   6.41
+  ],
+  [
+   "tuft",
+   11.33,
+   11.34
+  ],
+  [
+   "tuft",
+   6.49,
+   10.79
+  ],
+  [
+   "flowers",
+   19.75,
+   0.41
+  ],
+  [
+   "flowers",
+   2.67,
+   3.65
+  ],
+  [
+   "flowers",
+   15.67,
+   5.4
+  ],
+  [
+   "flowers",
+   12.65,
+   14.25
+  ],
+  [
+   "tuft",
+   5.22,
+   5.55
+  ]
+ ]
+}
