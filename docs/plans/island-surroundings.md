@@ -1,6 +1,6 @@
 # Island surroundings: design sheet
 
-**Status: waiting for the owner's sign-off. Nothing is built yet.**
+**Status: owner answered every question (2026-11-29) and added a horizon with themed skies (section 3b). Waiting for a final yes on the updated sheet. Nothing is built yet.**
 
 ## 1. The idea (owner, 2026-11-29)
 
@@ -17,6 +17,11 @@ The island sticks out **exactly as much as is visible now**: the cliff walls are
 | Does it change play? | **Looks only.** Going off the edge works exactly as it does today in every theme. Nothing under `src/sim/` or `src/gen/` changes |
 | Does it move? | **Gently animated**: waves roll, swamp bubbles pop, clouds drift. It can be turned off (still picture) for performance |
 | Where it appears | Courses, **boss arenas**, **towns**, the **crossroads** and the **cache** |
+| Endless themes (night, underground, spooky) | **The defaults** in section 3 |
+| Horizon | **Yes** (changed from the no-horizon default): a horizon line **fixed near the top of the screen** with a little parallax, see section 3b |
+| Sky above the horizon | **Themed and gently animated**, see section 3b |
+| Holes inside the island | **Yes**: void tiles show the surface far below; water tiles stay as today |
+| Walkable places | **Same surfaces and rules** |
 
 ## 3. Every surface to build
 
@@ -34,6 +39,27 @@ All art is placeholder art drawn by code, in the game's own 16-bit style, swappa
 
 Towns use their own biome's theme. Boss arenas, the crossroads and the cache use the current region's theme.
 
+## 3b. The horizon and the skies (owner, 2026-11-29)
+
+An isometric camera has no real perspective, so a true horizon never comes into view. It is faked:
+
+- **The horizon line is fixed to the screen**, about a fifth of the way down (starting value `horizon.y = 0.2` of the screen height, a tuning number). The surface fills everything below it, the sky everything above.
+- **Parallax:** when the camera moves, the sky and the horizon move at 10% of the camera's speed (`horizon.parallax = 0.1`), and the surface near the horizon moves slower than the surface near the island, so the horizon feels far away.
+- **Haze:** the surface fades towards the sky colour over the last strip before the horizon (`horizon.haze = 0.08` of the screen height), so the line is soft, not a hard cut.
+- **Tall islands and the zoom:** the island is always drawn in front, so a course that reaches the top of the screen simply covers the sky. During the opening zoom and in walkable places the horizon stays at the same place on screen.
+
+| Theme | Sky | Animation | Sprite id |
+|---|---|---|---|
+| day | Clear blue, lighter at the horizon, a sun and fluffy clouds | Clouds drift | `sky-day` |
+| bog | Hazy grey-green, a pale blurred sun | Haze shifts slowly | `sky-bog` |
+| thornwood | Red-purple dusk, dark bird shapes far off | Birds glide now and then | `sky-thornwood` |
+| starfall | Starry night (clouds below, stars above), a big moon | Stars twinkle, a shooting star now and then | `sky-starfall` |
+| night | Dark blue with stars and a crescent moon | Stars twinkle | `sky-night` |
+| underground | A cave roof: dark rock with hanging stalactites and glowing specks | Specks fade in and out | `sky-underground` |
+| spooky | Sickly purple with a large pale moon behind thin clouds | Clouds slide across the moon | `sky-spooky` |
+
+The theme's existing `sky` colour in the manifest stays as the fallback while art loads.
+
 ## 4. How it works (plain language)
 
 - **The surface is a repeating tile picture** (one isometric diamond-shaped pattern that joins up seamlessly on all sides) laid under the whole view at height −2, drawn behind everything else. It is drawn in the same isometric grid as the course, so it lines up with the island and moves with the camera.
@@ -43,25 +69,24 @@ Towns use their own biome's theme. Boss arenas, the crossroads and the cache use
 - **Balls and enemies that fall off the edge** behave exactly as now. The picture just shows them falling into the surface. (A splash or puff effect is not part of this sheet; it can be added later as its own request.)
 - **What does not change:** physics, the generator, the validator, the bot, course layouts, camera, HUD, the sky drop-in at the start of a course, the hatch at the end. The theme's `sky` colour stays as a fallback while art loads.
 
-## 5. Questions for the owner (each has a default)
+## 5. Questions for the owner
 
-1. **Endless themes** (night, underground, spooky): use the defaults in the table above? **Default: yes.**
-2. **How far it reaches:** the surface fills the whole screen with no horizon line, since the camera looks down. **Default: no horizon.** (A horizon with sky at the top is possible but the camera would need to show it.)
-3. **Inner gaps:** some courses have holes or pits inside the island (water or void tiles in the middle). Should those also show the surface far below? **Default: yes**, void tiles show the surface; water tiles stay water as today.
-4. **Walkable places** (towns, crossroads, cache) are seen zoomed in, so less surface is on screen. **Default:** same surfaces, same rules.
+All answered by the owner on 2026-11-29 (see section 2): endless defaults yes; a horizon (not the default); void holes show the surface; walkable places the same. No questions remain.
 
 ## 6. Build order once signed off
 
 1. Manifest entries and the placeholder art script for the seven surfaces and edges (day first).
 2. Draw the surface and edge ring on courses and boss arenas; check day in a browser.
-3. The other six themes; a screenshot of each.
-4. Towns, crossroads, cache.
-5. Animation and the U-panel off switch.
-6. Tests: the surface uses only manifest ids; `src/sim/` and `src/gen/` untouched; a course looks the same to the simulation with it on or off.
+3. The horizon and the day sky; screenshot sent to the owner to approve the style before the other themes.
+4. The other six surfaces and skies; a screenshot of each.
+5. Towns, crossroads, cache.
+6. Animation and the U-panel off switch.
+7. Tests: the surface uses only manifest ids; `src/sim/` and `src/gen/` untouched; a course looks the same to the simulation with it on or off.
 
 ## 7. Things the owner will be asked to playtest
 
 - Does each region's island read clearly against its surface (is the course still easy to see)?
 - Does the foam / mud / vine edge make the island feel like it sits *in* the surface?
+- Does the horizon feel far away, and does it ever look wrong (for example when a tall course covers it, or during the opening zoom)?
 - Is the animation calm enough not to distract from aiming?
 - Does the game stay smooth with it on (and is the off switch noticeably faster on a slow machine)?
