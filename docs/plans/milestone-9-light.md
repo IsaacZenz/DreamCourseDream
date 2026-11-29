@@ -250,6 +250,8 @@ What it does: ray-marched terrain, sun or moon shadows, up to 16 lamps with shad
 
 **Owner, 2026-11-29: the crossroads, towns and caches get the shadows too.** Built the same day: the walking places use the same shader (`PlaceScene.drawLight`), mapped onto their picture (drawn at 1.25, or smaller in the overview). Casters: the hero, buildings (by their footprint), signposts, lamp posts, the chest, the gate, rocks, stumps, trees. Lights: lamp posts and the hero's light in dark themes only (lamps don't shine in daylight), fireflies always.
 
+**Owner, 2026-11-29: a bright 1-pixel line up every edge of the course.** An art pixel on the very edge of the ground is drawn even when its middle is just off the ground, and the light treated it as sky (left as drawn). Now, when the middle misses, the light tries the art pixel's corners. Fixed on the way: the opening zoom and the overview hide everything pinned to the screen (the HUD), and that hid the light layer too, so both were unlit; the light layer is now left alone.
+
 ### 9.5 Questions for the owner
 
 **Owner, 2026-11-28: signed off; all four take their Defaults** (full screen size; dark themes drawn with the day art and made dark by the light; a simplified option B as the light setting; steps B1 to B4 in order).

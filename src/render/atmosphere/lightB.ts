@@ -31,6 +31,9 @@ import { RENDER_SCALE, VIEW_HEIGHT, VIEW_WIDTH } from '../config';
 const MASK_W = 1024;
 const MASK_H = 576;
 
+/** The light layer's name, so screens that hide their HUD (pinned to the screen, like the light) can leave it. */
+export const LIGHT_LAYER_NAME = 'light-layer';
+
 const MAX_LIGHTS = 16;
 const NO_OCC = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('noocc') === '1';
 /** `?lightdebug=1` position, `2` normal, `3` sun shadow, instead of light (for checking the shader). */
@@ -226,6 +229,13 @@ void main () {
   // at the screen pixel (onPlane below), so it stays smooth.
   vec2 sMid = floor(s) + 0.5;
   bool hit = castTerrain(sMid, P);
+  // An art pixel on the very edge of the ground is drawn even when its middle is just
+  // off it (owner, 2026-11-29: a bright 1-pixel line up every edge): try its corners.
+  for (int k = 0; k < 4; k++) {
+    if (hit) break;
+    vec2 off = vec2(mod(float(k), 2.0) < 0.5 ? -0.45 : 0.45, k < 2 ? -0.45 : 0.45);
+    hit = castTerrain(sMid + off, P);
+  }
   bool sprite = false;
   float idx = maskIndex(sc);
   if (idx > 0.5) {
@@ -429,7 +439,8 @@ export class LightB {
       )
       .setOrigin(0, 0)
       .setScrollFactor(0)
-      .setDepth(depth);
+      .setDepth(depth)
+      .setName(LIGHT_LAYER_NAME);
     registerLightBlend(scene.game);
     if (blend2x >= 0) this.shader.setBlendMode(blend2x);
   }

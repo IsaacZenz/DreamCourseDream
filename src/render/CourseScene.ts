@@ -76,7 +76,7 @@ import { frameIndex, themedSprite, type Manifest } from './manifest';
 import { THEMES, biomeForRegion, themeForRegion } from '../content/biomes';
 import { pixelText } from './pixelText';
 import { LIGHT_B, VIEW_HEIGHT, VIEW_WIDTH, pixelCamera } from './config';
-import { LightB, type StandingSprite } from './atmosphere/lightB';
+import { LIGHT_LAYER_NAME, LightB, type StandingSprite } from './atmosphere/lightB';
 import { ENEMY_GLOW, NIGHT_ON_DAY, SKY_B, lampThemeOf } from '../content/atmosphere';
 import { COURSE_INTRO } from '../content/places';
 import { goRun, walking } from './nav';
@@ -89,6 +89,15 @@ function practiceLoadout(): Loadout {
   const out: Loadout & { health?: number } = { ...loadoutOf(run), courseMod: null };
   delete out.health;
   return out;
+}
+
+/**
+ * The HUD: everything pinned to the screen, which the opening zoom and the
+ * overview hide (it would be scaled with the camera). Not the light layer:
+ * it is pinned to the screen too, but must stay (option B).
+ */
+function isHud(o: Phaser.GameObjects.GameObject): boolean {
+  return (o as unknown as { scrollFactorX?: number }).scrollFactorX === 0 && o.name !== LIGHT_LAYER_NAME;
 }
 
 /** Loaded from assets/manifest.json on first boot. */
@@ -541,7 +550,7 @@ export class CourseScene extends Phaser.Scene {
     this.intro = true;
     this.input.enabled = false;
     if (this.input.keyboard) this.input.keyboard.enabled = false;
-    const hud = this.children.list.filter((o) => (o as unknown as { scrollFactorX?: number }).scrollFactorX === 0) as unknown as { setVisible: (v: boolean) => void; visible: boolean }[];
+    const hud = this.children.list.filter((o) => isHud(o)) as unknown as { setVisible: (v: boolean) => void; visible: boolean }[];
     const hidden = hud.filter((o) => o.visible);
     for (const o of hidden) o.setVisible(false);
     // Zoom round the middle of the view (the ball, after centreOnBall).
@@ -1004,7 +1013,7 @@ export class CourseScene extends Phaser.Scene {
     this.viewAt(zoom, (b.left + b.right) / 2, (b.top + b.bottom) / 2);
     for (const o of this.children.list) {
       const hud = o as unknown as { scrollFactorX?: number; setVisible?: (v: boolean) => void };
-      if (hud.scrollFactorX === 0) hud.setVisible?.(false);
+      if (isHud(o)) hud.setVisible?.(false);
     }
     this.statusHud?.setVisible(false);
   }
@@ -1266,7 +1275,7 @@ export class CourseScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const b = courseBounds(this.course);
     this.overview = !this.overview;
-    const hud = this.children.list.filter((o) => (o as unknown as { scrollFactorX?: number }).scrollFactorX === 0) as unknown as { setVisible: (v: boolean) => void; visible: boolean }[];
+    const hud = this.children.list.filter((o) => isHud(o)) as unknown as { setVisible: (v: boolean) => void; visible: boolean }[];
     if (this.overview) {
       this.hiddenHud = hud.filter((o) => o.visible);
       for (const o of this.hiddenHud) o.setVisible(false);
