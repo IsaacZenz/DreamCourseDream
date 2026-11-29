@@ -2211,7 +2211,60 @@ function packWalls(): void {
   }
 }
 packWalls();
-for (const f of drawnFiles) if (!f.includes('@') && !WALL_FILE.test(f)) applyDrawn(f);
+for (const f of drawnFiles) if (!f.includes('@') && !f.includes('~n') && !WALL_FILE.test(f)) applyDrawn(f);
+
+/**
+ * Option B, step B2 (owner, 2026-11-29): a normal map for every standing
+ * sprite, "<id>~n", so lamps and the sun shade it from the side. Each pixel
+ * holds which way that pixel of the sprite faces on screen: red = right,
+ * green = up, blue = towards the viewer (0..255 for -1..1). Made from the
+ * sprite's outline, as if it were a rounded cushion: flat in the middle,
+ * turning away towards the edge. A hand-made art/drawn/<id>~n.png wins.
+ * Flat things (tiles, walls, scenery lying on the ground) and HUD pictures get none.
+ */
+const NO_NORMALS = /^(tile-|face-|wall-|room-|font|icon-|upgrade-|perm-|node-|trait-|rank-|scenery-|arrow|splash|water-|cracked-|danger-|target-|facing-|alert|cursor|place-tee|ball-shadow)/;
+
+function normalMap(src: Image, fw: number, fh: number): Image {
+  const out = new Image(src.width, src.height);
+  const R = 4;
+  for (let oy = 0; oy < src.height; oy += fh) {
+    for (let ox = 0; ox < src.width; ox += fw) {
+      const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < fw && y < fh && src.get(ox + x, oy + y)[3] > 127;
+      // Distance (in pixels, up to R) from each solid pixel to the nearest empty one.
+      const dist = new Float32Array(fw * fh);
+      for (let y = 0; y < fh; y++) {
+        for (let x = 0; x < fw; x++) {
+          if (!solid(x, y)) continue;
+          let d = R;
+          for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) if (!solid(x + dx, y + dy)) d = Math.min(d, Math.hypot(dx, dy));
+          dist[y * fw + x] = d;
+        }
+      }
+      // Height of the cushion: a quarter circle from the edge up to R pixels in.
+      const h = (x: number, y: number) => (solid(x, y) ? Math.sqrt(1 - Math.pow(1 - dist[y * fw + x]! / R, 2)) : 0);
+      for (let y = 0; y < fh; y++) {
+        for (let x = 0; x < fw; x++) {
+          if (!solid(x, y)) continue;
+          const gx = (h(x + 1, y) - h(x - 1, y)) / 2;
+          const gy = (h(x, y + 1) - h(x, y - 1)) / 2;
+          // Screen x right, screen up = -y; slopes are steepened a little so the edge turns well away.
+          const nx = -gx * 1.6;
+          const ny = gy * 1.6;
+          const len = Math.hypot(nx, ny, 1);
+          const enc = (v: number) => Math.round((v / len) * 127.5 + 127.5);
+          out.set(ox + x, oy + y, [enc(nx), enc(ny), enc(1), 255]);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+for (const [id, e] of [...images]) {
+  if (id.includes('@') || id.endsWith('~n') || NO_NORMALS.test(id)) continue;
+  emit(`${id}~n`, normalMap(e.img, e.frameWidth, e.frameHeight), e.frameWidth, e.frameHeight, e.frames, e.anchor);
+}
+for (const f of drawnFiles) if (f.includes('~n')) applyDrawn(f);
 
 const themes = emitThemes();
 for (const f of drawnFiles) if (f.includes('@')) applyDrawn(f);

@@ -181,3 +181,22 @@ describe('enemy glow (owner, 2026-11-29)', () => {
     expect(ENEMY_GLOW).toBeLessThan(1);
   });
 });
+
+describe('sprite normal maps (step B2)', () => {
+  it('every enemy and object sprite has a normal map "<id>~n" with the same frames', async () => {
+    const { OBJECTS } = await import('../src/content/objects');
+    const ids = new Set([...OBJECTS.values()].map((o) => o.sprite).filter((id): id is string => !!id && !!manifest.sprites[id]));
+    expect(ids.size).toBeGreaterThan(20);
+    for (const id of ids) {
+      if (/^(tile-|cracked-|danger-|arrow|scenery-)/.test(id)) continue;
+      const n = manifest.sprites[`${id}~n`];
+      expect(n, `${id}~n`).toBeDefined();
+      expect(n!.frames).toEqual(manifest.sprites[id]!.frames);
+      expect([n!.frameWidth, n!.frameHeight]).toEqual([manifest.sprites[id]!.frameWidth, manifest.sprites[id]!.frameHeight]);
+    }
+  });
+
+  it('the hero has one too', () => {
+    for (const id of ['armadillo', 'armadillo-left', 'ball']) expect(manifest.sprites[`${id}~n`], id).toBeDefined();
+  });
+});

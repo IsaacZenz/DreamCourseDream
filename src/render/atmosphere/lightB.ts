@@ -70,6 +70,7 @@ uniform sampler2D uHeight;
 uniform sampler2D uInfo;
 uniform sampler2D uMask;
 uniform sampler2D uSprites;
+uniform sampler2D uNormals;
 uniform float uMaskFlip;
 uniform float uZMax;
 uniform vec3 uAmbient;
@@ -253,18 +254,29 @@ void main () {
       self = idx;
       glow = spriteGlow;
       P = vec3(gx, gy, zf + max(0.0, fy - s.y) / 16.0);
-      // A rounded normal from the outline: near an edge it leans towards that edge.
-      vec2 acc = vec2(0.0);
-      for (int k = 0; k < 8; k++) {
-        float ang = float(k) * 0.785398;
-        vec2 d = vec2(cos(ang), sin(ang));
-        if (abs(maskIndex(sc + d * 2.5) - idx) > 0.5) acc += d;
-        if (abs(maskIndex(sc + d * 1.25) - idx) > 0.5) acc += d;
-      }
-      acc /= 8.0;
+      // Which way this pixel of the sprite faces: from its normal map (step B2), drawn into
+      // uNormals where the sprite stands. Screen right, screen up and towards the viewer
+      // become the world's directions (the view looks down at the course from its front).
       vec3 V = vec3(0.612, 0.612, 0.5);
       vec3 R = vec3(0.707, -0.707, 0.0);
-      N = normalize(V + R * acc.x * 1.6 + vec3(0.0, 0.0, 1.0) * (-acc.y) * 1.6);
+      vec2 nuv = (floor(sc - uMaskOrigin) + 0.5) / uMaskSize;
+      if (uMaskFlip > 0.5) nuv.y = 1.0 - nuv.y;
+      vec4 nm = texture2D(uNormals, nuv);
+      if (nm.a > 0.5) {
+        vec3 n = nm.rgb * 2.0 - 1.0;
+        N = normalize(V * n.z + R * n.x + vec3(0.0, 0.0, 1.0) * n.y);
+      } else {
+        // No normal map: a rounded normal from the outline, leaning towards the nearest edge.
+        vec2 acc = vec2(0.0);
+        for (int k = 0; k < 8; k++) {
+          float ang = float(k) * 0.785398;
+          vec2 d = vec2(cos(ang), sin(ang));
+          if (abs(maskIndex(sc + d * 2.5) - idx) > 0.5) acc += d;
+          if (abs(maskIndex(sc + d * 1.25) - idx) > 0.5) acc += d;
+        }
+        acc /= 8.0;
+        N = normalize(V + R * acc.x * 1.6 + vec3(0.0, 0.0, 1.0) * (-acc.y) * 1.6);
+      }
     }
   }
   if (!hit && !sprite) {
@@ -342,6 +354,8 @@ export class LightB {
   private readonly scene: Phaser.Scene;
   private readonly shader: Phaser.GameObjects.Shader;
   private readonly mask: Phaser.GameObjects.RenderTexture;
+  /** Step B2: each standing sprite's normal map, drawn where the sprite stands (the shader reads it). */
+  private readonly normals: Phaser.GameObjects.RenderTexture;
   private readonly spriteTex: Phaser.Textures.CanvasTexture;
   private readonly spriteData: ImageData;
   private readonly gridW: number;
@@ -400,6 +414,7 @@ export class LightB {
 
     // Big enough for the overview's zoomed-out view (down to MASK_SCALE of the normal zoom).
     this.mask = scene.add.renderTexture(0, 0, MASK_W, MASK_H).setVisible(false);
+    this.normals = scene.add.renderTexture(0, 0, MASK_W, MASK_H).setVisible(false);
     // Per sprite, three texels down a column (red, green, blue only: browsers alter colours where alpha isn't 255).
     this.spriteTex = scene.textures.createCanvas(`${key}-s`, 256, 3)!;
     this.spriteData = this.spriteTex.getContext().createImageData(256, 3);
@@ -418,6 +433,7 @@ export class LightB {
             set('uInfo', 1);
             set('uMask', 2);
             set('uSprites', 3);
+            set('uNormals', 4);
             set('uMaskFlip', 1);
             set('uView', st.view);
             set('uMaskOrigin', st.maskOrigin);
@@ -441,7 +457,7 @@ export class LightB {
         0,
         VIEW_WIDTH,
         VIEW_HEIGHT,
-        [`${key}-h`, `${key}-h`, this.mask.texture.key, `${key}-s`],
+        [`${key}-h`, `${key}-h`, this.mask.texture.key, `${key}-s`, this.normals.texture.key],
       )
       .setOrigin(0, 0)
       .setScrollFactor(0)
@@ -465,6 +481,7 @@ export class LightB {
   destroy(): void {
     this.shader.destroy();
     this.mask.destroy();
+    this.normals.destroy();
     this.lowRes?.destroy();
   }
 
@@ -534,6 +551,24 @@ export class LightB {
     for (let i = 0; i < 768; i++) d[i * 4 + 3] = 255;
     this.mask.render();
     for (const s of saved) s.img.setTint(s.tint).setTintMode(s.mode);
+    // The normal maps: each sprite drawn again, in the same order and place, with its "<id>~n"
+    // picture (a themed sprite "<id>@<theme>" uses its plain one's). Drawing happens at render(),
+    // so the pictures are swapped for all of them first and put back after.
+    this.normals.clear();
+    const textures = this.scene.textures;
+    const swapped: { img: Phaser.GameObjects.Image; key: string; frame: string | number; tint: number; mode: Phaser.TintModes }[] = [];
+    for (const s of shown) {
+      const key = s.img.texture.key;
+      const nkey = `${key.split('@')[0]}~n`;
+      if (!textures.exists(nkey)) continue;
+      const frame = s.img.frame.name;
+      // A tint (an enemy's element, a defeated grey) would change the directions: draw untinted.
+      swapped.push({ img: s.img, key, frame, tint: s.img.tintTopLeft, mode: s.img.tintMode });
+      s.img.setTexture(nkey, frame).setTint(0xffffff).setTintMode(Phaser.TintModes.MULTIPLY);
+      this.normals.draw(s.img, -mx, -my);
+    }
+    this.normals.render();
+    for (const w of swapped) w.img.setTexture(w.key, w.frame).setTint(w.tint).setTintMode(w.mode);
     this.spriteTex.getContext().putImageData(this.spriteData, 0, 0);
     this.spriteTex.refresh();
 
