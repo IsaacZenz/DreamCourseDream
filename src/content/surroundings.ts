@@ -12,8 +12,9 @@
  * - SURROUND_SPRITES.skyDrift: a see-through layer over the sky that drifts (frames f0, f1, ...).
  * - SURROUND_SPRITES.haze: a band under the diamond's edges that fades the surface into the sky (anchor: the peak).
  * - SURROUND_SPRITES.cutout: solid below the diamond's edges (anchor: the peak); cuts the drifting clouds off there.
- * - SURROUND_SPRITES.edge: foam (mud, vines, wisps) where the cliffs meet the surface
- *   (frames left, left~1, right, right~1; the anchor is the start of the cliff's bottom line).
+ * - SURROUND_SPRITES.edge: the surface climbing into the bottom of the cliffs (foam, mud, brambles,
+ *   wisps): frames "left-<n>" and "right-<n>" for each of EDGE_VARIANTS looks, each with an
+ *   animation frame "~1"; the anchor is the start of the cliff's bottom line.
  */
 
 export const SURROUND_SPRITES = {
@@ -26,6 +27,9 @@ export const SURROUND_SPRITES = {
   /** Optional, per theme only ("surround-sky-extra@starfall"): something that glides across the sky now and then. */
   skyExtra: 'surround-sky-extra',
 } as const;
+
+/** How many different looks each side of the cliff-base edge has (picked per tile, display only). */
+export const EDGE_VARIANTS = 4;
 
 /**
  * How far the island sticks up out of the surface, in height steps below

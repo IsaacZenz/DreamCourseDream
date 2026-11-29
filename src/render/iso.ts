@@ -210,19 +210,25 @@ export function buildDrawList(course: Course, opts: DrawOptions = {}): Placement
  * Island surroundings (owner, 2026-11-29): where each cliff that goes all the
  * way down (an outer edge, or the edge of a hole) meets the surface around the
  * island. One placement per front edge with no tile in front of it, at the
- * start of the cliff's bottom line (height FLOOR_HEIGHT): frame "left" for a
- * lower-left edge (the line runs down-right), "right" for a lower-right edge
- * (it runs up-right). Back edges are never seen, so they get none.
+ * start of the cliff's bottom line (height FLOOR_HEIGHT): frame "left-<n>" for
+ * a lower-left edge (the line runs down-right), "right-<n>" for a lower-right
+ * edge (it runs up-right). n picks one of `variants` looks from the tile, so
+ * the edge is uneven but the same every time. Back edges are never seen.
  */
-export function islandEdges(course: Course, sprite: string): Placement[] {
+export function islandEdges(course: Course, sprite: string, variants = 1): Placement[] {
   const out: Placement[] = [];
+  const pick = (x: number, y: number, salt: number) => {
+    let h = (x * 374761393 + y * 668265263 + salt * 2246822519) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) % variants;
+  };
   for (let y = 0; y < course.height; y++) {
     for (let x = 0; x < course.width; x++) {
       if (!tileAt(course, x, y)) continue;
       const tile = { x, y };
       const depth = tileDepth(x, y, 'face') + 0.5;
-      if (!tileAt(course, x, y + 1)) out.push({ sprite, frame: 'left', ...project(x, y + 1, FLOOR_HEIGHT), depth, kind: 'edge', tile });
-      if (!tileAt(course, x + 1, y)) out.push({ sprite, frame: 'right', ...project(x + 1, y + 1, FLOOR_HEIGHT), depth, kind: 'edge', tile });
+      if (!tileAt(course, x, y + 1)) out.push({ sprite, frame: `left-${pick(x, y, 1)}`, ...project(x, y + 1, FLOOR_HEIGHT), depth, kind: 'edge', tile });
+      if (!tileAt(course, x + 1, y)) out.push({ sprite, frame: `right-${pick(x, y, 2)}`, ...project(x + 1, y + 1, FLOOR_HEIGHT), depth, kind: 'edge', tile });
     }
   }
   return out;

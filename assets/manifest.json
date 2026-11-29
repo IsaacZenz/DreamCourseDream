@@ -3672,17 +3672,29 @@
     },
     "surround-edge": {
       "file": "sprites/surround-edge.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
+      "frameWidth": 48,
+      "frameHeight": 56,
       "frames": [
-        "left",
-        "left~1",
-        "right",
-        "right~1"
+        "left-0",
+        "left-0~1",
+        "left-1",
+        "left-1~1",
+        "left-2",
+        "left-2~1",
+        "left-3",
+        "left-3~1",
+        "right-0",
+        "right-0~1",
+        "right-1",
+        "right-1~1",
+        "right-2",
+        "right-2~1",
+        "right-3",
+        "right-3~1"
       ],
       "anchor": [
-        0,
-        0
+        16,
+        34
       ]
     },
     "surround-surface@bog": {
@@ -3739,17 +3751,29 @@
     },
     "surround-edge@bog": {
       "file": "sprites/surround-edge@bog.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
+      "frameWidth": 48,
+      "frameHeight": 56,
       "frames": [
-        "left",
-        "left~1",
-        "right",
-        "right~1"
+        "left-0",
+        "left-0~1",
+        "left-1",
+        "left-1~1",
+        "left-2",
+        "left-2~1",
+        "left-3",
+        "left-3~1",
+        "right-0",
+        "right-0~1",
+        "right-1",
+        "right-1~1",
+        "right-2",
+        "right-2~1",
+        "right-3",
+        "right-3~1"
       ],
       "anchor": [
-        0,
-        0
+        16,
+        34
       ]
     },
     "surround-surface@thornwood": {
@@ -3806,17 +3830,29 @@
     },
     "surround-edge@thornwood": {
       "file": "sprites/surround-edge@thornwood.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
+      "frameWidth": 48,
+      "frameHeight": 56,
       "frames": [
-        "left",
-        "left~1",
-        "right",
-        "right~1"
+        "left-0",
+        "left-0~1",
+        "left-1",
+        "left-1~1",
+        "left-2",
+        "left-2~1",
+        "left-3",
+        "left-3~1",
+        "right-0",
+        "right-0~1",
+        "right-1",
+        "right-1~1",
+        "right-2",
+        "right-2~1",
+        "right-3",
+        "right-3~1"
       ],
       "anchor": [
-        0,
-        0
+        16,
+        34
       ]
     },
     "surround-surface@starfall": {
@@ -3873,17 +3909,29 @@
     },
     "surround-edge@starfall": {
       "file": "sprites/surround-edge@starfall.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
+      "frameWidth": 48,
+      "frameHeight": 56,
       "frames": [
-        "left",
-        "left~1",
-        "right",
-        "right~1"
+        "left-0",
+        "left-0~1",
+        "left-1",
+        "left-1~1",
+        "left-2",
+        "left-2~1",
+        "left-3",
+        "left-3~1",
+        "right-0",
+        "right-0~1",
+        "right-1",
+        "right-1~1",
+        "right-2",
+        "right-2~1",
+        "right-3",
+        "right-3~1"
       ],
       "anchor": [
-        0,
-        0
+        16,
+        34
       ]
     },
     "surround-surface@night": {
@@ -3940,17 +3988,29 @@
     },
     "surround-edge@night": {
       "file": "sprites/surround-edge@night.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
+      "frameWidth": 48,
+      "frameHeight": 56,
       "frames": [
-        "left",
-        "left~1",
-        "right",
-        "right~1"
+        "left-0",
+        "left-0~1",
+        "left-1",
+        "left-1~1",
+        "left-2",
+        "left-2~1",
+        "left-3",
+        "left-3~1",
+        "right-0",
+        "right-0~1",
+        "right-1",
+        "right-1~1",
+        "right-2",
+        "right-2~1",
+        "right-3",
+        "right-3~1"
       ],
       "anchor": [
-        0,
-        0
+        16,
+        34
       ]
     },
     "surround-surface@underground": {
@@ -4007,17 +4067,29 @@
     },
     "surround-edge@underground": {
       "file": "sprites/surround-edge@underground.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
+      "frameWidth": 48,
+      "frameHeight": 56,
       "frames": [
-        "left",
-        "left~1",
-        "right",
-        "right~1"
+        "left-0",
+        "left-0~1",
+        "left-1",
+        "left-1~1",
+        "left-2",
+        "left-2~1",
+        "left-3",
+        "left-3~1",
+        "right-0",
+        "right-0~1",
+        "right-1",
+        "right-1~1",
+        "right-2",
+        "right-2~1",
+        "right-3",
+        "right-3~1"
       ],
       "anchor": [
-        0,
-        0
+        16,
+        34
       ]
     },
     "surround-surface@spooky": {
@@ -4074,17 +4146,29 @@
     },
     "surround-edge@spooky": {
       "file": "sprites/surround-edge@spooky.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
+      "frameWidth": 48,
+      "frameHeight": 56,
       "frames": [
-        "left",
-        "left~1",
-        "right",
-        "right~1"
+        "left-0",
+        "left-0~1",
+        "left-1",
+        "left-1~1",
+        "left-2",
+        "left-2~1",
+        "left-3",
+        "left-3~1",
+        "right-0",
+        "right-0~1",
+        "right-1",
+        "right-1~1",
+        "right-2",
+        "right-2~1",
+        "right-3",
+        "right-3~1"
       ],
       "anchor": [
-        0,
-        0
+        16,
+        34
       ]
     },
     "surround-cutout": {

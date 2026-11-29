@@ -23,7 +23,7 @@ import { prefetch } from './genQueue';
 import { WallPainter } from './wallAtlas';
 import { buildDrawList, bumpTopDepth, courseBounds, groundBump, islandEdges, objectLooks, project, tileDepth } from './iso';
 import { Surroundings } from './surroundings';
-import { SURROUND_SPRITES } from '../content/surroundings';
+import { EDGE_VARIANTS, SURROUND_SPRITES } from '../content/surroundings';
 import { frameIndex, themedSprite } from './manifest';
 import { NODE_NAME, nodeInfo } from './MapScene';
 import { goRun } from './nav';
@@ -329,7 +329,7 @@ export class PlaceScene extends Phaser.Scene {
     }
     walls?.flush();
     // Owner, 2026-11-29: foam (mud, vines, wisps) where the cliffs meet the surface around the place.
-    for (const p of islandEdges(g, SURROUND_SPRITES.edge)) {
+    for (const p of islandEdges(g, SURROUND_SPRITES.edge, EDGE_VARIANTS)) {
       const img = this.image(p.sprite, p.frame, p.x, p.y, p.depth);
       if (getPanel().animatedSurroundings) this.animatedTiles.push({ img, frame: p.frame, frames: m.sprites[this.sprite(p.sprite)]!.frames, id: this.sprite(p.sprite) });
     }

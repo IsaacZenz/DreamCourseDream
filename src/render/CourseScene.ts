@@ -72,7 +72,7 @@ import { gearBoxes, getPanel, getTuning, preloadAssets, shared } from './shared'
 import { WallPainter } from './wallAtlas';
 import { buildDrawList, bumpTopDepth, courseBounds, groundBump, islandEdges, objectLooks, pickTile, project, tileDepth, type Placement } from './iso';
 import { Surroundings } from './surroundings';
-import { SURROUND_SPRITES } from '../content/surroundings';
+import { EDGE_VARIANTS, SURROUND_SPRITES } from '../content/surroundings';
 import { frameIndex, themedSprite, type Manifest } from './manifest';
 import { THEMES, biomeForRegion, themeForRegion } from '../content/biomes';
 import { pixelText } from './pixelText';
@@ -1081,7 +1081,7 @@ export class CourseScene extends Phaser.Scene {
     this.walls = getPanel().organicWalls ? new WallPainter(this, manifest, { seed, theme: this.theme === 'day' ? null : this.theme, overhang: getPanel().wallOverhang }) : null;
     for (const p of buildDrawList(course)) if (p.kind !== 'exit') this.place(p);
     // Owner, 2026-11-29: foam (mud, vines, wisps) where the cliffs meet the surface around the island.
-    for (const p of islandEdges(course, SURROUND_SPRITES.edge)) this.place(p);
+    for (const p of islandEdges(course, SURROUND_SPRITES.edge, EDGE_VARIANTS)) this.place(p);
     this.walls?.flush();
   }
 

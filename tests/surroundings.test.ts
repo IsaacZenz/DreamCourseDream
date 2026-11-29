@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { THEMES } from '../src/content/biomes';
-import { HORIZON, ISLAND_DEPTH, SURROUND_MOTION, SURROUND_SPRITES, surroundMotion } from '../src/content/surroundings';
+import { EDGE_VARIANTS, HORIZON, ISLAND_DEPTH, SURROUND_MOTION, SURROUND_SPRITES, surroundMotion } from '../src/content/surroundings';
 import { VIEW_WIDTH } from '../src/render/config';
 import { parseCourse, type Course } from '../src/sim/course';
 import { FLOOR_HEIGHT, islandEdges, project } from '../src/render/iso';
@@ -25,22 +25,29 @@ describe('islandEdges', () => {
   it('puts one edge under each front edge on the outside of the island, none at the back', () => {
     const edges = islandEdges(course(['g0 g0', 'g0 g0']), 'edge');
     // A 2 x 2 island: two lower-left edges along the bottom row, two lower-right edges along the right column.
-    expect(edges.filter((e) => e.frame === 'left').map((e) => e.tile)).toEqual([{ x: 0, y: 1 }, { x: 1, y: 1 }]);
-    expect(edges.filter((e) => e.frame === 'right').map((e) => e.tile)).toEqual([{ x: 1, y: 0 }, { x: 1, y: 1 }]);
+    expect(edges.filter((e) => e.frame.startsWith('left')).map((e) => e.tile)).toEqual([{ x: 0, y: 1 }, { x: 1, y: 1 }]);
+    expect(edges.filter((e) => e.frame.startsWith('right')).map((e) => e.tile)).toEqual([{ x: 1, y: 0 }, { x: 1, y: 1 }]);
     expect(edges.every((e) => e.kind === 'edge' && e.sprite === 'edge')).toBe(true);
   });
 
   it('sits on the bottom line of the cliff, at the floor height, whatever the tile height', () => {
     const edges = islandEdges(course(['g3 g3']), 'edge');
-    expect(edges.find((e) => e.frame === 'left' && e.tile.x === 0)).toMatchObject(project(0, 1, FLOOR_HEIGHT));
-    expect(edges.find((e) => e.frame === 'right')).toMatchObject({ tile: { x: 1, y: 0 }, ...project(2, 1, FLOOR_HEIGHT) });
+    expect(edges.find((e) => e.frame.startsWith('left') && e.tile.x === 0)).toMatchObject(project(0, 1, FLOOR_HEIGHT));
+    expect(edges.find((e) => e.frame.startsWith('right'))).toMatchObject({ tile: { x: 1, y: 0 }, ...project(2, 1, FLOOR_HEIGHT) });
   });
 
   it('also edges the far side of a hole, where the cliff goes all the way down into it', () => {
     const c = course(['g0 g0 g0', 'g0 . g0', 'g0 g0 g0']);
-    const tiles = islandEdges(c, 'edge').map((e) => `${e.frame} ${e.tile.x},${e.tile.y}`);
+    const tiles = islandEdges(c, 'edge').map((e) => `${e.frame.split('-')[0]} ${e.tile.x},${e.tile.y}`);
     expect(tiles).toContain('left 1,0'); // the tile behind the hole, its lower-left edge
     expect(tiles).toContain('right 0,1'); // the tile left of the hole, its lower-right edge
+  });
+
+  it('picks one of the looks per edge from the tile, the same every time, and uses them all', () => {
+    const big = course(Array.from({ length: 12 }, () => Array.from({ length: 12 }, () => 'g0').join(' ')));
+    const a = islandEdges(big, 'edge', EDGE_VARIANTS).map((e) => e.frame);
+    expect(islandEdges(big, 'edge', EDGE_VARIANTS).map((e) => e.frame)).toEqual(a);
+    for (let v = 0; v < EDGE_VARIANTS; v++) expect(a.some((f) => f.endsWith(`-${v}`))).toBe(true);
   });
 
   it('is drawn just after the tile\'s own cliff faces and before its top', () => {
@@ -59,7 +66,7 @@ describe('surroundings art and numbers', () => {
         expect(manifest.sprites[id]).toBeDefined();
       }
       const edge = manifest.sprites[themedSprite(manifest, SURROUND_SPRITES.edge, theme === 'day' ? null : theme)]!;
-      expect(edge.frames).toEqual(['left', 'left~1', 'right', 'right~1']);
+      for (const side of ['left', 'right']) for (let v = 0; v < EDGE_VARIANTS; v++) expect(edge.frames).toEqual(expect.arrayContaining([`${side}-${v}`, `${side}-${v}~1`]));
       expect(SURROUND_MOTION[theme], theme).toBeDefined();
     }
   });

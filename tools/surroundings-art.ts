@@ -25,10 +25,6 @@ export const DRIFT_W = 384;
 export const SKY_FRAMES = 2;
 /** How many rows under the horizon the haze reaches. */
 const HAZE_ROWS = 14;
-export const EDGE_W = 16;
-export const EDGE_H = 16;
-/** Where each edge frame's anchor sits: the start of the cliff's bottom line. */
-export const EDGE_ANCHOR = { left: [0, 4] as const, right: [0, 12] as const };
 
 type RGB = readonly [number, number, number];
 
@@ -187,31 +183,167 @@ function drawBog(frame: number): Image {
   return img;
 }
 
+// ---------------------------------------------------------------------------
+// Thick, shaded vines (owner, 2026-11-29: "giant brambles all tangled up with
+// depth"). A vine is a smooth curve painted as a tube: lit along its upper
+// side, dark along its lower side, with a one-pixel outline, a drop shadow
+// on whatever is under it, bark speckles and thorns. Vines are drawn in layers
+// from deep to near, so the near ones pass over the deep ones.
+
+interface VineLook {
+  /** Outline, dark, mid, light, highlight. */
+  shades: [string, string, string, string, string];
+  thorn: string;
+  thornTip: string;
+}
+
+/** Points along a curve, about half a pixel apart, with the unit normal pointing up the screen. */
+type CurvePoint = { x: number; y: number; nx: number; ny: number; s: number };
+
+function curvePoints(f: (t: number) => [number, number]): CurvePoint[] {
+  const out: CurvePoint[] = [];
+  let [px, py] = f(0);
+  let s = 0;
+  const n = 2400;
+  for (let i = 0; i <= n; i++) {
+    const [x, y] = f(i / n);
+    const dx = x - px;
+    const dy = y - py;
+    const len = Math.hypot(dx, dy);
+    if (i > 0 && len < 0.45) continue;
+    s += len;
+    // Normal perpendicular to the direction, turned to face up the screen (the lit side).
+    let nx = len ? -dy / len : 0;
+    let ny = len ? dx / len : -1;
+    if (ny > 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    out.push({ x, y, nx, ny, s });
+    px = x;
+    py = y;
+  }
+  return out;
+}
+
+/**
+ * Paint one vine onto `img`. `wrap`: the picture repeats (the surface tile),
+ * so coordinates wrap round its edges; otherwise they are clipped.
+ */
+function paintVine(img: Image, pts: CurvePoint[], r: number, look: VineLook, opts: { wrap: boolean; salt: number; shadow?: boolean; thorns?: number }): void {
+  const W = img.width;
+  const H = img.height;
+  const put = (x: number, y: number) => {
+    if (opts.wrap) return { x: mod(x, W), y: mod(y, H) };
+    return x >= 0 && x < W && y >= 0 && y < H ? { x, y } : null;
+  };
+  // For each pixel near the vine: its distance from the centre line and how far up (towards the light) it is.
+  const near = new Map<number, { d: number; up: number; s: number }>();
+  const reach = Math.ceil(r + 1);
+  for (const p of pts) {
+    for (let oy = -reach; oy <= reach; oy++) {
+      for (let ox = -reach; ox <= reach; ox++) {
+        const x = Math.floor(p.x) + ox;
+        const y = Math.floor(p.y) + oy;
+        const dx = x + 0.5 - p.x;
+        const dy = y + 0.5 - p.y;
+        const d = Math.hypot(dx, dy);
+        if (d > r + 1) continue;
+        const q = put(x, y);
+        if (!q) continue;
+        const key = q.y * W + q.x;
+        const old = near.get(key);
+        if (!old || d < old.d) near.set(key, { d, up: (dx * p.nx + dy * p.ny) / Math.max(r, 1), s: p.s });
+      }
+    }
+  }
+  // Drop shadow: darken what is under the vine, down and to the right.
+  if (opts.shadow !== false) {
+    for (const key of near.keys()) {
+      const x = key % W;
+      const y = Math.floor(key / W);
+      const q = put(x + 2, y + 3);
+      if (!q || near.has(q.y * W + q.x)) continue;
+      const [cr, cg, cb] = img.get(q.x, q.y);
+      img.set(q.x, q.y, c15([cr * 0.45, cg * 0.45, cb * 0.5]));
+    }
+  }
+  for (const [key, v] of near) {
+    const x = key % W;
+    const y = Math.floor(key / W);
+    let shade: number;
+    if (v.d > r) shade = 0;
+    else {
+      // Lit from above: up = 1 on the top edge, -1 on the bottom edge.
+      const lightness = 0.5 + 0.5 * v.up * Math.min(1, v.d / r) + (bayer(x, y) - 0.5) * 0.3;
+      shade = 1 + Math.max(0, Math.min(3, Math.floor(lightness * 4)));
+      // Bark: darker flecks along the vine.
+      if (shade > 1 && hash(Math.floor(v.s / 2), Math.round(v.up * 2), opts.salt) < 0.18) shade -= 1;
+    }
+    img.set(x, y, col(look.shades[shade]!));
+  }
+  // Thorns: little hooked points standing out from the vine.
+  const every = opts.thorns ?? 0;
+  if (every > 0) {
+    let next = hash(opts.salt, 1, 301) * every;
+    for (const p of pts) {
+      if (p.s < next) continue;
+      next = p.s + every * (0.6 + 0.8 * hash(Math.floor(p.s), opts.salt, 303));
+      const side = hash(Math.floor(p.s), opts.salt, 307) < 0.6 ? 1 : -1;
+      const len = 2 + Math.floor(hash(Math.floor(p.s), opts.salt, 311) * 3);
+      for (let k = 1; k <= len; k++) {
+        const x = Math.floor(p.x + p.nx * side * (r + k) + (k > 1 ? 0.6 * k * (side > 0 ? 1 : -1) * 0.3 : 0));
+        const y = Math.floor(p.y + p.ny * side * (r + k));
+        const q = put(x, y);
+        if (q) img.set(q.x, q.y, col(k === len ? look.thornTip : look.thorn));
+      }
+    }
+  }
+}
+
+/** The three depths of bramble: far down and dark, middle, and the near tangle on top. */
+const BRAMBLE_LAYERS: VineLook[] = [
+  { shades: ['#06030a', '#140c1a', '#1e1424', '#281c30', '#32243a'], thorn: '#3a2c40', thornTip: '#4a3a50' },
+  { shades: ['#08040c', '#1e1226', '#2e1e38', '#42304c', '#584262'], thorn: '#5a4662', thornTip: '#76607c' },
+  { shades: ['#0a050e', '#2a1832', '#422a4a', '#5e4266', '#7e5e84'], thorn: '#8a7090', thornTip: '#b8a0bc' },
+];
+
+/** One bramble vine that wraps round the surface tile: crossing it kx times across and ky times down, wobbling on the way. */
+function brambleCurve(salt: number, sway: number): (t: number) => [number, number] {
+  const dirs: [number, number][] = [[1, 0], [1, 0], [0, 1], [1, 1], [1, -1], [2, 1]];
+  const [kx, ky] = dirs[Math.floor(hash(salt, 0, 401) * dirs.length)]!;
+  const x0 = hash(salt, 1, 401) * SURFACE_W;
+  const y0 = hash(salt, 2, 401) * SURFACE_H;
+  const waves = [1, 2, 3].map((i) => ({ i: i + Math.floor(hash(salt, i, 409) * 2), a: (6 + hash(salt, i, 419) * 22) / i, p: hash(salt, i, 421) * Math.PI * 2 }));
+  const wob = (t: number) => waves.reduce((v, w, j) => v + w.a * Math.sin(2 * Math.PI * w.i * t + w.p + (j === 0 ? sway : 0)), 0);
+  const wob2 = (t: number) => waves.reduce((v, w) => v + w.a * 0.6 * Math.cos(2 * Math.PI * w.i * t + w.p * 1.7), 0);
+  return (t) => [x0 + SURFACE_W * kx * t + (ky ? wob(t) : wob2(t) * 0.4), y0 + SURFACE_H * ky * t + (kx ? wob(t) * (ky ? 0.5 : 1) : wob2(t) * 0.4)];
+}
+
 function drawBrambles(frame: number): Image {
   const img = new Image(SURFACE_W, SURFACE_H);
-  const base = ['#140c18', '#1c1220', '#241828'];
+  // The deep dark between the vines.
+  const base = ['#040206', '#07040a', '#0b060e'];
   fill(img, (x, y) => col(base[level(fbm(x, y, 71, [64, 32]), base.length, x, y)]!));
-  // Vines: the contour lines of two noise fields, crossing into a tangle.
-  for (const [salt, cell] of [[73, [32, 16]], [79, [16, 8]]] as const) {
-    fill(img, (x, y) => {
-      const n = fbm(x, y, salt, cell);
-      const d = Math.abs(n - 0.5);
-      if (d < 0.014) return col('#4a3648');
-      if (d < 0.026) return col(fbm(x, y - 1, salt, cell) > n ? '#30223a' : '#3a2a40');
-      return null;
-    });
-  }
-  // Thorns: pale points sticking up from the vines.
-  fill(img, (x, y) => {
-    const n = fbm(x, y + 1, 73, [32, 16]);
-    return Math.abs(n - 0.5) < 0.014 && hash(x, y, 83) < 0.09 ? col('#907888') : null;
+  // A slow sway of the near vines only (about a pixel), so the tangle shifts without crawling.
+  const sway = 0.05 * Math.sin((2 * Math.PI * frame) / SURFACE_FRAMES);
+  const counts = [9, 7, 5];
+  const radii = [2.5, 3.5, 4.5];
+  BRAMBLE_LAYERS.forEach((look, layer) => {
+    for (let i = 0; i < counts[layer]!; i++) {
+      const salt = 500 + layer * 50 + i;
+      const r = radii[layer]! + hash(salt, 3, 431) * 1.5;
+      const pts = curvePoints(brambleCurve(salt, layer === 2 ? sway : 0));
+      paintVine(img, pts, r, look, { wrap: true, salt, thorns: layer === 0 ? 0 : 22 - layer * 6 });
+    }
   });
-  // Dark leaves that sway a pixel.
-  for (const s of spots(16, 16, 89)) {
-    if (s.r < 0.4) continue;
-    const sway = (frame + Math.floor(s.r * 4)) % 4 < 2 ? 0 : 1;
-    const leaf: [number, number, string][] = [[0, 0, '#2c4a2e'], [1, 0, '#2c4a2e'], [2, -1, '#2c4a2e'], [1, -1, '#406a3a'], [0, 1, '#1c3020'], [1, 1, '#1c3020']];
-    for (const [dx, dy, c] of leaf) setWrap(img, s.x + dx + (dy < 0 ? sway : 0), s.y + dy, col(c));
+  // A few dark leaves on the near tangle.
+  for (const s of spots(32, 32, 89)) {
+    if (s.r < 0.5) continue;
+    const c = img.get(s.x, s.y);
+    if (c[0] + c[1] + c[2] < 120) continue;
+    const leaf: [number, number, string][] = [[0, 0, '#1e3a24'], [1, 0, '#2c4a2e'], [2, -1, '#2c4a2e'], [1, -1, '#406a3a'], [3, -2, '#406a3a'], [0, 1, '#142418'], [1, 1, '#142418']];
+    for (const [dx, dy, c2] of leaf) setWrap(img, s.x + dx, s.y + dy, col(c2));
   }
   return img;
 }
@@ -431,53 +563,155 @@ export function drawShootingStar(): Image {
 }
 
 // ---------------------------------------------------------------------------
-// The edge: where a cliff's bottom line meets the surface.
+// The edge: where a cliff's bottom line meets the surface (owner, 2026-11-29:
+// not a clean line; the surface climbs and tangles into the bottom of the
+// cliff, unevenly). Each side has EDGE_VARIANTS different frames, picked per
+// tile, each with a second frame for the animation ("left-2", "left-2~1").
+//
+// Both sides share one anchor, the start of the cliff's bottom line: a left
+// edge's line runs down-right from it (2 across for 1 down), a right edge's
+// line runs up-right. Every variant starts and ends at the same low height,
+// so neighbouring edges join whichever variants they are.
 
-interface EdgeLook {
-  /** Colours from the line outwards (row 0 is the line itself, then below it). */
-  band: string[];
+export { EDGE_VARIANTS } from '../src/content/surroundings.ts';
+export const EDGE_W = 48;
+export const EDGE_H = 56;
+/**
+ * The start of the cliff's bottom line in each frame. The edge's own stretch of
+ * line runs from here 16 pixels across; the 16 pixels either side overlap the
+ * neighbouring edges, so their mounds and vines weave into one another.
+ */
+export const EDGE_ANCHOR = [16, 34] as const;
+
+/** The first row at or below the cliff's bottom line (extended both ways) in column x. */
+const edgeLine = (side: 'left' | 'right', x: number) => EDGE_ANCHOR[1] + (side === 'left' ? 1 : -1) * Math.floor((x + 0.5 - EDGE_ANCHOR[0]) / 2);
+
+/** Mounds along the line: foam, mud, cloud or fog puffs. */
+interface PuffLook {
+  /** Shadow, body, light, highlight. */
+  shades: [string, string, string, string];
   alpha?: number;
-  /** Things rising up the cliff from the line: colour, how often, how tall. */
-  rise?: { color: string; tip?: string; chance: number; max: number };
+  /** Puff radius range. */
+  r: [number, number];
+  /** Extras: tall stems (reeds), droplets above (spray), glints (wet rock). */
+  stems?: { color: string; tip: string; tall: [number, number] };
+  spray?: string;
+  glint?: string;
+  /** Puffs breathe in and out a pixel between the two frames. */
+  breathe?: boolean;
 }
 
-const EDGES: Record<string, EdgeLook> = {
-  day: { band: ['#f0f8ff', '#c0e0f8', '#7ab0e4'], rise: { color: '#f0f8ff', chance: 0.25, max: 1 } },
-  night: { band: ['#7890c0', '#40588c', '#22386a'] },
-  bog: { band: ['#4a3a22', '#5e4a2c', '#3a3020'], rise: { color: '#1e2812', tip: '#a08a48', chance: 0.18, max: 5 } },
-  thornwood: { band: ['#3a2a3e', '#2a1c30', '#46344a'], rise: { color: '#46344a', tip: '#b098a8', chance: 0.3, max: 6 } },
-  starfall: { band: ['#e0d4f4', '#b8a4e0', '#8a74c0'], alpha: 220, rise: { color: '#d0c0ee', chance: 0.12, max: 2 } },
-  underground: { band: ['#1e2a30', '#141c22', '#0e141a'], rise: { color: '#2a3a40', tip: '#80c0c0', chance: 0.12, max: 2 } },
-  spooky: { band: ['#8a8098', '#6a627a', '#4e4860'], alpha: 180, rise: { color: '#8a8098', chance: 0.4, max: 4 } },
+const PUFFS: Record<string, PuffLook> = {
+  day: { shades: ['#5a9ad8', '#a8d4f4', '#e0f0fc', '#ffffff'], r: [2, 6], spray: '#f0f8ff', breathe: true },
+  night: { shades: ['#22386a', '#40588c', '#6a84b8', '#90a8d8'], r: [2, 5], breathe: true },
+  bog: { shades: ['#2a2014', '#3e3020', '#56442c', '#6a5636'], r: [2, 5], stems: { color: '#1e2812', tip: '#a08a48', tall: [6, 16] } },
+  starfall: { shades: ['#6a54a0', '#a890d0', '#d0c0ee', '#f4ecff'], alpha: 235, r: [3, 8], breathe: true },
+  underground: { shades: ['#0e141a', '#1a242a', '#28343a', '#3a4a50'], r: [2, 6], glint: '#80c0c0' },
+  spooky: { shades: ['#3e3850', '#5a5470', '#7a7490', '#9a94ac'], alpha: 190, r: [3, 8], breathe: true },
 };
 
-/**
- * One edge frame. `side` left: the cliff's bottom line runs down-right from the
- * anchor (0, 4) to (16, 12); right: up-right from (0, 12) to (16, 4). The band
- * lies on the surface just in front of the line; the rising bits climb the cliff.
- */
-export function drawEdge(theme: string, side: 'left' | 'right', frame: number): Image {
-  const look = EDGES[theme] ?? EDGES['day']!;
+/** Where things may sit along the line: the edge's own stretch, reaching a little into each neighbour's. */
+const SPAN: [number, number] = [8, 40];
+
+function drawPuffEdge(look: PuffLook, side: 'left' | 'right', variant: number, frame: number): Image {
   const img = new Image(EDGE_W, EDGE_H);
   const alpha = look.alpha ?? 255;
-  for (let x = 0; x < EDGE_W; x++) {
-    const lineY = side === 'left' ? 4 + Math.floor(x / 2) : 12 - Math.ceil(x / 2);
-    // The band laps in and out: one pixel wider on alternate frames, at different places.
-    const lap = (hash(x >> 2, frame, side === 'left' ? 221 : 223) < 0.5 ? 1 : 0) + (frame % 2);
-    const depth = Math.min(look.band.length, 2 + lap);
-    // Start one row up, lapping onto the cliff's bottom row, so no gap shows when the view is scaled.
-    for (let i = -1; i < depth; i++) img.set(x, lineY + i, col(look.band[Math.max(0, i)]!, alpha));
-    const r = look.rise;
-    if (r && hash(x, frame >> 1, 227) < r.chance) {
-      const h = 1 + Math.floor(hash(x, 1, 229) * r.max);
-      const sway = frame % 2 === 1 && h > 2 ? 1 : 0;
-      for (let k = 1; k <= h; k++) {
-        const px = x + (k === h ? sway : 0);
-        if (px < EDGE_W && lineY - k >= 0) img.set(px, lineY - k, col(k === h && r.tip ? r.tip : r.color, alpha));
+  const salt = (side === 'left' ? 600 : 700) + variant * 13;
+  // A band along the edge's own stretch (its first row and a few below), so the edge is never thin.
+  for (let x = EDGE_ANCHOR[0]; x < EDGE_ANCHOR[0] + 16; x++) {
+    const l = edgeLine(side, x);
+    for (let y = l - 2; y <= l + 3; y++) img.set(x, y, col(look.shades[y <= l - 1 ? 2 : 1]!, alpha));
+  }
+  // Mounds of different sizes climbing the cliff, some reaching into the neighbours.
+  const count = 3 + Math.floor(hash(variant, 0, salt) * 3);
+  for (let k = 0; k < count; k++) {
+    const cx = SPAN[0] + Math.floor(((k + hash(variant, k, salt + 1)) / count) * (SPAN[1] - SPAN[0]));
+    let r = look.r[0] + Math.floor(hash(variant, k, salt + 2) * (look.r[1] - look.r[0] + 1));
+    if (look.breathe && (frame + k) % 2 === 1) r += 1;
+    const cy = edgeLine(side, cx) + Math.floor(r * 0.3);
+    for (let y = cy - r; y <= cy + r; y++) {
+      for (let x = Math.max(0, cx - r); x <= Math.min(EDGE_W - 1, cx + r); x++) {
+        const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+        if (d > r) continue;
+        const up = (cy - (y + 0.5)) / r;
+        const shade = d > r - 1 && up < -0.2 ? 0 : up > 0.55 ? 3 : up > 0.05 ? 2 : 1;
+        img.set(x, y, col(look.shades[shade]!, alpha));
       }
     }
   }
+  if (look.stems) {
+    for (let k = 0; k < 5; k++) {
+      const x = SPAN[0] + Math.floor(hash(variant, k, salt + 5) * (SPAN[1] - SPAN[0]));
+      const tall = look.stems.tall[0] + Math.floor(hash(variant, k, salt + 6) * (look.stems.tall[1] - look.stems.tall[0]));
+      const l = edgeLine(side, x);
+      for (let i = 1; i <= tall; i++) {
+        const sway = frame === 1 && i > tall - 3 ? 1 : 0;
+        img.set(x + sway, l - i, col(i >= tall - 1 ? look.stems.tip : look.stems.color));
+      }
+    }
+  }
+  if (look.spray) {
+    for (let k = 0; k < 5; k++) {
+      if (hash(variant, k + frame * 7, salt + 8) < 0.4) continue;
+      const x = SPAN[0] + Math.floor(hash(variant, k + frame * 7, salt + 9) * (SPAN[1] - SPAN[0]));
+      img.set(x, edgeLine(side, x) - 7 - Math.floor(hash(variant, k, salt + 10) * 6), col(look.spray));
+    }
+  }
+  if (look.glint) {
+    for (let k = 0; k < 3; k++) {
+      if ((frame + k) % 2) continue;
+      const x = SPAN[0] + Math.floor(hash(variant, k, salt + 11) * (SPAN[1] - SPAN[0]));
+      img.set(x, edgeLine(side, x) - 2, col(look.glint));
+    }
+  }
   return img;
+}
+
+/**
+ * Thornwood: the bramble sea climbing the cliff. Thick vines lie tangled along
+ * the base, and loops and arches of vine climb the cliff and curl back down,
+ * reaching into the neighbouring edges so the whole base is one tangle.
+ */
+function drawBrambleEdge(side: 'left' | 'right', variant: number, frame: number): Image {
+  const img = new Image(EDGE_W, EDGE_H);
+  const salt = (side === 'left' ? 800 : 900) + variant * 17;
+  const along = (x: number, lift: number) => edgeLine(side, x) - lift;
+  // Two thick vines lying along the base, wobbling, the deeper one first.
+  for (let k = 0; k < 2; k++) {
+    const layer = k === 0 ? 1 : 2;
+    const x0 = 2 + Math.floor(hash(variant, k, salt + 1) * 8);
+    const x1 = EDGE_W - 3 - Math.floor(hash(variant, k, salt + 2) * 8);
+    const ph = hash(variant, k, salt + 3) * Math.PI * 2;
+    const pts = curvePoints((t) => {
+      const x = x0 + (x1 - x0) * t;
+      return [x, along(x, 1 + k * 2 + 2 * Math.sin(ph + t * 7))];
+    });
+    paintVine(img, pts, k === 0 ? 2.4 : 2.8, BRAMBLE_LAYERS[layer]!, { wrap: false, salt: salt + k, thorns: 7, shadow: false });
+  }
+  // Loops and arches climbing the cliff.
+  const arches = 2 + Math.floor(hash(variant, 0, salt + 4) * 3);
+  for (let k = 0; k < arches; k++) {
+    const layer = k === 0 && arches > 2 ? 1 : 2;
+    const x0 = SPAN[0] - 4 + Math.floor(hash(variant, k, salt + 5) * 22);
+    const w = 8 + Math.floor(hash(variant, k, salt + 6) * 12);
+    const x1 = Math.min(EDGE_W - 4, x0 + w);
+    const h = 6 + Math.floor(hash(variant, k, salt + 7) * 11);
+    const curl = hash(variant, k, salt + 8) < 0.22;
+    const lean = (hash(variant, k, salt + 9) - 0.5) * 6 + (frame === 1 && layer === 2 ? 1 : 0);
+    const pts = curvePoints((t) => {
+      // An arch, or a loop that curls over at the top.
+      const a = curl ? Math.PI * 1.35 * t : Math.PI * t;
+      const x = x0 + (x1 - x0) * (curl ? 0.5 - 0.5 * Math.cos(a) : t) + lean * Math.sin(Math.PI * t);
+      return [x, along(x0 + (x1 - x0) * t, 0) + 1 - h * Math.sin(a)];
+    });
+    paintVine(img, pts, layer === 2 ? 2.2 : 1.8, BRAMBLE_LAYERS[layer]!, { wrap: false, salt: salt + 20 + k, thorns: 5, shadow: false });
+  }
+  return img;
+}
+
+export function drawEdge(theme: string, side: 'left' | 'right', variant: number, frame: number): Image {
+  if (theme === 'thornwood') return drawBrambleEdge(side, variant, frame);
+  return drawPuffEdge(PUFFS[theme] ?? PUFFS['day']!, side, variant, frame);
 }
 
 export const SURROUND_THEMES = ['day', 'bog', 'thornwood', 'starfall', 'night', 'underground', 'spooky'] as const;

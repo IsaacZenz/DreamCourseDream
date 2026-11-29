@@ -2215,11 +2215,18 @@ function emitSurroundings(): void {
     emit(id(S.sky), island.drawSky(theme), island.SKY_W, island.SKY_H, ['idle'], island.PEAK);
     emit(id(S.skyDrift), sheet(fr(island.SKY_FRAMES).map((_, i) => island.drawSkyDrift(theme, i))), island.DRIFT_W, island.SKY_H, fr(island.SKY_FRAMES), [0, 0]);
     emit(id(S.haze), island.drawHaze(theme), island.SKY_W, island.SKY_H, ['idle'], island.PEAK);
-    // Edge frames: "left", "left~1", "right", "right~1" (animated like the water shimmer).
-    const edges = (['left', 'right'] as const).flatMap((side) => [0, 1].map((f) => island.drawEdge(theme, side, f)));
-    const edgeSheet = new Image(island.EDGE_W * 4, island.EDGE_H);
-    edges.forEach((e, i) => edgeSheet.blit(e, i * island.EDGE_W, 0));
-    emit(id(S.edge), edgeSheet, island.EDGE_W, island.EDGE_H, ['left', 'left~1', 'right', 'right~1'], [0, 0]);
+    // Edge frames: "left-0", "left-0~1", ... "right-3~1" (variants picked per tile; "~1" animates like the water shimmer).
+    const names: string[] = [];
+    const edges: Image[] = [];
+    for (const side of ['left', 'right'] as const) {
+      for (let v = 0; v < island.EDGE_VARIANTS; v++) {
+        for (const f of [0, 1]) {
+          names.push(`${side}-${v}${f ? '~1' : ''}`);
+          edges.push(island.drawEdge(theme, side, v, f));
+        }
+      }
+    }
+    emit(id(S.edge), sheet(edges), island.EDGE_W, island.EDGE_H, names, island.EDGE_ANCHOR);
   }
   emit(S.cutout, island.drawCutout(), island.SKY_W, island.SKY_H, ['idle'], island.PEAK);
   emit(`${S.skyExtra}@starfall`, island.drawShootingStar(), 16, 6, ['idle'], [15, 5]);

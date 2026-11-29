@@ -109,3 +109,12 @@ All answered by the owner on 2026-11-29 (see section 2): endless defaults yes; a
    - The haze is a band along both lines (14 rows), the same shape.
    - The drifting clouds, birds and stars and Starfall's shooting star are drawn onto the sky and cut off at the lines with a new `surround-cutout` picture, so they never cover the surface. The sky is composed on one screen-sized picture every frame.
    - The slower far strip of section 3b is gone: with the diagonal edges it is not needed.
+
+## 10. Surface climbs into the cliffs; deep bramble terrain (owner, 2026-11-29)
+
+The owner, with a marked-up screenshot: the surface should interfere with the bottom of the island, not meet it in a clean line, and the surface should read as big, deep terrain rather than a flat pattern. Thornwood is the example: "giant brambles all tangled up with depth". Built for Thornwood first, for the owner to judge before the other surfaces get the same treatment.
+
+- **The edge, every theme:** the surface now climbs the bottom of the cliffs unevenly. Each side has 4 looks (`EDGE_VARIANTS` in `src/content/surroundings.ts`), picked per tile (display only, always the same for the same course). Frames are 48 x 56, three tile edges wide: each edge's mounds and vines reach into its neighbours' stretch, so the base becomes one continuous, uneven mass. Day: foam mounds with spray; night: dim foam; bog: mud mounds and reeds; starfall: cloud puffs; underground: wet rock with glints; spooky: fog puffs. Mounds and foam breathe and reeds sway between the two frames.
+- **Thornwood surface:** giant brambles drawn as thick shaded tubes (lit on top, dark underneath, outlined, bark flecks, thorns) in three layers, deep and dark to near and light, each casting a shadow on the layer under it; dark leaves; the near layer sways about a pixel. **Thornwood edge:** thick vines lying along the cliff base with arches and the odd loop climbing 6 to 16 pixels up the cliff.
+- **Fixed:** the edge pictures had been placed by their top-left corner instead of by the start of the cliff line, so the foam sat a few pixels low; they now share one anchor.
+- **Next, once the owner approves the bramble look:** the same "big terrain" treatment for the other six surfaces (for example rolling swells with depth for the sea, clumps and pools for the swamp, piled cloud banks for Starfall).
