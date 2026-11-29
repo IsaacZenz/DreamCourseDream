@@ -70,7 +70,9 @@ import { BLUE_STARS } from '../content/progress';
 import { LAST_REGION } from '../content/run';
 import { gearBoxes, getPanel, getTuning, preloadAssets, shared } from './shared';
 import { WallPainter } from './wallAtlas';
-import { buildDrawList, bumpTopDepth, courseBounds, groundBump, objectLooks, pickTile, project, tileDepth, type Placement } from './iso';
+import { buildDrawList, bumpTopDepth, courseBounds, groundBump, islandEdges, objectLooks, pickTile, project, tileDepth, type Placement } from './iso';
+import { Surroundings } from './surroundings';
+import { EDGE_VARIANTS, SURROUND_SPRITES } from '../content/surroundings';
 import { frameIndex, themedSprite, type Manifest } from './manifest';
 import { THEMES, biomeForRegion, themeForRegion } from '../content/biomes';
 import { pixelText } from './pixelText';
@@ -419,6 +421,9 @@ export class CourseScene extends Phaser.Scene {
     // Round 2b: the region's theme (or the U panel's pick, or ?theme= / ?region= on a test course).
     this.theme = this.pickTheme();
     this.cameras.main.setBackgroundColor(manifest.themes?.[this.theme]?.sky ?? '#1d2b53');
+    // Owner, 2026-11-29: the course is an island in its theme's surface, under a sky.
+    const islandBounds = courseBounds(course);
+    new Surroundings(this, manifest, { theme: this.theme, animated: getPanel().animatedSurroundings }).setCentre((islandBounds.left + islandBounds.right) / 2);
     this.drawGround(course);
 
     panel = getPanel();
@@ -1075,6 +1080,8 @@ export class CourseScene extends Phaser.Scene {
     const seed = this.runMode || this.isGenerated ? this.seed : course.name;
     this.walls = getPanel().organicWalls ? new WallPainter(this, manifest, { seed, theme: this.theme === 'day' ? null : this.theme, overhang: getPanel().wallOverhang }) : null;
     for (const p of buildDrawList(course)) if (p.kind !== 'exit') this.place(p);
+    // Owner, 2026-11-29: foam (mud, vines, wisps) where the cliffs meet the surface around the island.
+    for (const p of islandEdges(course, SURROUND_SPRITES.edge, EDGE_VARIANTS)) this.place(p);
     this.walls?.flush();
   }
 
@@ -1118,7 +1125,7 @@ export class CourseScene extends Phaser.Scene {
       img.setDepth(depth).y -= lift;
     }
     // Animated overlays (water shimmer, Milestone 5b) have frames "<shape>~1", "<shape>~2", ...
-    if (entry.frames.includes(`${p.frame}~1`)) this.animated.push({ img, frame: p.frame, entry });
+    if (entry.frames.includes(`${p.frame}~1`) && (p.kind !== 'edge' || getPanel().animatedSurroundings)) this.animated.push({ img, frame: p.frame, entry });
   }
 
   /** Step animated tiles (water shimmer) every quarter second. */

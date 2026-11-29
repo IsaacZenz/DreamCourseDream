@@ -17,12 +17,16 @@ import { tileAt, type Course, type Tile } from '../sim/course.ts';
 import { heightAt } from '../sim/tileShape.ts';
 import { ARROW_SPRITE, SURFACES } from '../content/surfaces.ts';
 import { GROUND_BUMPS } from '../content/scenery.ts';
+import { ISLAND_DEPTH } from '../content/surroundings.ts';
 
 export const HALF_W = 16;
 export const HALF_H = 8;
 export const STEP_PX = 4;
-/** Faces at the outside of the course, or next to an empty spot, go down to this height. */
-export const FLOOR_HEIGHT = -2;
+/**
+ * Faces at the outside of the course, or next to an empty spot, go down to this height:
+ * the level of the surface around the island (owner, 2026-11-29: 4 steps down, was 2).
+ */
+export const FLOOR_HEIGHT = -ISLAND_DEPTH;
 
 export interface ScreenPoint {
   x: number;
@@ -41,7 +45,7 @@ export interface Placement {
   y: number;
   depth: number;
   /** What this is, for tests and debugging. */
-  kind: 'face' | 'top' | 'arrow' | 'exit' | 'shadow' | 'ball' | 'overlay';
+  kind: 'face' | 'top' | 'arrow' | 'exit' | 'shadow' | 'ball' | 'overlay' | 'edge';
   tile: { x: number; y: number };
   /**
    * Faces only (owner, 2026-11-26, organic walls): which edge and band this is,
@@ -197,6 +201,34 @@ export function buildDrawList(course: Course, opts: DrawOptions = {}): Placement
       const p = project(opts.ball.gx, opts.ball.gy, h);
       out.push({ sprite: 'ball-shadow', frame: 'idle', ...p, depth: tileDepth(tx, ty, 'shadow'), kind: 'shadow', tile: { x: tx, y: ty } });
       out.push({ sprite: 'ball', frame: 'idle', ...p, depth: tileDepth(tx, ty, 'ball'), kind: 'ball', tile: { x: tx, y: ty } });
+    }
+  }
+  return out;
+}
+
+/**
+ * Island surroundings (owner, 2026-11-29): where each cliff that goes all the
+ * way down (an outer edge, or the edge of a hole) meets the surface around the
+ * island. One placement per front edge with no tile in front of it, at the
+ * start of the cliff's bottom line (height FLOOR_HEIGHT): frame "left-<n>" for
+ * a lower-left edge (the line runs down-right), "right-<n>" for a lower-right
+ * edge (it runs up-right). n picks one of `variants` looks from the tile, so
+ * the edge is uneven but the same every time. Back edges are never seen.
+ */
+export function islandEdges(course: Course, sprite: string, variants = 1): Placement[] {
+  const out: Placement[] = [];
+  const pick = (x: number, y: number, salt: number) => {
+    let h = (x * 374761393 + y * 668265263 + salt * 2246822519) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) % variants;
+  };
+  for (let y = 0; y < course.height; y++) {
+    for (let x = 0; x < course.width; x++) {
+      if (!tileAt(course, x, y)) continue;
+      const tile = { x, y };
+      const depth = tileDepth(x, y, 'face') + 0.5;
+      if (!tileAt(course, x, y + 1)) out.push({ sprite, frame: `left-${pick(x, y, 1)}`, ...project(x, y + 1, FLOOR_HEIGHT), depth, kind: 'edge', tile });
+      if (!tileAt(course, x + 1, y)) out.push({ sprite, frame: `right-${pick(x, y, 2)}`, ...project(x + 1, y + 1, FLOOR_HEIGHT), depth, kind: 'edge', tile });
     }
   }
   return out;
