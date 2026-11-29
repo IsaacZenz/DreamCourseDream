@@ -4,10 +4,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import sheetJson from '../art/source/ember-scout-v1/animations.json';
-import { ScoutAnimator, frameAt, stripLength, type AnimSheet } from '../tools/scout-bench/scoutAnim';
-import { ScoutBench } from '../tools/scout-bench/bench';
+import { EnemyAnimator, frameAt, stripLength } from '../src/render/enemyAnim';
+import { ScoutBench, sheetFromDelivery, type DeliverySheet } from '../tools/scout-bench/bench';
 
-const SHEET = sheetJson as unknown as AnimSheet;
+const SHEET = sheetFromDelivery(sheetJson as unknown as DeliverySheet);
 
 /** Run the bench until `done` or `max` steps. Returns the steps taken. */
 function runUntil(b: ScoutBench, done: () => boolean, max = 6000): number {
@@ -32,7 +32,7 @@ describe('frame timing from animations.json', () => {
   });
 
   it('facing follows screen-right / screen-left and holds through a pause', () => {
-    const an = new ScoutAnimator(SHEET, 'left');
+    const an = new EnemyAnimator(SHEET, 'left');
     an.update(0, 0.01, true);
     expect(an.frame(0)!.facing).toBe('right');
     an.update(10, 0, false);
@@ -45,7 +45,7 @@ describe('frame timing from animations.json', () => {
   });
 
   it('hurt plays in full, then the usual colours come back; defeat removes after its last hold', () => {
-    const an = new ScoutAnimator(SHEET);
+    const an = new EnemyAnimator(SHEET);
     an.update(0, 1, true);
     an.hurt(100);
     an.update(150, -1, true);

@@ -9,8 +9,8 @@ import sheetJson from '../../art/source/ember-scout-v1/animations.json';
 import { buildDrawList, courseBounds, project } from '../../src/render/iso.ts';
 import { groundAt } from '../../src/sim/ball.ts';
 import { STEP_HEIGHT, STEPS_PER_SECOND } from '../../src/content/tuning.ts';
-import { ScoutBench } from './bench.ts';
-import type { AnimSheet } from './scoutAnim.ts';
+import { ScoutBench, sheetFromDelivery, type DeliverySheet } from './bench.ts';
+
 
 interface SpriteEntry {
   file: string;
@@ -20,7 +20,8 @@ interface SpriteEntry {
   anchor: [number, number];
 }
 const SPRITES = (manifestJson as unknown as { sprites: Record<string, SpriteEntry> }).sprites;
-const SHEET = sheetJson as unknown as AnimSheet;
+const DELIVERY = sheetJson as unknown as DeliverySheet;
+const SHEET = sheetFromDelivery(DELIVERY);
 /** One ground contact point for every scout state: the feet line of the 22 x 22 canvas, centred. */
 const SCOUT_ANCHOR: [number, number] = [11, 18];
 
@@ -47,7 +48,7 @@ async function main(): Promise<void> {
       images.set(id, await loadImage(url));
     }),
     ...Object.values(SHEET.animations).flatMap((a) =>
-      Object.values(a.files).map(async (f) => {
+      Object.values(a.art).map(async (f) => {
         images.set(f, await loadImage(scoutUrls[`../../art/source/ember-scout-v1/${f}`]!));
       }),
     ),
@@ -110,8 +111,8 @@ async function main(): Promise<void> {
         key: s.x + s.y,
         paint: () => {
           const p = project(s.x, s.y, s.z / STEP_HEIGHT);
-          const w = SHEET.frameWidth;
-          g.drawImage(images.get(f.file)!, f.frame * w, 0, w, SHEET.frameHeight, Math.round(p.x + ox - SCOUT_ANCHOR[0]), Math.round(p.y + oy - SCOUT_ANCHOR[1]), w, SHEET.frameHeight);
+          const w = DELIVERY.frameWidth;
+          g.drawImage(images.get(f.art)!, f.frame * w, 0, w, DELIVERY.frameHeight, Math.round(p.x + ox - SCOUT_ANCHOR[0]), Math.round(p.y + oy - SCOUT_ANCHOR[1]), w, DELIVERY.frameHeight);
           // The game's rank badge over a Veteran.
           if (bench.rank === 1 && f.anim !== 'defeat') draw('rank-veteran', 0, p.x, p.y - SCOUT_ANCHOR[1] - 2);
         },
