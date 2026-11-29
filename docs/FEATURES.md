@@ -517,6 +517,7 @@ Build in Milestone 3.
 - **Starter set (built in step L1):** fireflies, glow mushroom, ground lantern, lamp post, tree lantern, the exit, the hero, the Glowmoth. Dark themes: night, underground, spooky, Starfall.
 - **Where lights go:** the course screen places them from the course, the theme and the course's seed, with their own random stream. Not in the generator: the generator doesn't know the theme, and adding to its random draws would change every course.
 - The **Darkness** course modifier is drawn with the light map when lighting is on (the hero's light instead of the old fade).
+- **Decided (owner, 2026-11-29): enemies glow faintly** so they never vanish in dark areas: an enemy is never lit darker than `ENEMY_GLOW` (0.45, in `src/content/atmosphere.ts`) of how it is drawn. The glow lights only the enemy, not the ground, so lamps still cast its shadow; in daylight it changes nothing. (Option B.)
 
 ---
 

@@ -246,6 +246,8 @@ What it does: ray-marched terrain, sun or moon shadows, up to 16 lamps with shad
 - **Known differences:** thin lines drawn by code (the aim guide, map lines, rings) are now drawn at screen resolution, so their steps are finer than the art's. The walking places scale the art by 1.25, so their pixels are uneven at some screen sizes, as before.
 - Lighting is on courses only; the town, crossroads and map are unlit until a later step.
 
+**Owner, 2026-11-29: enemies glow faintly.** Not a light of their own (that would light the ground and wash out the shadow a lamp casts from them), but a floor on their brightness: an enemy (and a centipede's body) is never lit darker than `ENEMY_GLOW` = 0.45 of how it is drawn. In daylight they are brighter than that anyway, so nothing changes there.
+
 ### 9.5 Questions for the owner
 
 **Owner, 2026-11-28: signed off; all four take their Defaults** (full screen size; dark themes drawn with the day art and made dark by the light; a simplified option B as the light setting; steps B1 to B4 in order).

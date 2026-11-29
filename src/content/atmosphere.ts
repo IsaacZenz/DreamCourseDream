@@ -64,6 +64,14 @@ export const LIGHTS: ReadonlyMap<string, LightDef> = new Map(LIGHT_LIST.map((l) 
 /** Enemies whose sprite glows, by sprite id: the light that follows them, in every theme. */
 export const GLOWING_SPRITES: Readonly<Record<string, string>> = { glowmoth: 'glowmoth' };
 
+/**
+ * Owner, 2026-11-29: enemies glow faintly, so they never vanish in dark areas.
+ * An enemy is never lit darker than this share of how it is drawn (1 = as
+ * drawn). It lights only the enemy itself, not the ground, so lamps still
+ * cast the enemy's shadow; in daylight it changes nothing.
+ */
+export const ENEMY_GLOW = 0.45;
+
 /** A theme's look (sheet section 2.1). Its ambient colour is `themes.<theme>.ambient` in the manifest. */
 export interface AtmospherePreset {
   /** Dark themes get placed lights, a light round the hero and a glowing exit. */

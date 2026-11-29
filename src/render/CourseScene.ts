@@ -77,7 +77,7 @@ import { THEMES, biomeForRegion, themeForRegion } from '../content/biomes';
 import { pixelText } from './pixelText';
 import { LIGHT_B, VIEW_HEIGHT, VIEW_WIDTH, pixelCamera } from './config';
 import { LightB, type StandingSprite } from './atmosphere/lightB';
-import { NIGHT_ON_DAY, SKY_B, lampThemeOf } from '../content/atmosphere';
+import { ENEMY_GLOW, NIGHT_ON_DAY, SKY_B, lampThemeOf } from '../content/atmosphere';
 import { COURSE_INTRO } from '../content/places';
 import { goRun, walking } from './nav';
 import practiceGreen from '../content/courses/practice-green.json';
@@ -669,7 +669,13 @@ export class CourseScene extends Phaser.Scene {
   private drawLightB(): void {
     if (!this.lightB || !this.atmo || !this.play) return;
     const sprites: StandingSprite[] = [];
-    for (const [img, at] of this.worldOf) if (img.active) sprites.push({ img, ...at, occludes: img !== this.exitImg });
+    // Owner, 2026-11-29: enemies (and a centipede's body) glow faintly, so they never vanish in the dark.
+    const enemyImgs = new Set<Phaser.GameObjects.Image>();
+    for (const e of this.play.enemies) {
+      if (e.defeated) continue;
+      for (const [key, img] of this.objectImgs) if (key === e.uid || key.startsWith(`${e.uid}:seg:`)) enemyImgs.add(img);
+    }
+    for (const [img, at] of this.worldOf) if (img.active) sprites.push({ img, ...at, occludes: img !== this.exitImg, ...(enemyImgs.has(img) && { glow: ENEMY_GLOW }) });
     for (const p of this.atmo.standing) sprites.push({ img: p.img, x: p.x, y: p.y, z: this.groundZ(p.x, p.y), occludes: true });
     const b = ballNow(this.play);
     const glowing = this.play.enemies.filter((e) => !e.defeated && !e.burrowed).map((e) => ({ x: e.x, y: e.y, z: e.z / STEP_HEIGHT / 4, sprite: e.def.sprite }));

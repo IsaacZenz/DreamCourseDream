@@ -5,7 +5,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ATMOSPHERE, GLOWING_SPRITES, LIGHT_LIST, LIGHT_SPACING, LIGHTS } from '../src/content/atmosphere';
+import { ATMOSPHERE, ENEMY_GLOW, GLOWING_SPRITES, LIGHT_LIST, LIGHT_SPACING, LIGHTS } from '../src/content/atmosphere';
 import { SCENERY_SURFACES } from '../src/content/scenery';
 import { THEMES } from '../src/content/biomes';
 import { railTileList, tileAt, type Course } from '../src/sim/course';
@@ -172,5 +172,12 @@ describe('option B camera (step B1)', () => {
     expect(calls.origin).toEqual([0, 0]);
     expect(calls.zoom).toBe(1.25 * RENDER_SCALE);
     expect(cam.useBounds).toBe(false);
+  });
+});
+
+describe('enemy glow (owner, 2026-11-29)', () => {
+  it('is faint: above nothing, well below fully lit', () => {
+    expect(ENEMY_GLOW).toBeGreaterThan(0);
+    expect(ENEMY_GLOW).toBeLessThan(1);
   });
 });

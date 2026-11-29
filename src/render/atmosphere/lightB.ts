@@ -220,6 +220,7 @@ void main () {
   vec3 P = vec3(0.0);
   vec3 N = vec3(0.0, 0.0, 1.0);
   float self = -1.0;
+  float glow = 0.0;
   // Which surface this is, is decided at the middle of the ART pixel, so the light's
   // shapes line up exactly with the art's edges; the light itself is worked out
   // at the screen pixel (onPlane below), so it stays smooth.
@@ -236,9 +237,11 @@ void main () {
     float gy = (a.b * 256.0 + b.r) / 256.0;
     float zf = (b.g * 256.0 + b.b) / 256.0 - 32.0;
     float fy = (c.r * 256.0 + c.g) / 4.0 - 8192.0;
+    float spriteGlow = c.b / 255.0;
     if (!hit || P.x + P.y <= gx + gy + 0.35) {
       sprite = true;
       self = idx;
+      glow = spriteGlow;
       P = vec3(gx, gy, zf + max(0.0, fy - s.y) / 16.0);
       // A rounded normal from the outline: near an edge it leans towards that edge.
       vec2 acc = vec2(0.0);
@@ -286,6 +289,8 @@ void main () {
     if (att <= 0.002) continue;
     L += uLightCol[i].rgb * nd * att * visible(start, dir, dist - 0.08, self, lp.xy, 1.0);
   }
+  // A glowing sprite (enemies) is never lit darker than its glow.
+  L = max(L, vec3(glow));
   gl_FragColor = vec4(clamp(L * 0.5, 0.0, 1.0), 1.0);
 }
 `;
@@ -299,6 +304,8 @@ export interface StandingSprite {
   readonly z: number;
   /** Casts a shadow (an upright cylinder this tall and wide, in tiles). */
   readonly occludes: boolean;
+  /** Never lit darker than this share of how it is drawn (enemies' faint glow); 0 = no glow. */
+  readonly glow?: number;
 }
 
 /** A light, in grid coordinates and tiles; colour already times its strength. */
@@ -461,13 +468,14 @@ export class LightB {
     const saved: { img: Phaser.GameObjects.Image; tint: number; mode: Phaser.TintModes }[] = [];
     shown.forEach((s, i) => {
       const n = i + 1;
-      // Bytes in order: gx hi, gx lo, gy hi | gy lo, z hi, z lo | foot y hi, foot y lo, unused.
+      // Bytes in order: gx hi, gx lo, gy hi | gy lo, z hi, z lo | foot y hi, foot y lo, glow.
       const bytes: number[] = [];
       for (const v of [s.x * 256, s.y * 256, (s.z + 32) * 256, (s.img.y + 8192) * 4]) {
         const q = Math.max(0, Math.min(65535, Math.round(v)));
         bytes.push(q >> 8, q & 255);
       }
-      for (let k = 0; k < 8; k++) d[Math.floor(k / 3) * 1024 + n * 4 + (k % 3)] = bytes[k]!;
+      bytes.push(Math.round(Math.max(0, Math.min(1, s.glow ?? 0)) * 255));
+      for (let k = 0; k < 9; k++) d[Math.floor(k / 3) * 1024 + n * 4 + (k % 3)] = bytes[k]!;
       saved.push({ img: s.img, tint: s.img.tintTopLeft, mode: s.img.tintMode });
       s.img.setTint(n << 16).setTintMode(Phaser.TintModes.FILL);
       this.mask.draw(s.img, -mx, -my);
