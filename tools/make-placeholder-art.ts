@@ -1648,18 +1648,6 @@ function legs(img: Image, pts: readonly P[], color = '#201810'): void {
   for (const [x, y] of pts) img.set(x, y, hex2(color));
 }
 
-function drawSkitterAnt(): Image {
-  // A small, quick worker ant: three round segments and thin legs.
-  const img = new Image(16, 12);
-  legs(img, [[3, 10], [5, 11], [7, 10], [9, 11], [11, 10], [13, 11], [2, 9], [14, 9]]);
-  blob(img, 12, 7, 3.5, 3, '#a03020', '#200808');
-  blob(img, 8, 7, 2, 2, '#a03020', '#200808');
-  blob(img, 4, 6, 3, 2.8, '#b84030', '#200808');
-  eyes(img, [[3, 5], [5, 5]], '#f8f8f8');
-  legs(img, [[2, 2], [3, 3], [5, 2], [5, 3]], '#401010');
-  return img;
-}
-
 function drawBristlecrawler(): Image {
   // A green caterpillar: segments, stinging bristles at its head (the front, on the left), a soft rear.
   const img = new Image(22, 14);
@@ -1901,7 +1889,7 @@ emit('centipede-head', sheet([0, 1, 2].map(drawCoilHead)), 48, 44, ['phase1', 'p
 emit('centipede-quill', drawQuill(), 16, 5, ['idle'], [8, 2]);
 emit('centipede-plate', drawPlate(), 12, 8, ['idle'], [6, 4]);
 emit('danger-tile', drawDangerTile(), 32, 16, ['idle'], [16, 8]);
-emit('skitter-ant', drawSkitterAnt(), 16, 12, ['idle'], [8, 10]);
+// The Skitter Ant is drawn art (owner, 2026-11-29): art/drawn/skitter-ant*.png, from the Ember Scout v1 delivery.
 emit('bristlecrawler', drawBristlecrawler(), 22, 14, ['idle'], [11, 12]);
 emit('glowmoth', drawGlowmoth(), 20, 14, ['idle'], [10, 12]);
 emit('trapjaw', drawTrapjaw(), 20, 16, ['idle'], [10, 14]);

@@ -1,14 +1,16 @@
 /**
- * Ember Scout animation controller (art test, 2026-11-29).
+ * Enemy animation controller (owner, 2026-11-29; first used by the Skitter
+ * Ant, from the Ember Scout v1 art).
  *
- * Plain TypeScript with no browser code, so the timing can be unit tested in
- * Node. It never changes the game: it only decides which strip and frame to
- * draw, from the scout's movement and from what the simulation reports.
+ * Plain TypeScript with no Phaser and no browser code, so the timing can be
+ * unit tested in Node. It never changes the game: it only decides which strip
+ * and frame to draw, from the enemy's movement and from what the simulation
+ * reports. The strips and their timings are data (src/content/enemyAnims.ts).
  *
  * Times are in milliseconds of simulation time (tick * 1000 / 120), never the
  * wall clock, so the same run always shows the same frames.
  *
- * The rules come from the art delivery (art/source/ember-scout-v1/BRIEF.txt):
+ * The rules come from the Ember Scout art delivery (art/source/ember-scout-v1/BRIEF.txt):
  * - Face right when travelling screen-right (south-east and north-east), left
  *   when travelling screen-left. Hold the last facing when there is no
  *   sideways movement on screen (a pause, or moving straight up or down).
@@ -19,30 +21,20 @@
  *   colours). After defeat it is removed.
  */
 
-export type AnimName = 'idle' | 'move' | 'attack' | 'hurt' | 'defeat';
-export type Facing = 'left' | 'right';
+import type { AnimName, AnimSheet, AnimSpec, Facing } from '../content/enemyAnims.ts';
+import { DT, groundAt } from '../sim/ball.ts';
+import { STATUSES } from '../content/statuses.ts';
+import { floatOf, pathAt, type EnemyState, type PlayState } from '../sim/play.ts';
 
-export interface AnimSpec {
-  readonly playback: 'hold' | 'loop' | 'once';
-  readonly frames: number;
-  readonly files: { readonly right: string; readonly left: string };
-  readonly durationsMs?: readonly number[];
-  /** attack only: the frame on which the bite lands (the knock-back). */
-  readonly contactFrameIndex?: number;
-}
-
-export interface AnimSheet {
-  readonly frameWidth: number;
-  readonly frameHeight: number;
-  readonly animations: Readonly<Record<AnimName, AnimSpec>>;
-}
+export type { AnimName, AnimSheet, AnimSpec, Facing };
 
 /** What to draw this moment. */
 export interface AnimFrame {
   readonly anim: AnimName;
   readonly frame: number;
   readonly facing: Facing;
-  readonly file: string;
+  /** The strip to draw (from `art`). */
+  readonly art: string;
 }
 
 /** Rounding slack so a frame boundary at exactly 120 ms counts as reached. */
@@ -76,7 +68,7 @@ export function frameAt(spec: AnimSpec, t: number): number | null {
   return spec.durationsMs.length - 1;
 }
 
-export class ScoutAnimator {
+export class EnemyAnimator {
   anim: AnimName = 'idle';
   /** When the current strip started (ms). */
   start = 0;
@@ -154,6 +146,33 @@ export class ScoutAnimator {
     if (this.removed) return null;
     const spec = this.spec();
     const f = frameAt(spec, now - this.start) ?? spec.frames - 1;
-    return { anim: this.anim, frame: Math.max(0, f), facing: this.facing, file: spec.files[this.facing] };
+    return { anim: this.anim, frame: Math.max(0, f), facing: this.facing, art: spec.art[this.facing] };
   }
+}
+
+/**
+ * How many simulation steps until a patrolling enemy runs into the resting
+ * ball, or null if it will not within `max` steps. This is the step on which
+ * the simulation knocks the ball (knockRestingBall in src/sim/play.ts), worked
+ * out the same way: the enemy's next spots along its path, its footprint
+ * against the ball, and the ball inside its height. Display only: it reads
+ * the game and changes nothing. tests/enemy-anim.test.ts checks it against
+ * the real simulation.
+ */
+export function stepsToKnock(play: PlayState, e: EnemyState, max: number): number | null {
+  const b = play.ball;
+  const beh = e.def.behaviour;
+  if (play.shot || play.status !== 'playing' || e.defeated || !e.path || beh.kind !== 'patrol' || beh.knock <= 0) return null;
+  if (e.def.shape.kind !== 'round') return null;
+  if (e.statuses.some((st) => st.id === 'stunned' || STATUSES.get(st.id)?.enemyCannotMove)) return null;
+  const r = play.tuning.ballRadius;
+  const reach = r + e.def.shape.r;
+  const step = beh.speed * e.speedMul * DT;
+  for (let k = 1; k <= max; k++) {
+    const p = pathAt(e.path, e.pathDist + step * k);
+    const base = (groundAt(play.course, p.x, p.y)?.h ?? e.z) + floatOf(e);
+    if (b.z >= base + e.def.height || b.z + 2 * r <= base) continue;
+    if (Math.hypot(b.x - p.x, b.y - p.y) < reach) return k;
+  }
+  return null;
 }
