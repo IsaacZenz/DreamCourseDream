@@ -336,3 +336,4 @@ Controller support; desktop packaging; open-world mode; daily seed. (Endless mod
 - 2026-11-29 — Owner: enemies glow faintly so they never vanish in the dark (a brightness floor of 0.45 on the enemy itself; lamps still cast its shadow). Test build updated.
 - 2026-11-29 — Owner: the crossroads, towns and caches use the shadows too. Built: the walking places get the same light and shadow as courses (lamp posts lit and the hero's light in dark themes only). Test build updated.
 - 2026-11-29 — Owner: a bright 1-pixel line up every course edge. Fixed (edge art pixels now find the ground from their corners). Also fixed: the opening zoom and the overview were unlit (they hid the light layer with the HUD). Test build updated.
+- 2026-11-29 — Owner: shadows should already be there when a course opens, before the zoom out. The opening zoom was unlit (fixed earlier today); now the light is also drawn on the very first frame. Test build updated.

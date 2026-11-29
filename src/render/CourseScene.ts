@@ -536,6 +536,8 @@ export class CourseScene extends Phaser.Scene {
     } else this.watching = false;
     if (this.thumb) this.thumbView(course);
     else this.startIntro();
+    // Owner, 2026-11-29: the light is ready on the very first frame (the opening zoom), not from the next update.
+    this.drawLights();
   }
 
   /** Owner, 2026-11-23: true while the course opens zoomed in on the ball; no input and no play until it ends. */
