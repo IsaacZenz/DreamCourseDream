@@ -15,7 +15,24 @@ import { DEFAULT_TUNING } from '../../src/content/tuning.ts';
 import { parseCourse, type Course } from '../../src/sim/course.ts';
 import { canShoot, clonePlay, createPlay, drainLog, pathAt, takeShot, tick, applyEnemyStatus, type EnemyState, type PlayEvent, type PlayState } from '../../src/sim/play.ts';
 import { STEPS_PER_SECOND } from '../../src/content/tuning.ts';
-import { ScoutAnimator, type AnimSheet } from './scoutAnim.ts';
+import { EnemyAnimator, type AnimName, type AnimSheet, type AnimSpec } from '../../src/render/enemyAnim.ts';
+
+/** The art delivery's animations.json (each strip names a file per facing). */
+export interface DeliverySheet {
+  readonly frameWidth: number;
+  readonly frameHeight: number;
+  readonly animations: Readonly<Record<AnimName, Omit<AnimSpec, 'art'> & { readonly files: { readonly right: string; readonly left: string } }>>;
+}
+
+/** The delivery's animations.json as the animator reads it: the files are the art. */
+export function sheetFromDelivery(d: DeliverySheet): AnimSheet {
+  const out = {} as Record<AnimName, AnimSpec>;
+  for (const [name, a] of Object.entries(d.animations) as [AnimName, DeliverySheet['animations'][AnimName]][]) {
+    const { files, ...rest } = a;
+    out[name] = { ...rest, art: files };
+  }
+  return { animations: out };
+}
 
 export const SCOUT_ENEMY = 'skitter-ant';
 
@@ -68,7 +85,7 @@ export interface BenchNote {
 
 export class ScoutBench {
   play: PlayState;
-  anim: ScoutAnimator;
+  anim: EnemyAnimator;
   notes: BenchNote[] = [];
   /** Simulation steps run since the bench started. */
   steps = 0;
@@ -84,7 +101,7 @@ export class ScoutBench {
     this.rank = rank;
     this.course = meadowCourse(rank);
     this.play = createPlay(this.course, DEFAULT_TUNING, { seed });
-    this.anim = new ScoutAnimator(sheet);
+    this.anim = new EnemyAnimator(sheet);
     const s = this.scout;
     this.lastX = s.x;
     this.lastY = s.y;
@@ -105,7 +122,7 @@ export class ScoutBench {
       this.course = meadowCourse(rank);
     }
     this.play = createPlay(this.course, DEFAULT_TUNING, { seed: 'ember-scout' });
-    this.anim = new ScoutAnimator(this.sheet);
+    this.anim = new EnemyAnimator(this.sheet);
     this.notes = [];
     this.steps = 0;
     this.lastX = this.scout.x;

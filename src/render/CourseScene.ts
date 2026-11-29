@@ -46,6 +46,8 @@ import {
   type EnemyState,
 } from '../sim/play';
 import { STATUSES } from '../content/statuses';
+import { ENEMY_ANIMS } from '../content/enemyAnims';
+import { EnemyAnimator, frameStart, stepsToKnock } from './enemyAnim';
 import { RANKS, TRAITS, TRAIT_RULES } from '../content/enemyMods';
 import { ELEMENT_IDS, OBJECTS, RAIL } from '../content/objects';
 import { GROUND_BUMPS, SCENERY } from '../content/scenery';
@@ -336,6 +338,11 @@ export class CourseScene extends Phaser.Scene {
    * first frame of a course, so stones already there do not animate.
    */
   private graves: Map<string, { look: string; raised: boolean; riseAt: number }> | null = null;
+  /**
+   * Owner, 2026-11-29: enemies with animation strips (src/content/enemyAnims.ts),
+   * by uid. Times are simulation time, so the frames follow the game's clock.
+   */
+  private enemyAnims = new Map<string, EnemyAnimator>();
   private exitImg: Phaser.GameObjects.Image | null = null;
   /** Owner, 2026-11-26: the drop through the hatch at the end of a won course (null: not started). */
   private hatchDrop: { start: number; from: { x: number; y: number }; done: boolean } | null = null;
@@ -534,6 +541,7 @@ export class CourseScene extends Phaser.Scene {
     this.sweepFlashUntil = 0;
     this.objectImgs = new Map();
     this.graves = null;
+    this.enemyAnims = new Map();
     this.shadowImg = this.makeSprite('ball-shadow');
     this.ballImg = this.makeSprite(this.play.character.sprite);
     this.exitImg = this.makeSprite('exit', 'closed');
@@ -1561,6 +1569,68 @@ export class CourseScene extends Phaser.Scene {
     }
   }
 
+  /** Simulation time in ms: animation strips run on the game's own clock. */
+  private simMs(): number {
+    return this.play.clock * DT * 1000;
+  }
+
+  private enemyAnimByUid(uid: string): EnemyAnimator | undefined {
+    const e = this.play.enemies.find((x) => x.uid === uid);
+    return e ? this.enemyAnimFor(e) : undefined;
+  }
+
+  /**
+   * The ball was knocked while resting. If an animated enemy touching it was not
+   * already biting (a slow frame skipped the moment to start), bite now, on the
+   * contact frame.
+   */
+  private lateBite(): void {
+    const b = this.play.shot?.ball ?? this.play.ball;
+    for (const e of this.play.enemies) {
+      if (e.defeated || e.def.shape.kind !== 'round') continue;
+      const a = this.enemyAnimFor(e);
+      if (!a || a.anim === 'attack') continue;
+      if (Math.hypot(b.x - e.x, b.y - e.y) < this.play.tuning.ballRadius + e.def.shape.r + 0.05) a.bite(this.simMs());
+    }
+  }
+
+  /** A damaged enemy that survived plays its hurt strip (the red recoil). */
+  private hurtAnim(uid: string): void {
+    const e = this.play.enemies.find((x) => x.uid === uid);
+    if (e && !e.defeated) this.enemyAnimFor(e)?.hurt(this.simMs());
+  }
+
+  /**
+   * Owner, 2026-11-29: an animated enemy's strip for this moment. Facing comes
+   * from its movement on screen; the bite starts early, so its contact frame
+   * lands on the step the simulation knocks the ball (stepsToKnock).
+   */
+  private enemyAnimFor(e: PlayState['enemies'][number]): EnemyAnimator | undefined {
+    const sheet = ENEMY_ANIMS.get(e.def.id);
+    if (!sheet) return undefined;
+    let a = this.enemyAnims.get(e.uid);
+    if (!a) {
+      a = new EnemyAnimator(sheet, e.fx - e.fy < 0 ? 'left' : 'right');
+      this.enemyAnims.set(e.uid, a);
+    }
+    const now = this.simMs();
+    if (e.defeated) {
+      a.update(now, 0, false);
+      return a;
+    }
+    a.update(now, e.vx - e.vy, Math.hypot(e.vx, e.vy) > 1e-9);
+    if (!a.busy) {
+      const attack = sheet.animations.attack;
+      const lead = frameStart(attack, attack.contactFrameIndex ?? 0);
+      const k = stepsToKnock(this.play, e, Math.ceil(lead / (DT * 1000)) + 2);
+      if (k !== null) {
+        const contact = (this.play.clock + k) * DT * 1000;
+        if (contact - lead <= now + 1e-6) a.bite(contact);
+      }
+    }
+    return a;
+  }
+
   /**
    * Owner, 2026-11-29: a defeated enemy leaves a gravestone (the sim's flag),
    * with its star floating above. It appears with a puff and rises out of the
@@ -1576,6 +1646,9 @@ export class CourseScene extends Phaser.Scene {
     const first = !this.graves;
     const graves = (this.graves ??= new Map());
     for (const f of this.play.flags) {
+      // Owner, 2026-11-29: an animated enemy's gravestone waits until its defeat strip has played.
+      const dying = this.enemyAnims.get(f.uid.replace(/^flag:/, ''));
+      if (dying && !dying.removed) continue;
       let g = graves.get(f.uid);
       if (!g) {
         g = { look: this.graveLook(f), raised: f.raised, riseAt: first ? -Infinity : now };
@@ -1703,7 +1776,13 @@ export class CourseScene extends Phaser.Scene {
         this.drawCoil(e, show);
         if (e.defeated || e.coil.head !== 'up') continue;
       }
-      if (e.defeated) continue;
+      const anim = this.enemyAnimFor(e);
+      if (e.defeated) {
+        // An animated enemy stays until its defeat strip has played once.
+        const f = anim?.frame(this.simMs());
+        if (f) show(e.uid, f.art, e.x, e.y, e.z, { frame: manifest.sprites[f.art]?.frames[f.frame] ?? '0' });
+        continue;
+      }
       if (e.burrowed) {
         // Set off: the hill shakes for the moment before the Mole pops out.
         const shake = e.popAt !== null ? (Math.floor(now / 40) % 2) * 2 : 0;
@@ -1716,7 +1795,10 @@ export class CourseScene extends Phaser.Scene {
       // Milestone 8: Gloamhorn shows its open shell; an enemy with an element is tinted (the colour is in the manifest).
       const open = isBoss(e) && shellIsOpen(this.play, e) && manifest.sprites[e.def.sprite]?.frames.includes(`open${e.phase + 1}`);
       const tint = e.element ? elementTint(e.element) : undefined;
-      show(e.uid, e.def.sprite, e.x, e.y, e.z, { alpha: near && Math.floor(now / 80) % 2 ? 0.45 : 1, ...(isBoss(e) && { frame: `${open ? 'open' : 'phase'}${e.phase + 1}` }), ...(tint !== undefined && { tint }) });
+      const af = anim?.frame(this.simMs());
+      const sprite = af?.art ?? e.def.sprite;
+      const animFrame = af ? { frame: manifest.sprites[af.art]?.frames[af.frame] ?? 'idle' } : {};
+      show(e.uid, sprite, e.x, e.y, e.z, { alpha: near && Math.floor(now / 80) % 2 ? 0.45 : 1, ...(isBoss(e) && { frame: `${open ? 'open' : 'phase'}${e.phase + 1}` }), ...animFrame, ...(tint !== undefined && { tint }) });
       if (e.activated) show(`${e.uid}:alert`, 'alert', e.x, e.y, e.z, { lift: 18 + bob, depth: HUD_DEPTH - 10 });
       // A floating Glowmoth casts a shadow on the ground, so its height is easy to read.
       if (floatOf(e) > 0) {
@@ -2262,7 +2344,11 @@ export class CourseScene extends Phaser.Scene {
         case 'exitOpen':
           this.queueMessage('QUOTA MET! THE EXIT IS OPEN', GOOD);
           break;
+        case 'knocked':
+          this.lateBite();
+          break;
         case 'defeat':
+          this.enemyAnimByUid(e.enemy)?.defeat(this.simMs());
           this.queueMessage(`${OBJECTS.get(e.enemy.split('#')[0]!)?.name ?? 'ENEMY'} DEFEATED!`, GOOD);
           break;
         case 'heart':
@@ -2384,6 +2470,7 @@ export class CourseScene extends Phaser.Scene {
           if (e.hit) this.showMessage('STINK!', PUFF_RING);
           break;
         case 'statusDamage':
+          if (e.damage > 0) this.hurtAnim(e.enemy);
           this.queueMessage(`${this.nameOf(e.enemy)} BURNS: -${e.damage}`, 0xf8a020);
           break;
         case 'chainZap':
@@ -2446,6 +2533,7 @@ export class CourseScene extends Phaser.Scene {
           break;
         // Round 4: the centipede.
         case 'hit': {
+          if (e.damage > 0) this.hurtAnim(e.enemy);
           const boss = this.play.enemies.find((x) => x.uid === e.enemy);
           if (!boss?.coil) break;
           if (e.blocked) this.showMessage('CLANK! ARMOUR. HIT THE PALE SEGMENTS', UI_DIM, 900);

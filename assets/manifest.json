@@ -2979,18 +2979,6 @@
         8
       ]
     },
-    "skitter-ant": {
-      "file": "sprites/skitter-ant.png",
-      "frameWidth": 16,
-      "frameHeight": 12,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        8,
-        10
-      ]
-    },
     "bristlecrawler": {
       "file": "sprites/bristlecrawler.png",
       "frameWidth": 22,
@@ -4331,6 +4319,144 @@
         128,
         128,
         128
+      ]
+    },
+    "skitter-ant-bite-se": {
+      "file": "sprites/skitter-ant-bite-se.png",
+      "frameWidth": 22,
+      "frameHeight": 22,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        11,
+        18
+      ]
+    },
+    "skitter-ant-bite-sw": {
+      "file": "sprites/skitter-ant-bite-sw.png",
+      "frameWidth": 22,
+      "frameHeight": 22,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        11,
+        18
+      ]
+    },
+    "skitter-ant-defeat-se": {
+      "file": "sprites/skitter-ant-defeat-se.png",
+      "frameWidth": 22,
+      "frameHeight": 22,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        11,
+        18
+      ]
+    },
+    "skitter-ant-defeat-sw": {
+      "file": "sprites/skitter-ant-defeat-sw.png",
+      "frameWidth": 22,
+      "frameHeight": 22,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        11,
+        18
+      ]
+    },
+    "skitter-ant-idle-sw": {
+      "file": "sprites/skitter-ant-idle-sw.png",
+      "frameWidth": 22,
+      "frameHeight": 22,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        11,
+        18
+      ]
+    },
+    "skitter-ant-red-recoil-se": {
+      "file": "sprites/skitter-ant-red-recoil-se.png",
+      "frameWidth": 22,
+      "frameHeight": 22,
+      "frames": [
+        "0",
+        "1"
+      ],
+      "anchor": [
+        11,
+        18
+      ]
+    },
+    "skitter-ant-red-recoil-sw": {
+      "file": "sprites/skitter-ant-red-recoil-sw.png",
+      "frameWidth": 22,
+      "frameHeight": 22,
+      "frames": [
+        "0",
+        "1"
+      ],
+      "anchor": [
+        11,
+        18
+      ]
+    },
+    "skitter-ant-scuttle-se": {
+      "file": "sprites/skitter-ant-scuttle-se.png",
+      "frameWidth": 22,
+      "frameHeight": 22,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        11,
+        18
+      ]
+    },
+    "skitter-ant-scuttle-sw": {
+      "file": "sprites/skitter-ant-scuttle-sw.png",
+      "frameWidth": 22,
+      "frameHeight": 22,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        11,
+        18
+      ]
+    },
+    "skitter-ant": {
+      "file": "sprites/skitter-ant.png",
+      "frameWidth": 22,
+      "frameHeight": 22,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        11,
+        18
       ]
     },
     "willow-t01-a": {
@@ -5948,18 +6074,6 @@
         4
       ]
     },
-    "skitter-ant~n": {
-      "file": "sprites/skitter-ant~n.png",
-      "frameWidth": 16,
-      "frameHeight": 12,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        8,
-        10
-      ]
-    },
     "bristlecrawler~n": {
       "file": "sprites/bristlecrawler~n.png",
       "frameWidth": 22,
@@ -6345,6 +6459,144 @@
       "anchor": [
         5,
         33
+      ]
+    },
+    "skitter-ant-bite-se~n": {
+      "file": "sprites/skitter-ant-bite-se~n.png",
+      "frameWidth": 22,
+      "frameHeight": 22,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        11,
+        18
+      ]
+    },
+    "skitter-ant-bite-sw~n": {
+      "file": "sprites/skitter-ant-bite-sw~n.png",
+      "frameWidth": 22,
+      "frameHeight": 22,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        11,
+        18
+      ]
+    },
+    "skitter-ant-defeat-se~n": {
+      "file": "sprites/skitter-ant-defeat-se~n.png",
+      "frameWidth": 22,
+      "frameHeight": 22,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        11,
+        18
+      ]
+    },
+    "skitter-ant-defeat-sw~n": {
+      "file": "sprites/skitter-ant-defeat-sw~n.png",
+      "frameWidth": 22,
+      "frameHeight": 22,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        11,
+        18
+      ]
+    },
+    "skitter-ant-idle-sw~n": {
+      "file": "sprites/skitter-ant-idle-sw~n.png",
+      "frameWidth": 22,
+      "frameHeight": 22,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        11,
+        18
+      ]
+    },
+    "skitter-ant-red-recoil-se~n": {
+      "file": "sprites/skitter-ant-red-recoil-se~n.png",
+      "frameWidth": 22,
+      "frameHeight": 22,
+      "frames": [
+        "0",
+        "1"
+      ],
+      "anchor": [
+        11,
+        18
+      ]
+    },
+    "skitter-ant-red-recoil-sw~n": {
+      "file": "sprites/skitter-ant-red-recoil-sw~n.png",
+      "frameWidth": 22,
+      "frameHeight": 22,
+      "frames": [
+        "0",
+        "1"
+      ],
+      "anchor": [
+        11,
+        18
+      ]
+    },
+    "skitter-ant-scuttle-se~n": {
+      "file": "sprites/skitter-ant-scuttle-se~n.png",
+      "frameWidth": 22,
+      "frameHeight": 22,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        11,
+        18
+      ]
+    },
+    "skitter-ant-scuttle-sw~n": {
+      "file": "sprites/skitter-ant-scuttle-sw~n.png",
+      "frameWidth": 22,
+      "frameHeight": 22,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        11,
+        18
+      ]
+    },
+    "skitter-ant~n": {
+      "file": "sprites/skitter-ant~n.png",
+      "frameWidth": 22,
+      "frameHeight": 22,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        11,
+        18
       ]
     },
     "willow-t01-a~n": {
