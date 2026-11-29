@@ -74,6 +74,12 @@ export interface Tuning {
   trapRadius: number;
   trapTime: number;
   /**
+   * Loop guard (2026-11-29): a ball that stays inside a box this many tiles across for `loopTime`
+   * seconds is caught in a loop (a booster throwing it at a wall and back) and goes back to its last resting spot.
+   */
+  loopSize: number;
+  loopTime: number;
+  /**
    * Milestone 8, a safety limit: nothing moves faster than this, in tiles per
    * second. Far above any shot; it stops a big boss wedged between bumpers
    * from gaining speed on every bounce until the physics hangs.
@@ -178,6 +184,8 @@ export const DEFAULT_TUNING: Tuning = {
   restTime: 0.15,
   trapRadius: 0.05,
   trapTime: 0.5,
+  loopSize: 3,
+  loopTime: 5,
   maxSpeed: 40,
 
   boostWindow: 0.15,
@@ -269,6 +277,8 @@ export const TUNING_CONTROLS: readonly TuningControl[] = [
   top('Bounce', 'restTime', 0, 1, 0.01),
   top('Bounce', 'trapRadius', 0.01, 0.3, 0.01),
   top('Bounce', 'trapTime', 0.1, 3, 0.05),
+  top('Bounce', 'loopSize', 0.5, 6, 0.1),
+  top('Bounce', 'loopTime', 1, 20, 0.5),
   top('Boost', 'boostWindow', 0.02, 0.5, 0.01),
   top('Boost', 'boostMultiplier', 1, 3, 0.05),
   top('Boost', 'boostMinSpeed', 0, 15, 0.25),

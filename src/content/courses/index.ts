@@ -8,6 +8,7 @@ import slopesSurfaces from './slopes-surfaces.json';
 import courseRules from './course-rules.json';
 import enemiesAbilities from './enemies-abilities.json';
 import walls from './walls.json';
+import willows from './willows.json';
 import { BENCH_ID, benchCourse } from './testBench.ts';
 
 export const GENERATED_ID = 'generated';
@@ -28,4 +29,6 @@ export const TEST_COURSES: readonly CourseFile[] = [
   { id: GENERATED_ID, data: null },
   // Owner, 2026-11-26: organic wall textures, on walls of every height and on sloped tops (?course=walls).
   { id: 'walls', data: walls },
+  // Owner, 2026-11-28 (trees sheet): 35 willows on terraces, a plateau, a hill and a pond, for art reviews (?course=willows).
+  { id: 'willows', data: willows },
 ];

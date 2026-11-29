@@ -17,12 +17,16 @@ import { tileAt, type Course, type Tile } from '../sim/course.ts';
 import { heightAt } from '../sim/tileShape.ts';
 import { ARROW_SPRITE, SURFACES } from '../content/surfaces.ts';
 import { GROUND_BUMPS } from '../content/scenery.ts';
+import { ISLAND_DEPTH } from '../content/surroundings.ts';
 
 export const HALF_W = 16;
 export const HALF_H = 8;
 export const STEP_PX = 4;
-/** Faces at the outside of the course, or next to an empty spot, go down to this height. */
-export const FLOOR_HEIGHT = -2;
+/**
+ * Faces at the outside of the course, or next to an empty spot, go down to this height:
+ * the level of the surface around the island (owner, 2026-11-29: 4 steps down, was 2).
+ */
+export const FLOOR_HEIGHT = -ISLAND_DEPTH;
 
 export interface ScreenPoint {
   x: number;
@@ -41,7 +45,7 @@ export interface Placement {
   y: number;
   depth: number;
   /** What this is, for tests and debugging. */
-  kind: 'face' | 'top' | 'arrow' | 'exit' | 'shadow' | 'ball' | 'overlay';
+  kind: 'face' | 'top' | 'arrow' | 'exit' | 'shadow' | 'ball' | 'overlay' | 'edge';
   tile: { x: number; y: number };
   /**
    * Faces only (owner, 2026-11-26, organic walls): which edge and band this is,
@@ -202,6 +206,34 @@ export function buildDrawList(course: Course, opts: DrawOptions = {}): Placement
   return out;
 }
 
+/**
+ * Island surroundings (owner, 2026-11-29): where each cliff that goes all the
+ * way down (an outer edge, or the edge of a hole) meets the surface around the
+ * island. One placement per front edge with no tile in front of it, at the
+ * start of the cliff's bottom line (height FLOOR_HEIGHT): frame "left-<n>" for
+ * a lower-left edge (the line runs down-right), "right-<n>" for a lower-right
+ * edge (it runs up-right). n picks one of `variants` looks from the tile, so
+ * the edge is uneven but the same every time. Back edges are never seen.
+ */
+export function islandEdges(course: Course, sprite: string, variants = 1): Placement[] {
+  const out: Placement[] = [];
+  const pick = (x: number, y: number, salt: number) => {
+    let h = (x * 374761393 + y * 668265263 + salt * 2246822519) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) % variants;
+  };
+  for (let y = 0; y < course.height; y++) {
+    for (let x = 0; x < course.width; x++) {
+      if (!tileAt(course, x, y)) continue;
+      const tile = { x, y };
+      const depth = tileDepth(x, y, 'face') + 0.5;
+      if (!tileAt(course, x, y + 1)) out.push({ sprite, frame: `left-${pick(x, y, 1)}`, ...project(x, y + 1, FLOOR_HEIGHT), depth, kind: 'edge', tile });
+      if (!tileAt(course, x + 1, y)) out.push({ sprite, frame: `right-${pick(x, y, 2)}`, ...project(x + 1, y + 1, FLOOR_HEIGHT), depth, kind: 'edge', tile });
+    }
+  }
+  return out;
+}
+
 /** Screen-space bounds of everything in a draw list, for the camera. */
 export function courseBounds(course: Course): { left: number; top: number; right: number; bottom: number } {
   let left = Infinity;
@@ -267,6 +299,63 @@ export function groundBump(tile: Tile): number {
   }
   return 0;
 }
+
+/**
+ * Owner, 2026-11-28 (trees sheet section 2): which of `count` looks the thing
+ * on tile (x, y) shows. Picked from the tile alone, like the ground bumps but
+ * with its own mix so the two do not line up: the same tile always gets the
+ * same look, on every frame, reload and replay. Display only.
+ */
+export function tileVariant(x: number, y: number, count: number): number {
+  if (count <= 1) return 0;
+  let h = (Math.floor(x) * 1103515245 + Math.floor(y) * 2654435761 + 0x5bd1e995) | 0;
+  h = Math.imul(h ^ (h >>> 15), 2246822519);
+  h = Math.imul(h ^ (h >>> 13), 3266489917);
+  const r = ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  return Math.min(count - 1, Math.floor(r * count));
+}
+
+/** How near two things of the same kind must be to count as neighbours that should look different (tiles). */
+const LOOK_NEAR = 1.5;
+/** Further out, a different look is still preferred when one is free. */
+const LOOK_FAR = 2.25;
+
+/**
+ * Owner, 2026-11-28: the looks for a set of objects with `variants` (the
+ * willows on a course), so that **neighbours of the same kind never look the
+ * same**. Each object starts from its tile's look (`tileVariant`). Going
+ * through them in a fixed order (row by row), an object takes the first look,
+ * from its own onwards, that no earlier one of its kind within 2.25 tiles has;
+ * failing that, one that none within 1.5 tiles has; failing that, its own.
+ * Trees stand at least 1.2 tiles apart, so at most two earlier neighbours are
+ * within 1.5 and three looks always cover them. Display only, and it depends
+ * on nothing but the course, so the same course always looks the same.
+ */
+export function objectLooks<T extends { readonly x: number; readonly y: number; readonly def: { readonly id: string; readonly sprite: string; readonly variants?: readonly string[] } }>(
+  items: readonly T[],
+): Map<T, string> {
+  const out = new Map<T, string>();
+  const order = [...items].sort((a, b) => a.y - b.y || a.x - b.x);
+  const done: { item: T; look: number }[] = [];
+  for (const it of order) {
+    const looks = it.def.variants;
+    if (!looks?.length) {
+      out.set(it, it.def.sprite);
+      continue;
+    }
+    const own = tileVariant(it.x, it.y, looks.length);
+    const usedWithin = (r: number) =>
+      new Set(done.filter((d) => d.item.def.id === it.def.id && Math.hypot(d.item.x - it.x, d.item.y - it.y) < r).map((d) => d.look));
+    const far = usedWithin(LOOK_FAR);
+    const near = usedWithin(LOOK_NEAR);
+    const tries = looks.map((_, k) => (own + k) % looks.length);
+    const look = tries.find((k) => !far.has(k)) ?? tries.find((k) => !near.has(k)) ?? own;
+    done.push({ item: it, look });
+    out.set(it, looks[look]!);
+  }
+  return out;
+}
+
 
 /**
  * The draw depth for a raised (ground bump) tile top: just under anything

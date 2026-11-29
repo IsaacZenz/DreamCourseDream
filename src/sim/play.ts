@@ -364,7 +364,7 @@ export type PlayEvent =
   | { kind: 'exitOpen' }
   | { kind: 'recover' }
   | { kind: 'enemyTurn' }
-  | { kind: 'returned'; cause: 'sunk' | 'out' }
+  | { kind: 'returned'; cause: 'sunk' | 'out' | 'stuck' }
   | { kind: 'won' }
   | { kind: 'lost' }
   | { kind: 'trigger'; enemy: string; trigger: 'hit' | 'rest' | 'passBy' }
@@ -1577,6 +1577,11 @@ function finishBallMotion(play: PlayState): void {
     }
     play.ball = { ...play.restSpot };
     play.log.push({ kind: 'returned', cause: outcome });
+  } else if (outcome === 'stuck' || outcome === 'timeout') {
+    // 2026-11-29: caught in a loop (or the shot ran out of time). Leaving the ball there would trap it
+    // again on the next shot, so it goes back to its last resting spot. No damage: the course caused it.
+    play.ball = { ...play.restSpot };
+    play.log.push({ kind: 'returned', cause: 'stuck' });
   } else if (outcome === 'sunk') {
     // Owner, 2026-11-15: a ball that stops in water stays there, under the water, and takes 1 damage.
     const b = s.ball;

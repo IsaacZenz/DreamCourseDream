@@ -71,7 +71,9 @@ import { LAST_REGION } from '../content/run';
 import { gearBoxes, getPanel, getTuning, preloadAssets, shared } from './shared';
 import { WallPainter } from './wallAtlas';
 import { CourseLights } from './atmosphere/courseLights';
-import { buildDrawList, bumpTopDepth, courseBounds, groundBump, pickTile, project, tileDepth, type Placement } from './iso';
+import { buildDrawList, bumpTopDepth, courseBounds, groundBump, islandEdges, objectLooks, pickTile, project, tileDepth, type Placement } from './iso';
+import { Surroundings } from './surroundings';
+import { EDGE_VARIANTS, SURROUND_SPRITES } from '../content/surroundings';
 import { frameIndex, themedSprite, type Manifest } from './manifest';
 import { THEMES, biomeForRegion, themeForRegion } from '../content/biomes';
 import { pixelText } from './pixelText';
@@ -79,7 +81,7 @@ import { LIGHT_B, VIEW_HEIGHT, VIEW_WIDTH, pixelCamera, snapPx } from './config'
 import { LIGHT_LAYER_NAME, LightB, type StandingSprite } from './atmosphere/lightB';
 import { BLOB, SKY_B } from '../content/atmosphere';
 import { labTheme } from '../ui/lightLab';
-import { COURSE_INTRO } from '../content/places';
+import { COURSE_INTRO, HATCH } from '../content/places';
 import { goRun, walking } from './nav';
 import practiceGreen from '../content/courses/practice-green.json';
 import type { Loadout } from '../sim/play';
@@ -278,7 +280,7 @@ export class CourseScene extends Phaser.Scene {
   /** Owner, 2026-11-29 (smooth movement): the ball as last drawn (between two steps), for its shadow and light. */
   private ballDrawn: BallState | null = null;
   /** Where the dark patch under the ball goes (option B draws it in the light shader), or null. */
-  private ballBlob: { x: number; y: number } | null = null;
+  private ballBlob: { x: number; y: number; size?: number } | null = null;
   /** Moving things (enemies, movers) before the last step, and how far the drawing is between it and the newest. */
   private prevObj = new Map<string, { x: number; y: number; z: number }>();
   private lerpAlpha = 1;
@@ -324,7 +326,11 @@ export class CourseScene extends Phaser.Scene {
   private endScreen: Phaser.GameObjects.Container | null = null;
   /** Course objects on screen, by their uid in the simulation. */
   private objectImgs = new Map<string, Phaser.GameObjects.Image>();
+  /** Owner, 2026-11-28: each blocker's look (neighbouring willows differ), worked out once per course. */
+  private blockerLooks: { list: PlayState['blockers']; looks: Map<PlayState['blockers'][number], string> } | null = null;
   private exitImg: Phaser.GameObjects.Image | null = null;
+  /** Owner, 2026-11-26: the drop through the hatch at the end of a won course (null: not started). */
+  private hatchDrop: { start: number; from: { x: number; y: number }; done: boolean } | null = null;
   private animated: { img: Phaser.GameObjects.Image; frame: string; entry: Manifest['sprites'][string] }[] = [];
   private animPhase = -1;
   private overview = false;
@@ -386,6 +392,7 @@ export class CourseScene extends Phaser.Scene {
     this.ballDrawn = null;
     // A restart during the opening zoom must not leave input switched off.
     this.intro = false;
+    this.dropIn = null;
     this.input.enabled = true;
     if (this.input.keyboard) this.input.keyboard.enabled = true;
     manifest = shared.manifest;
@@ -452,6 +459,9 @@ export class CourseScene extends Phaser.Scene {
     // Round 2b: the region's theme (or the U panel's pick, or ?theme= / ?region= on a test course).
     this.theme = this.pickTheme();
     this.cameras.main.setBackgroundColor(manifest.themes?.[this.theme]?.sky ?? '#1d2b53');
+    // Owner, 2026-11-29: the course is an island in its theme's surface, under a sky.
+    const islandBounds = courseBounds(course);
+    new Surroundings(this, manifest, { theme: this.theme, animated: getPanel().animatedSurroundings }).setCentre((islandBounds.left + islandBounds.right) / 2);
     this.drawGround(course);
 
     panel = getPanel();
@@ -518,6 +528,7 @@ export class CourseScene extends Phaser.Scene {
     this.shadowImg = this.makeSprite('ball-shadow');
     this.ballImg = this.makeSprite(this.play.character.sprite);
     this.exitImg = this.makeSprite('exit', 'closed');
+    this.hatchDrop = null;
     this.guide = this.add.graphics().setDepth(OVERLAY_DEPTH - 1);
     this.debugDyn = this.add.graphics().setDepth(OVERLAY_DEPTH - 2);
     this.syncObjects();
@@ -581,17 +592,80 @@ export class CourseScene extends Phaser.Scene {
     const cy = this.camY + VIEW_HEIGHT / 2;
     const zoom = { z: COURSE_INTRO.zoom };
     this.viewAt(zoom.z, cx, cy);
-    this.time.delayedCall(COURSE_INTRO.holdMs, () =>
-      this.tweens.add({ targets: zoom, z: 1, duration: COURSE_INTRO.zoomMs, ease: 'Sine.easeInOut', onUpdate: () => this.viewAt(zoom.z, cx, cy) }),
-    );
-    this.time.delayedCall(COURSE_INTRO.holdMs + COURSE_INTRO.zoomMs, () => {
-      this.viewAt(1, cx, cy);
-      for (const o of hidden) o.setVisible(true);
-      this.intro = false;
-      this.input.enabled = true;
-      if (this.input.keyboard) this.input.keyboard.enabled = true;
-      this.centreOnBall();
-    });
+    // Owner, 2026-11-26: the hero drops in from the sky first; the zoom out starts once it is on its feet.
+    this.dropIn = {
+      start: -1,
+      landed: () => {
+        this.tweens.add({ targets: zoom, z: 1, duration: COURSE_INTRO.zoomMs, ease: 'Sine.easeInOut', onUpdate: () => this.viewAt(zoom.z, cx, cy) });
+        this.time.delayedCall(COURSE_INTRO.zoomMs, () => {
+          this.viewAt(1, cx, cy);
+          for (const o of hidden) o.setVisible(true);
+          this.intro = false;
+          this.input.enabled = true;
+          if (this.input.keyboard) this.input.keyboard.enabled = true;
+          this.centreOnBall();
+        });
+      },
+    };
+    this.ballImg.setVisible(false);
+    this.shadowImg.setVisible(false);
+    this.ballBlob = null;
+  }
+
+  /** Owner, 2026-11-26: the drop from the sky at the start of a course (start -1: on the next frame; null: done). */
+  private dropIn: { start: number; landed: () => void } | null = null;
+
+  /**
+   * The drop: the ball falls from above the top of the screen onto the start,
+   * squashes, makes one small bounce, and the hero stands up. Display only.
+   */
+  private drawDropIn(): void {
+    const d = this.dropIn!;
+    if (d.start < 0) d.start = this.time.now;
+    const t = this.time.now - d.start;
+    const { fallMs, bounceMs, bouncePx, standMs } = COURSE_INTRO;
+    const b = this.play.ball;
+    const p = project(b.x, b.y, b.z / STEP_HEIGHT);
+    p.y -= this.bumpAt(b.x, b.y, b.z);
+    // Start a whole (zoomed) screen above the ball, so it comes in from out of sight.
+    const fromPx = VIEW_HEIGHT / COURSE_INTRO.zoom;
+    let lift: number;
+    let curled = true;
+    if (t < fallMs) lift = fromPx * (1 - Phaser.Math.Easing.Quadratic.In(t / fallMs));
+    else if (t < fallMs + bounceMs) lift = bouncePx * Math.sin((Math.PI * (t - fallMs)) / bounceMs);
+    else {
+      lift = 0;
+      curled = false;
+    }
+    const facing = this.aimFacing();
+    const frame = curled ? 'drop-in-ball' : `drop-in-${facing}`;
+    if (frame !== this.ballFrame) {
+      const first = this.ballFrame === '';
+      this.ballFrame = frame;
+      const walk = this.play.character.walkSprite;
+      const id = curled ? this.play.character.sprite : facing[1] === 'l' ? `${walk}-left` : walk;
+      const e = manifest.sprites[id]!;
+      this.ballImg.setTexture(id, curled ? 0 : frameIndex(e, `${facing}-stand`));
+      this.ballImg.setOrigin(e.anchor[0] / e.frameWidth, e.anchor[1] / e.frameHeight);
+      if (!curled && !first) this.tweens.add({ targets: this.ballImg, scaleX: { from: 1.2, to: 1 }, scaleY: { from: 0.8, to: 1 }, duration: 140, ease: 'Sine.easeOut' });
+    }
+    // A squash where the ball hits the ground.
+    const squash = t >= fallMs && t < fallMs + 70;
+    if (curled) this.ballImg.setScale(squash ? 1.25 : 1, squash ? 0.75 : 1);
+    this.ballImg.setVisible(true).setAlpha(1).setPosition(Math.round(p.x), Math.round(p.y - lift)).setDepth(this.standingDepth(b.x, b.y));
+    // The shadow grows as the ball comes down.
+    const near = Math.max(0, 1 - lift / fromPx);
+    const sp = project(b.x, b.y, (groundAt(this.course!, b.x, b.y)?.h ?? b.z) / STEP_HEIGHT);
+    sp.y -= this.bumpAt(b.x, b.y);
+    this.shadowImg.setVisible(!this.lightB).setPosition(Math.round(sp.x), Math.round(sp.y)).setScale(0.3 + 0.7 * near).setAlpha(0.3 + 0.7 * near).setDepth(tileDepth(Math.floor(b.x), Math.floor(b.y), 'shadow'));
+    // Option B: the light shader's soft patch grows the same way.
+    this.ballBlob = { x: b.x, y: b.y, size: 0.3 + 0.7 * near };
+    if (t >= fallMs + bounceMs + standMs) {
+      this.dropIn = null;
+      this.ballFrame = '';
+      this.shadowImg.setScale(1).setAlpha(1);
+      d.landed();
+    }
   }
 
   /**
@@ -715,7 +789,8 @@ export class CourseScene extends Phaser.Scene {
     // The light lab's sliders scale the theme's sky light and sun (1 = the numbers in atmosphere.ts).
     const tune = labTheme(getPanel().lightLab, this.theme);
     const ambient = (dark ?? sky.ambient).map((c) => c * tune.ambient) as [number, number, number];
-    const blobs = this.ballBlob ? [{ ...this.ballBlob, r: BLOB.ball, dark: BLOB.dark }] : [];
+    const size = this.ballBlob?.size ?? 1;
+    const blobs = this.ballBlob ? [{ x: this.ballBlob.x, y: this.ballBlob.y, r: BLOB.ball * size, dark: BLOB.dark * size }] : [];
     this.lightB.update(sprites, lights, { ambient, dir: sky.sun, colour: dark ? [0, 0, 0] : (sky.sunColour.map((c) => c * tune.sun) as [number, number, number]) }, undefined, blobs);
   }
   private drawLights(): void {
@@ -888,6 +963,8 @@ export class CourseScene extends Phaser.Scene {
     if (!this.runMode || this.runReported || !run || run.status !== 'course') return;
     this.runReported = true;
     const p = this.play;
+    // Owner, 2026-11-26: only coming from a won course does the hero pop up through the crossroads hatch.
+    session.arriveByHatch = p.status === 'won';
     settleFood(p);
     finishCourse(run, { won: p.status === 'won', lostBy: p.lostBy, health: p.health, wallet: p.wallet, ability: p.ability, gear: p.gear, gear2: p.gear2, blueStars: p.blueStars, foods: p.foods });
     session.course = null;
@@ -1078,6 +1155,7 @@ export class CourseScene extends Phaser.Scene {
     this.drawLights();
     // Owner, 2026-11-23: the round waits for the opening zoom.
     if (this.intro) {
+      if (this.dropIn && this.course) this.drawDropIn();
       if (this.course) {
         this.animateTiles();
         this.syncObjects();
@@ -1132,6 +1210,8 @@ export class CourseScene extends Phaser.Scene {
     const seed = this.runMode || this.isGenerated ? this.seed : course.name;
     this.walls = getPanel().organicWalls ? new WallPainter(this, manifest, { seed, theme: this.artTheme, overhang: getPanel().wallOverhang }) : null;
     for (const p of buildDrawList(course)) if (p.kind !== 'exit') this.place(p);
+    // Owner, 2026-11-29: foam (mud, vines, wisps) where the cliffs meet the surface around the island.
+    for (const p of islandEdges(course, SURROUND_SPRITES.edge, EDGE_VARIANTS)) this.place(p);
     this.walls?.flush();
   }
 
@@ -1180,7 +1260,7 @@ export class CourseScene extends Phaser.Scene {
       img.setDepth(depth).y -= lift;
     }
     // Animated overlays (water shimmer, Milestone 5b) have frames "<shape>~1", "<shape>~2", ...
-    if (entry.frames.includes(`${p.frame}~1`)) this.animated.push({ img, frame: p.frame, entry });
+    if (entry.frames.includes(`${p.frame}~1`) && (p.kind !== 'edge' || getPanel().animatedSurroundings)) this.animated.push({ img, frame: p.frame, entry });
   }
 
   /** Step animated tiles (water shimmer) every quarter second. */
@@ -1514,7 +1594,10 @@ export class CourseScene extends Phaser.Scene {
     const ball = ballNow(play);
     const moving = !!play.shot;
 
-    for (const b of play.blockers) show(b.uid, b.def.sprite, b.x, b.y, b.z);
+    // Owner, 2026-11-28: a blocker with several looks (the willow) shows its own, and neighbours differ.
+    if (this.blockerLooks?.list !== play.blockers) this.blockerLooks = { list: play.blockers, looks: objectLooks(play.blockers) };
+    const looks = this.blockerLooks.looks;
+    for (const b of play.blockers) show(b.uid, looks.get(b) ?? b.def.sprite, b.x, b.y, b.z);
     for (const m of play.movers) {
       const gate = m.def.motion.kind === 'gate' || m.def.motion.kind === 'linked';
       show(m.uid, m.def.sprite, m.x, m.y, m.z, gate ? { frame: m.open ? 'open' : 'closed' } : {});
@@ -1610,8 +1693,10 @@ export class CourseScene extends Phaser.Scene {
       p.y -= this.bumpAt(c.exit.x + 0.5, c.exit.y + 0.5);
       const entry = manifest.sprites.exit!;
       this.worldOf.set(this.exitImg, { x: c.exit.x + 0.5, y: c.exit.y + 0.5, z: (t?.h ?? 0) / STEP_HEIGHT / 4 });
+      // Owner, 2026-11-26: a locked hatch has its lights off; once open for the ball, the green lights chase round the rim.
+      const lit = Math.floor(this.time.now / HATCH.lightMs) % 2 ? 'lit-b' : 'lit-a';
       this.exitImg
-        .setTexture('exit', frameIndex(entry, play.exitOpen ? 'open' : 'closed'))
+        .setTexture('exit', frameIndex(entry, this.hatchDrop ? this.hatchFrame() : play.exitOpen ? lit : 'closed'))
         .setPosition(Math.round(p.x), Math.round(p.y))
         .setDepth(tileDepth(c.exit.x, c.exit.y, 'exit'));
     }
@@ -1632,6 +1717,7 @@ export class CourseScene extends Phaser.Scene {
   }
 
   private drawBall(b: BallState): void {
+    if (this.hatchDrop) return this.drawHatchDrop();
     const course = this.course!;
     const tx = Math.floor(b.x);
     const ty = Math.floor(b.y);
@@ -1947,7 +2033,7 @@ export class CourseScene extends Phaser.Scene {
     }
     if (this.phase === 'flight' && canShoot(this.play)) {
       this.endShot();
-    } else if (this.play.status !== 'playing' && !this.endScreen) {
+    } else if (this.play.status !== 'playing' && !this.endScreen && !this.hatchDrop) {
       this.endShot();
     }
 
@@ -1988,7 +2074,102 @@ export class CourseScene extends Phaser.Scene {
     this.drawBall(this.play.ball);
     if (this.play.status === 'playing') this.centreOnBall();
     this.drawShotHud();
-    if (this.play.status !== 'playing') this.showEndScreen();
+    if (this.play.status !== 'playing') {
+      if (this.startHatchDrop()) return;
+      this.showEndScreen();
+    }
+  }
+
+  /** The middle of the exit hatch on screen. */
+  private exitScreen(): { x: number; y: number } {
+    const c = this.play.course;
+    const t = groundAt(c, c.exit.x + 0.5, c.exit.y + 0.5);
+    const p = project(c.exit.x + 0.5, c.exit.y + 0.5, (t?.h ?? 0) / STEP_HEIGHT);
+    p.y -= this.bumpAt(c.exit.x + 0.5, c.exit.y + 0.5);
+    return p;
+  }
+
+  /**
+   * Owner, 2026-11-26: the ball dropped into the exit: the hero jumps straight
+   * up, pops into a ball as the doors open, falls through and the doors shut;
+   * then the course-complete card shows. Display only: the course is already won,
+   * and the run hears the result at once. False when it does not apply (lost,
+   * or won some other way, like the U panel's finish button).
+   */
+  private startHatchDrop(): boolean {
+    const c = this.play.course;
+    const b = this.play.ball;
+    if (this.play.status !== 'won' || !this.exitImg || Math.hypot(b.x - c.exit.x - 0.5, b.y - c.exit.y - 0.5) > 1) return false;
+    this.reportRun();
+    this.hatchDrop = { start: this.time.now, from: { ...this.ballScreen }, done: false };
+    this.time.delayedCall(HATCH.jumpMs + HATCH.hangMs + HATCH.dropMs + HATCH.closeMs, () => {
+      if (!this.hatchDrop || this.endScreen) return;
+      this.hatchDrop.done = true;
+      this.showEndScreen();
+    });
+    return true;
+  }
+
+  /** The hatch's frame during the drop. */
+  private hatchFrame(): string {
+    const d = this.hatchDrop!;
+    const t = this.time.now - d.start;
+    const opening = ['opening-1', 'opening-2', 'open'];
+    const tHang = HATCH.jumpMs;
+    const tDrop = tHang + HATCH.hangMs;
+    const tClose = tDrop + HATCH.dropMs;
+    if (d.done || t >= tClose + HATCH.closeMs) return 'lit-a';
+    if (t < tHang) return 'lit-a';
+    if (t < tDrop) return opening[Math.min(2, Math.floor(((t - tHang) / HATCH.hangMs) * 3))]!;
+    if (t < tClose) return 'open';
+    return [...opening].reverse()[Math.min(2, Math.floor(((t - tClose) / HATCH.closeMs) * 3))]!;
+  }
+
+  /** The hero during the drop through the hatch. */
+  private drawHatchDrop(): void {
+    const d = this.hatchDrop!;
+    const t = this.time.now - d.start;
+    const tHang = HATCH.jumpMs;
+    const tDrop = tHang + HATCH.hangMs;
+    const tClose = tDrop + HATCH.dropMs;
+    const to = this.exitScreen();
+    this.shadowImg.setVisible(false);
+    if (d.done || t >= tClose) {
+      this.ballImg.setVisible(false);
+      return;
+    }
+    let x = to.x;
+    let y = to.y;
+    let lift: number;
+    let curled = true;
+    if (t < tHang) {
+      // Straight up, standing, drifting onto the middle of the hatch.
+      const k = t / HATCH.jumpMs;
+      x = d.from.x + (to.x - d.from.x) * k;
+      y = d.from.y + (to.y - d.from.y) * k;
+      lift = HATCH.jumpPx * Phaser.Math.Easing.Sine.Out(k);
+      curled = false;
+    } else if (t < tDrop) {
+      lift = HATCH.jumpPx;
+    } else {
+      lift = HATCH.jumpPx - (HATCH.jumpPx + 14) * Phaser.Math.Easing.Quadratic.In((t - tDrop) / HATCH.dropMs);
+    }
+    const frame = curled ? 'drop-ball' : 'drop-stand';
+    const id = curled ? this.play.character.sprite : this.play.character.walkSprite;
+    const e = manifest.sprites[id]!;
+    if (frame !== this.ballFrame) {
+      this.ballFrame = frame;
+      this.ballImg.setTexture(id, curled ? 0 : frameIndex(e, 'dr-stand'));
+      this.ballImg.setOrigin(e.anchor[0] / e.frameWidth, e.anchor[1] / e.frameHeight);
+      // The pop into a ball.
+      if (curled) this.tweens.add({ targets: this.ballImg, scaleX: { from: 1.4, to: 1 }, scaleY: { from: 1.4, to: 1 }, duration: 160, ease: 'Back.easeOut' });
+    }
+    this.ballImg.setVisible(true).setAlpha(1).setPosition(Math.round(x), Math.round(y - lift));
+    // Below the hatch's surface the ball is out of sight down the shaft: show only the part above it.
+    if (lift < 0) this.ballImg.setCrop(0, 0, e.frameWidth, Math.max(0, e.anchor[1] + lift));
+    else this.ballImg.setCrop();
+    const c = this.play.course;
+    this.ballImg.setDepth(this.standingDepth(c.exit.x + 0.5, c.exit.y + 0.5));
   }
 
   /** Turn what the rules report into short messages. */

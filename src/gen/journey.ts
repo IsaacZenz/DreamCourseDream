@@ -66,8 +66,8 @@ export interface Terrain {
   readonly terrainCost: number;
   readonly bareCost: number;
   readonly setPieces: string[];
-  /** Round 2a: dead trees of the groves, to be placed as blockers. */
-  readonly trees: Point[];
+  /** Round 2a: the groves' trees, one list per grove, to be placed as blockers (each grove picks its tree kind). */
+  readonly trees: Point[][];
   /** Round 2b: drawbridges: the bridge tiles (stamped as moat, up) and where their switch goes. */
   readonly drawbridges: { readonly tiles: Point[]; readonly switchAt: Point }[];
 }
@@ -342,7 +342,7 @@ export function buildTerrain(rng: Rng, budget: number, size: JourneySize = sizeF
   const islands: Point[] = [];
   // Round 2a: each area's way out (the trail's direction through it), dead trees, bridge rails.
   const areaDir = new Map<number, Direction>();
-  const trees: Point[] = [];
+  const trees: Point[][] = [];
   const bridgeRails: Point[][] = [];
   const drawbridges: { tiles: Point[]; switchAt: Point }[] = [];
 
@@ -644,7 +644,7 @@ export function buildTerrain(rng: Rng, budget: number, size: JourneySize = sizeF
       terrainCost: Math.floor(budget * GEN.terrainShare) - terrainLeft,
       bareCost,
       setPieces,
-      trees: trees.map(shift),
+      trees: trees.map((grove) => grove.map(shift)),
       drawbridges: drawbridges.map((d) => ({ tiles: d.tiles.map(shift), switchAt: shift(d.switchAt) })),
     },
   };
@@ -812,7 +812,7 @@ function stampDetailPiece(
   avoid: Point[],
   dir: Direction,
   detail: NonNullable<NonNullable<JourneySize['detail']>['setPieces']>,
-  trees: Point[],
+  trees: Point[][],
   bridgeRails: Point[][],
   drawbridges: { tiles: Point[]; switchAt: Point }[],
 ): boolean {
@@ -842,10 +842,8 @@ function stampDetailPiece(
       if (picked.some((p) => Math.hypot(p[0] - c[0], p[1] - c[1]) < 1.2)) continue;
       picked.push(c);
     }
-    for (const p of picked) {
-      trees.push(p);
-      reserved.add(key(p[0], p[1]));
-    }
+    trees.push(picked);
+    for (const p of picked) reserved.add(key(p[0], p[1]));
     return true;
   }
   if (id === 'spike-strip') {

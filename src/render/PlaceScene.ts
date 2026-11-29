@@ -4,7 +4,7 @@ import { UPGRADE_LIST } from '../content/run';
 import { FOOD } from '../content/consumables';
 import { OBJECTS, RAIL } from '../content/objects';
 import { GROUND_BUMPS, SCENERY } from '../content/scenery';
-import { PROPS, WALK, type PlaceKind, type TriggerKind } from '../content/places';
+import { HATCH, PROPS, WALK, type PlaceKind, type TriggerKind } from '../content/places';
 import { townFor } from '../content/places/index';
 import { themeForRegion } from '../content/biomes';
 import { BOSSES } from '../content/bosses';
@@ -21,7 +21,9 @@ import { courseModLabel } from './courseModView';
 import { BagMenu } from './bagMenu';
 import { prefetch } from './genQueue';
 import { WallPainter } from './wallAtlas';
-import { buildDrawList, bumpTopDepth, courseBounds, groundBump, project, tileDepth } from './iso';
+import { buildDrawList, bumpTopDepth, courseBounds, groundBump, islandEdges, objectLooks, project, tileDepth } from './iso';
+import { Surroundings } from './surroundings';
+import { EDGE_VARIANTS, SURROUND_SPRITES } from '../content/surroundings';
 import { frameIndex, themedSprite } from './manifest';
 import { NODE_NAME, nodeInfo } from './MapScene';
 import { goRun } from './nav';
@@ -123,6 +125,11 @@ export class PlaceScene extends Phaser.Scene {
   private world!: Phaser.GameObjects.Container;
   private hero!: Phaser.GameObjects.Image;
   private heroShadow!: Phaser.GameObjects.Image;
+  /** Owner, 2026-11-26: the hatch on the crossroads start tile, and when the hero's pop-out through it began (-1: on the next frame; null: done). */
+  private hatchImg: Phaser.GameObjects.Image | null = null;
+  private arrival: number | null = null;
+  /** The hero's spot on the ground on screen: the camera follows this, so it does not bob with the pop-out. */
+  private heroGround = { x: 0, y: 0 };
   private bigProps: BigProp[] = [];
   private theme = 'day';
   private accumulator = 0;
@@ -160,6 +167,10 @@ export class PlaceScene extends Phaser.Scene {
   private lamps: { x: number; y: number }[] = [];
   private fireflies: { x: number; y: number }[] = [];
   private static lightCount = 0;
+  /** The light shader's soft shadow under the hero: off while the hero is down in the arrival hatch. */
+  private heroBlob = true;
+  /** Owner, 2026-11-29: the surface and sky around the place. */
+  private surroundings!: Surroundings;
 
   constructor() {
     super('place');
@@ -204,8 +215,14 @@ export class PlaceScene extends Phaser.Scene {
     this.hint = null;
     this.hintText = '';
     this.message = null;
+    this.hatchImg = null;
     this.drawWorld();
     this.spawn();
+    // Owner, 2026-11-26: at the crossroads the hero pops up out of the hatch on the start tile,
+    // but only straight after a won course; from a town, a cache or the run's start it just stands there.
+    // The clock starts on the first frame (the scene's clock is not running yet here).
+    this.arrival = this.hatchImg && session.arriveByHatch ? -1 : null;
+    session.arriveByHatch = false;
     this.drawTopBar(run);
     this.drawHelp();
     this.bag = new BagMenu(this, () => this.bag.draw(run));
@@ -270,7 +287,7 @@ export class PlaceScene extends Phaser.Scene {
       y: cam.scrollY / scale - this.origin.y,
       w: VIEW_WIDTH / zoom / scale,
       h: VIEW_HEIGHT / zoom / scale,
-    }, [{ x: w.x, y: w.y, r: BLOB.walker, dark: BLOB.dark }]);
+    }, this.heroBlob ? [{ x: w.x, y: w.y, r: BLOB.walker, dark: BLOB.dark }] : []);
   }
 
   // -------------------------------------------------------------------------
@@ -386,6 +403,11 @@ export class PlaceScene extends Phaser.Scene {
       if (entry.frames.includes(`${p.frame}~1`)) this.animatedTiles.push({ img, frame: p.frame, frames: entry.frames, id });
     }
     walls?.flush();
+    // Owner, 2026-11-29: foam (mud, vines, wisps) where the cliffs meet the surface around the place.
+    for (const p of islandEdges(g, SURROUND_SPRITES.edge, EDGE_VARIANTS)) {
+      const img = this.image(p.sprite, p.frame, p.x, p.y, p.depth);
+      if (getPanel().animatedSurroundings) this.animatedTiles.push({ img, frame: p.frame, frames: m.sprites[this.sprite(p.sprite)]!.frames, id: this.sprite(p.sprite) });
+    }
     // Fences: guard rails, drawn as on a course.
     for (const line of g.rails) {
       const tiles = railTileList(line);
@@ -405,14 +427,17 @@ export class PlaceScene extends Phaser.Scene {
         }
       });
     }
-    // Rocks, stumps and trees.
-    for (const o of g.objects) {
+    // Rocks, stumps and trees (owner, 2026-11-28: neighbouring willows look different).
+    const placed = g.objects.flatMap((o) => {
       const def = OBJECTS.get(o.id);
-      if (!def) continue;
-      const x = o.x + 0.5;
-      const y = o.y + 0.5;
+      return def ? [{ x: o.x + 0.5, y: o.y + 0.5, def: { id: def.id, sprite: def.sprite, ...('variants' in def && def.variants && { variants: def.variants }) } }] : [];
+    });
+    const looks = objectLooks(placed);
+    for (const o of placed) {
+      const { x, y } = o;
       const q = this.onGround(x, y);
-      const img = this.image(def.sprite, m.sprites[this.sprite(def.sprite)]?.frames[0] ?? 'idle', q.x, q.y, this.standingDepth(x, y));
+      const sprite = looks.get(o) ?? o.def.sprite;
+      const img = this.image(sprite, m.sprites[this.sprite(sprite)]?.frames[0] ?? 'idle', q.x, q.y, this.standingDepth(x, y));
       this.standing.push({ img, x, y });
     }
     // Scenery, lying on the ground; fireflies float and flicker.
@@ -435,7 +460,11 @@ export class PlaceScene extends Phaser.Scene {
         const img = this.image(def.sprite, frame, q.x, q.y, this.standingDepth(p.x + fp.hx - 0.05, p.y + fp.hy - 0.05), !!def.themed);
         this.bigProps.push({ img, minX: p.x - fp.hx, maxX: p.x + fp.hx, minY: p.y - fp.hy, maxY: p.y + fp.hy });
         this.standing.push({ img, x: p.x, y: p.y, radius: Math.max(fp.hx, fp.hy) });
-      } else if (p.id === 'tee-mat') this.image(def.sprite, frame, q.x, q.y, tileDepth(Math.floor(p.x), Math.floor(p.y), 'arrow'), false);
+      } else if (p.id === 'tee-mat' || p.id === 'arrival-hatch') {
+        // Flat on the ground, walked over.
+        const img = this.image(def.sprite, p.id === 'arrival-hatch' ? 'closed' : frame, q.x, q.y, tileDepth(Math.floor(p.x), Math.floor(p.y), 'arrow'), false);
+        if (p.id === 'arrival-hatch') this.hatchImg = img;
+      }
       else this.standing.push({ img: this.image(def.sprite, frame, q.x, q.y, this.standingDepth(p.x, p.y), !!def.themed), x: p.x, y: p.y });
       if (p.id === 'lamp') this.lamps.push({ x: p.x, y: p.y });
     }
@@ -454,6 +483,10 @@ export class PlaceScene extends Phaser.Scene {
     const h = Math.ceil(b.bottom - b.top + 80);
     this.canvas = this.add.renderTexture(0, 0, w, h).setOrigin(0, 0).setScale(ZOOM).setDepth(0);
     this.canvas.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    // Owner, 2026-11-29: the place is an island in its theme's surface, under a sky.
+    this.surroundings = new Surroundings(this, m, { theme: this.theme, animated: getPanel().animatedSurroundings });
+    this.surroundings.setMapping(this.origin, ZOOM);
+    this.surroundings.setCentre((b.left + b.right) / 2);
   }
 
   /** Where the armadillo starts: the arrival spot, or outside the door it came out of. */
@@ -481,6 +514,7 @@ export class PlaceScene extends Phaser.Scene {
   }
 
   private drawHero(): void {
+    if (this.arrival !== null && this.drawArrival()) return;
     const w = this.walker;
     const h = walkHeight(this.place, w.x, w.y) ?? 0;
     const p = project(w.x, w.y, h);
@@ -493,8 +527,10 @@ export class PlaceScene extends Phaser.Scene {
     this.hero.setTexture(id, frameIndex(entry, `${w.facing}-${walkFrame(w)}`));
     this.hero.setOrigin(entry.anchor[0] / entry.frameWidth, entry.anchor[1] / entry.frameHeight);
     this.hero.setPosition(Math.round(p.x), Math.round(p.y));
+    this.heroGround = { x: Math.round(p.x), y: Math.round(p.y) };
     // Option B: the light shader draws this patch instead (a sprite among the tiles gets cut along their edges).
     this.heroShadow.setPosition(Math.round(p.x), Math.round(p.y)).setVisible(!this.lightB);
+    this.heroBlob = true;
     // In front of or behind each building by which side of its footprint the armadillo is on.
     let depth = this.standingDepth(w.x, w.y);
     const r = 0.15;
@@ -506,6 +542,71 @@ export class PlaceScene extends Phaser.Scene {
     }
     this.hero.setDepth(depth);
     this.heroShadow.setDepth(depth - 0.01);
+  }
+
+  /**
+   * Owner, 2026-11-26: the pop-out. The hatch opens, the ball shoots up out of
+   * the shaft, the doors shut under it while the hero uncurls, and it lands on
+   * its feet on the closed hatch. False once it has finished (walking starts).
+   */
+  private drawArrival(): boolean {
+    const hatch = this.hatchImg!;
+    const entry = shared.manifest.sprites.exit!;
+    if (this.arrival! < 0) this.arrival = this.time.now;
+    const t = this.time.now - this.arrival!;
+    const tPop = HATCH.openMs;
+    const tTurn = tPop + HATCH.popMs;
+    const tLand = tTurn + HATCH.turnMs;
+    const tEnd = tLand + HATCH.landMs;
+    const w = this.walker;
+    if (t >= tEnd) {
+      this.arrival = null;
+      hatch.setFrame(frameIndex(entry, 'closed'));
+      this.hero.setCrop().setScale(1);
+      // A little squash on landing.
+      this.tweens.add({ targets: this.hero, scaleX: { from: 1.25, to: 1 }, scaleY: { from: 0.75, to: 1 }, duration: 140, ease: 'Sine.easeOut' });
+      return false;
+    }
+    const opening = ['opening-1', 'opening-2', 'open'];
+    let hatchFrame: string;
+    let lift: number; // screen pixels above the hatch (negative: still down the shaft)
+    let curled = true;
+    if (t < tPop) {
+      hatchFrame = opening[Math.min(2, Math.floor((t / HATCH.openMs) * 3))]!;
+      lift = -14;
+    } else if (t < tTurn) {
+      hatchFrame = 'open';
+      lift = -14 + (HATCH.popPx + 14) * Phaser.Math.Easing.Sine.Out((t - tPop) / HATCH.popMs);
+    } else if (t < tLand) {
+      const k = (t - tTurn) / HATCH.turnMs;
+      hatchFrame = [...opening].reverse()[Math.min(2, Math.floor(k * 3))]!;
+      lift = HATCH.popPx;
+      curled = k < 0.5;
+    } else {
+      hatchFrame = 'closed';
+      lift = HATCH.popPx * (1 - Phaser.Math.Easing.Quadratic.In((t - tLand) / HATCH.landMs));
+      curled = false;
+    }
+    hatch.setFrame(frameIndex(entry, hatchFrame));
+    const h = walkHeight(this.place, w.x, w.y) ?? 0;
+    const p = project(w.x, w.y, h);
+    const under = getPanel().groundBumps ? tileAt(this.place.ground, Math.floor(w.x), Math.floor(w.y)) : null;
+    if (under) p.y -= groundBump(under);
+    const id = curled ? characterOf(session.run?.character).sprite : w.facing[1] === 'l' ? `${this.walkSprite()}-left` : this.walkSprite();
+    const e = shared.manifest.sprites[id]!;
+    this.hero.setTexture(id, curled ? 0 : frameIndex(e, `${w.facing}-stand`));
+    this.hero.setOrigin(e.anchor[0] / e.frameWidth, e.anchor[1] / e.frameHeight);
+    this.hero.setPosition(Math.round(p.x), Math.round(p.y - lift));
+    this.heroGround = { x: Math.round(p.x), y: Math.round(p.y) };
+    // Below the hatch's surface the ball is out of sight: show only the part above it.
+    if (lift < 0) this.hero.setCrop(0, 0, e.frameWidth, Math.max(0, e.anchor[1] + lift));
+    else this.hero.setCrop();
+    this.heroShadow.setPosition(Math.round(p.x), Math.round(p.y)).setVisible(lift > 0 && !this.lightB);
+    this.heroBlob = lift > 0;
+    const depth = this.standingDepth(w.x, w.y);
+    this.hero.setDepth(depth);
+    this.heroShadow.setDepth(depth - 0.01);
+    return true;
   }
 
   // -------------------------------------------------------------------------
@@ -522,14 +623,15 @@ export class PlaceScene extends Phaser.Scene {
   private updateCamera(snap = false): void {
     const cam = this.cameras.main;
     const scale = this.canvas.scaleX;
+    this.surroundings.setMapping(this.origin, scale);
     const bw = this.canvas.width * scale;
     const bh = this.canvas.height * scale;
     if (this.overview) {
       cam.setScroll(Math.round(bw / 2 - VIEW_WIDTH / 2), Math.round(bh / 2 - VIEW_HEIGHT / 2));
       return;
     }
-    const tx = (this.hero.x + this.origin.x) * scale - VIEW_WIDTH / 2;
-    const ty = (this.hero.y + this.origin.y) * scale - VIEW_HEIGHT / 2 + 10;
+    const tx = (this.heroGround.x + this.origin.x) * scale - VIEW_WIDTH / 2;
+    const ty = (this.heroGround.y + this.origin.y) * scale - VIEW_HEIGHT / 2 + 10;
     const dead = 10;
     if (snap) {
       this.camX = tx;
@@ -563,7 +665,7 @@ export class PlaceScene extends Phaser.Scene {
   override update(_time: number, delta: number): void {
     if (!this.walker) return;
     this.animate();
-    const busy = !!this.modal || this.bag?.open || this.overview;
+    const busy = !!this.modal || this.bag?.open || this.overview || this.arrival !== null;
     if (!busy) {
       const k = this.keys;
       const input = {

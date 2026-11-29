@@ -105,6 +105,8 @@ export class TuningPanel {
   organicWalls = true;
   /** Owner, 2026-11-26: the grass overhang along the top of organic walls. */
   wallOverhang = true;
+  /** Owner, 2026-11-29: the sea, swamp, clouds and sky around each island move (off: a still picture, for slow machines). */
+  animatedSurroundings = true;
   /** Round 3: draw every map node (off: only the path taken and the next choices). */
   wholeMap = false;
   /**
@@ -198,6 +200,11 @@ export class TuningPanel {
       overhang.textContent = `Wall overhang: ${this.wallOverhang ? 'ON' : 'off'}`;
       this.onTheme?.();
     });
+    const surround = this.button('Animated surroundings: ON', () => {
+      this.animatedSurroundings = !this.animatedSurroundings;
+      surround.textContent = `Animated surroundings: ${this.animatedSurroundings ? 'ON' : 'off'}`;
+      this.onTheme?.();
+    });
     const whole = this.button('Show the whole map: off', () => {
       this.wholeMap = !this.wholeMap;
       whole.textContent = `Show the whole map: ${this.wholeMap ? 'ON' : 'off'}`;
@@ -215,7 +222,7 @@ export class TuningPanel {
       const loop = (window as unknown as { __game?: { loop: { actualFps: number } } }).__game?.loop;
       if (loop && this.visible) fps.textContent = `Frames per second: ${Math.round(loop.actualFps)}`;
     }, 500);
-    head.append(copy, reset, scenery, theme, bot, mapScreen, bumps, walls, overhang, whole, lighting, fps);
+    head.append(copy, reset, scenery, theme, bot, mapScreen, bumps, walls, overhang, surround, whole, lighting, fps);
     this.root.appendChild(head);
     const lab = buildLightLab(this.lightLab, () => this.lightTheme, (replace) => (replace ? this.onTheme?.() : this.onLight?.(false)), (text, onClick) => this.button(text, onClick));
     this.labRefresh = lab.refresh;

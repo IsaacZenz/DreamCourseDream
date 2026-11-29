@@ -20,6 +20,9 @@ import type { Manifest, SpriteEntry } from '../src/render/manifest.ts';
 import { SHAPES, triangles, type ShapeId } from '../src/sim/tileShape.ts';
 import { FACE_FRAMES, FACE_H, LEFT_SHAPES, RIGHT_SHAPES } from '../src/render/faceShapes.ts';
 import { Image, decodePng, encodePng, type RGBA } from './png.ts';
+import { THEMES as THEME_IDS } from '../src/content/biomes.ts';
+import { SURROUND_SPRITES } from '../src/content/surroundings.ts';
+import * as island from './surroundings-art.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'assets');
@@ -375,21 +378,69 @@ function drawShadow(): Image {
   return img;
 }
 
-function drawExit(open: boolean): Image {
-  const img = new Image(16, 10);
-  const rim = hex2('#d8d0b8');
-  const hole = hex2('#101018');
-  const lid = ramp('#8a8fa0');
-  const glow = hex2('#f8f080');
-  for (let y = 0; y < 10; y++) {
-    for (let x = 0; x < 16; x++) {
-      const r = Math.hypot((x + 0.5 - 8) / 7, (y + 0.5 - 5) / 3.5);
-      if (r >= 1) continue;
-      if (r > 0.78) img.set(x, y, rim);
-      else if (open) img.set(x, y, r < 0.35 ? glow : hole);
-      else img.set(x, y, Math.abs(x + 0.5 - 8) < 1 || Math.abs(y + 0.5 - 5) < 1 ? lid[1]! : lid[3]!);
+/**
+ * Owner, 2026-11-26: the exit is a metal blast-door hatch, flat on the ground.
+ * A ring of lights runs round its rim: dark while locked, green once the quota
+ * is met (two frames, so the lights can chase). The two doors slide apart to
+ * the sides (gap in pixels each way); fully open shows the dark shaft.
+ */
+const HATCH_W = 26;
+const HATCH_H = 15;
+function drawHatch(lights: 'off' | 'a' | 'b', gap: number): Image {
+  const img = new Image(HATCH_W, HATCH_H);
+  const cx = 13;
+  const cy = 7;
+  const rx = 12.5;
+  const ry = 6.5;
+  const rim = ramp('#9098a8');
+  const door = ramp('#6c7484');
+  const stripe = hex2('#e8c030');
+  const dark = hex2('#181820');
+  const shaft = ramp('#283038');
+  const lampOff = hex2('#3a4038');
+  const lampOn = hex2('#70f870');
+  const lampDim = hex2('#30a040');
+  const edge = hex2('#202030');
+  // Diamond distance: 1 on the outer edge.
+  const d = (x: number, y: number) => Math.abs((x + 0.5 - cx) / rx) + Math.abs((y + 0.5 - cy) / ry);
+  // The lamps: the four corners and the middle of each side.
+  const lamps: [number, number][] = [
+    [cx - 11, cy], [cx + 10, cy], [cx - 1, cy - 6], [cx, cy - 6], [cx - 1, cy + 5], [cx, cy + 5],
+    [cx - 6, cy - 3], [cx + 5, cy - 3], [cx - 6, cy + 3], [cx + 5, cy + 3],
+  ];
+  for (let y = 0; y < HATCH_H; y++) {
+    for (let x = 0; x < HATCH_W; x++) {
+      const r = d(x, y);
+      if (r > 1) {
+        // A one-pixel side under the lower edges, so the plate sits on the ground.
+        if (d(x, y - 1) <= 1 && y > cy) img.set(x, y, rim[0]!);
+        continue;
+      }
+      if (r > 0.9) img.set(x, y, edge);
+      else if (r > 0.68) img.set(x, y, rim[(x + 0.5 - cx) / rx - (y + 0.5 - cy) / ry < -0.2 ? 4 : 2]!);
+      else {
+        // Inside: two doors meeting at the middle, slid apart by `gap` each way.
+        const lx = x + 0.5 - cx;
+        const left = lx < 0;
+        const doorX = left ? lx + gap : lx - gap;
+        const onDoor = left ? doorX < 0 : doorX >= 0;
+        if (!onDoor) {
+          // The open shaft: darker towards the bottom, lighter near the top rim.
+          img.set(x, y, y < cy - 2 ? shaft[2]! : y < cy + 1 ? shaft[1]! : dark);
+          continue;
+        }
+        // Door edge at the seam gets hazard stripes; a few rivets.
+        const fromSeam = Math.abs(doorX);
+        if (fromSeam < 1.5) img.set(x, y, (x + y) % 2 ? stripe : dark);
+        else if (r > 0.6 && (x + y) % 3 === 0) img.set(x, y, door[4]!);
+        else img.set(x, y, door[left ? 3 : 2]!);
+      }
     }
   }
+  lamps.forEach(([lx, ly], i) => {
+    const on = lights === 'off' ? false : lights === 'a' ? i % 2 === 0 : i % 2 === 1;
+    img.set(lx, ly, lights === 'off' ? lampOff : on ? lampOn : lampDim);
+  });
   return img;
 }
 
@@ -1089,10 +1140,11 @@ const sprites: Record<string, SpriteEntry> = {};
 /** Every sprite's image, kept for the theme sets made at the end (round 2b). */
 const images = new Map<string, { img: Image; frameWidth: number; frameHeight: number; frames: string[]; anchor: P; heights?: number[] }>();
 
-function emit(id: string, img: Image, frameWidth: number, frameHeight: number, frames: string[], anchor: P, heights?: number[]): void {
+function emit(id: string, img: Image, frameWidth: number, frameHeight: number, frames: string[], anchor: P, heights?: number[], bytes?: Buffer): void {
   const file = `sprites/${id}.png`;
   mkdirSync(join(OUT, 'sprites'), { recursive: true });
-  writeFileSync(join(OUT, file), encodePng(img));
+  // A brand-new drawn sprite is copied byte for byte (owner, 2026-11-28: supplied art stays exactly as delivered).
+  writeFileSync(join(OUT, file), bytes ?? encodePng(img));
   sprites[id] = { file, frameWidth, frameHeight, frames, anchor };
   images.set(id, { img, frameWidth, frameHeight, frames, anchor, ...(heights && { heights }) });
   if (heights) sprites[id] = { ...sprites[id]!, heights };
@@ -1123,8 +1175,13 @@ const THEMES: Record<string, { sky: string; recolour?: Recolour }> = {
   spooky: { sky: '#2a2a36', recolour: (r, g, b) => { const l = lum(r, g, b); return [l * 0.72 + b * 0.2 + 10, l * 0.88 + 8, l * 0.7 + r * 0.25 + 14]; } },
 };
 
-/** Which sprites a theme recolours. */
-const themed = (id: string) => /^(tile-|face-|scenery-|wall-)/.test(id) || ['water-shore', 'rock', 'stump', 'dead-tree', 'low-wall', 'drawbridge-up'].includes(id);
+/**
+ * Which sprites a theme recolours. Owner, 2026-11-28: the willow's looks too,
+ * as a stand-in until the owner's own theme art (art/drawn/willow-t01-a@bog.png
+ * and so on) replaces the recolour. The day look stays exactly as supplied.
+ */
+const themed = (id: string) =>
+  !id.endsWith('~n') && /^(tile-|face-|scenery-|wall-|willow-)/.test(id) || ['water-shore', 'rock', 'stump', 'dead-tree', 'low-wall', 'drawbridge-up'].includes(id);
 
 function recolourImage(src: Image, f: Recolour): Image {
   const out = new Image(src.width, src.height);
@@ -1224,7 +1281,9 @@ emit('ball', drawBall('#d0d0e0', '#8888a8'), 12, 12, ['idle'], [6, 11]);
 emit('ball-thud', drawBall('#8890a0', '#505868'), 12, 12, ['idle'], [6, 11]);
 emit('ball-pip', drawBall('#e8c878', '#b08838'), 12, 12, ['idle'], [6, 11]);
 emit('ball-shadow', drawShadow(), 12, 5, ['idle'], [6, 2]);
-emit('exit', sheet([drawExit(false), drawExit(true)]), 16, 10, ['closed', 'open'], [8, 5]);
+// Owner, 2026-11-26: the blast-door hatch. closed = locked (lights off); lit-a / lit-b = open for the ball (green lights chase);
+// opening-1, opening-2 and open = the doors sliding apart.
+emit('exit', sheet([drawHatch('off', 0), drawHatch('a', 0), drawHatch('b', 0), drawHatch('a', 2), drawHatch('a', 4), drawHatch('a', 9)]), HATCH_W, HATCH_H, ['closed', 'lit-a', 'lit-b', 'opening-1', 'opening-2', 'open'], [13, 7]);
 emit('star-yellow', drawStar('#f8d030'), 11, 11, ['idle'], [5, 10]);
 emit('heart', drawHeart(), 9, 8, ['idle'], [4, 7]);
 emit('grab-bag', drawGrabBag(), 12, 12, ['idle'], [6, 11]);
@@ -2167,7 +2226,8 @@ const DRAWN = join(ROOT, 'art', 'drawn');
 const drawnFiles = existsSync(DRAWN) ? readdirSync(DRAWN).filter((f) => f.endsWith('.png')).sort() : [];
 function applyDrawn(file: string): void {
   const id = file.slice(0, -4);
-  const img = decodePng(readFileSync(join(DRAWN, file)), `art/drawn/${file}`);
+  const bytes = readFileSync(join(DRAWN, file));
+  const img = decodePng(bytes, `art/drawn/${file}`);
   const metaFile = join(DRAWN, `${id}.json`);
   const old = images.get(id);
   if (old) {
@@ -2185,7 +2245,7 @@ function applyDrawn(file: string): void {
   if (!Number.isInteger(cols) || !Number.isInteger(rows) || cols * rows < meta.frames.length) {
     throw new Error(`art/drawn/${file} (${img.width}x${img.height}) does not hold ${meta.frames.length} frames of ${meta.frameWidth}x${meta.frameHeight}.`);
   }
-  emit(id, img, meta.frameWidth, meta.frameHeight, meta.frames, meta.anchor);
+  emit(id, img, meta.frameWidth, meta.frameHeight, meta.frames, meta.anchor, undefined, bytes);
 }
 /**
  * Organic wall textures (owner, 2026-11-26) arrive as one drawn file per
@@ -2210,6 +2270,38 @@ function packWalls(): void {
     emit(`wall-sheet-${side}`, sheetImg, 16, h, parts.map((p) => p.id), side === 'left' ? [0, 0] : [0, 8], parts.map((p) => p.img.height));
   }
 }
+/**
+ * Island surroundings (owner, 2026-11-29): each theme draws its own surface,
+ * sky, drifting sky layer, haze and cliff edge (tools/surroundings-art.ts).
+ * Day is the plain id; the others are "<id>@<theme>". They are not recoloured.
+ */
+function emitSurroundings(): void {
+  const S = SURROUND_SPRITES;
+  const fr = (n: number) => Array.from({ length: n }, (_, i) => `f${i}`);
+  for (const theme of THEME_IDS) {
+    const id = (base: string) => (theme === 'day' ? base : `${base}@${theme}`);
+    emit(id(S.surface), sheet(fr(island.SURFACE_FRAMES).map((_, i) => island.SURFACES[theme]!(i))), island.SURFACE_W, island.SURFACE_H, fr(island.SURFACE_FRAMES), [0, 0]);
+    emit(id(S.sky), island.drawSky(theme), island.SKY_W, island.SKY_H, ['idle'], island.PEAK);
+    emit(id(S.skyDrift), sheet(fr(island.SKY_FRAMES).map((_, i) => island.drawSkyDrift(theme, i))), island.DRIFT_W, island.SKY_H, fr(island.SKY_FRAMES), [0, 0]);
+    emit(id(S.haze), island.drawHaze(theme), island.SKY_W, island.SKY_H, ['idle'], island.PEAK);
+    // Edge frames: "left-0", "left-0~1", ... "right-3~1" (variants picked per tile; "~1" animates like the water shimmer).
+    const names: string[] = [];
+    const edges: Image[] = [];
+    for (const side of ['left', 'right'] as const) {
+      for (let v = 0; v < island.EDGE_VARIANTS; v++) {
+        for (const f of [0, 1]) {
+          names.push(`${side}-${v}${f ? '~1' : ''}`);
+          edges.push(island.drawEdge(theme, side, v, f));
+        }
+      }
+    }
+    emit(id(S.edge), sheet(edges), island.EDGE_W, island.EDGE_H, names, island.EDGE_ANCHOR);
+  }
+  emit(S.cutout, island.drawCutout(), island.SKY_W, island.SKY_H, ['idle'], island.PEAK);
+  emit(`${S.skyExtra}@starfall`, island.drawShootingStar(), 16, 6, ['idle'], [15, 5]);
+}
+emitSurroundings();
+
 packWalls();
 for (const f of drawnFiles) if (!f.includes('@') && !f.includes('~n') && !WALL_FILE.test(f)) applyDrawn(f);
 
@@ -2222,7 +2314,7 @@ for (const f of drawnFiles) if (!f.includes('@') && !f.includes('~n') && !WALL_F
  * turning away towards the edge. A hand-made art/drawn/<id>~n.png wins.
  * Flat things (tiles, walls, scenery lying on the ground) and HUD pictures get none.
  */
-const NO_NORMALS = /^(tile-|face-|wall-|room-|font|icon-|upgrade-|perm-|node-|trait-|rank-|scenery-|arrow|splash|water-|cracked-|danger-|target-|facing-|alert|cursor|place-tee|ball-shadow)/;
+const NO_NORMALS = /^(surround-|tile-|face-|wall-|room-|font|icon-|upgrade-|perm-|node-|trait-|rank-|scenery-|arrow|splash|water-|cracked-|danger-|target-|facing-|alert|cursor|place-tee|ball-shadow)/;
 
 function normalMap(src: Image, fw: number, fh: number): Image {
   const out = new Image(src.width, src.height);
