@@ -43,15 +43,12 @@ export const ISLAND_DEPTH = 4;
  * corner"). The whole surface is one huge isometric diamond and you see its
  * far corner: two lines along the isometric diagonals (2 pixels across for 1
  * down) meeting in a peak near the top middle of the screen, with sky on
- * both sides. It stays on screen, moving a little as the camera moves.
+ * both sides. Owner, 2026-11-29: the horizon is fixed to the screen, in the
+ * middle; it does not follow the player or the camera.
  */
 export const HORIZON = {
   /** Where the peak sits, as a share of the screen height from the top. */
   peak: 0.04,
-  /** The peak moves this share of the camera's movement away from the island's middle, so it feels far away. */
-  parallax: 0.1,
-  /** ...but never more than this many screen pixels sideways. */
-  maxShift: 48,
 } as const;
 
 /** How each theme's surroundings move (display only; the clock is the display's, never the simulation's). */

@@ -52,8 +52,6 @@ export class Surroundings {
   /** Where the world's (0, 0) is drawn, and at what scale (a walkable place draws its picture at 1.25). */
   private origin = { x: 0, y: 0 };
   private scale = 1;
-  /** The island's middle, across, in the place's own coordinates: the peak sits over it. */
-  private centreX = 0;
   private readonly onPreRender = () => this.layout();
   private readonly scene: Phaser.Scene;
   private readonly opts: SurroundOptions;
@@ -98,11 +96,6 @@ export class Surroundings {
     this.scale = scale;
   }
 
-  /** The island's middle, across, in the place's own (projected) coordinates. */
-  setCentre(x: number): void {
-    this.centreX = x;
-  }
-
   destroy(): void {
     this.scene.events.off(Phaser.Scenes.Events.PRE_RENDER, this.onPreRender);
     for (const o of [this.near, this.haze, this.skyCanvas, this.sky, this.drift, this.cutout, this.extra]) o?.destroy();
@@ -133,11 +126,8 @@ export class Surroundings {
     this.near.tilePositionX = Math.round((vx - pad) / s - this.origin.x + t * m.surfaceDrift[0]);
     this.near.tilePositionY = Math.round((vy - pad) / s - this.origin.y + t * m.surfaceDrift[1]);
 
-    // The peak, in screen pixels: over the island's middle, moving a little as the camera moves away from it.
-    const islandX = (this.centreX + this.origin.x) * s;
-    const away = vx + vw / 2 - islandX;
-    const shift = Math.max(-HORIZON.maxShift, Math.min(HORIZON.maxShift, -away * HORIZON.parallax));
-    const peakX = Math.round(VIEW_WIDTH / 2 + shift);
+    // The peak, in screen pixels: fixed in the middle of the screen (owner, 2026-11-29), whatever the camera does.
+    const peakX = Math.round(VIEW_WIDTH / 2);
     const peakY = Math.round(VIEW_HEIGHT * HORIZON.peak);
     this.haze.setPosition(vx + peakX * inv, vy + peakY * inv).setScale(inv);
 
@@ -146,7 +136,7 @@ export class Surroundings {
     rt.clear();
     rt.draw(this.sky, peakX, peakY);
     this.drift.setFrame(frame(this.driftFrames));
-    this.drift.tilePositionX = Math.round(shift + t * m.skyDrift);
+    this.drift.tilePositionX = Math.round(t * m.skyDrift);
     rt.draw(this.drift, 0, peakY - this.peakInArt[1]);
     if (this.extra && this.opts.animated) {
       // A shooting star (Starfall): one every few seconds, gliding down-right across the sky.

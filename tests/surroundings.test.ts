@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { THEMES } from '../src/content/biomes';
-import { EDGE_VARIANTS, HORIZON, ISLAND_DEPTH, SURROUND_MOTION, SURROUND_SPRITES, surroundMotion } from '../src/content/surroundings';
+import { EDGE_VARIANTS, ISLAND_DEPTH, SURROUND_MOTION, SURROUND_SPRITES, surroundMotion } from '../src/content/surroundings';
 import { VIEW_WIDTH } from '../src/render/config';
 import { parseCourse, type Course } from '../src/sim/course';
 import { FLOOR_HEIGHT, islandEdges, project } from '../src/render/iso';
@@ -71,10 +71,10 @@ describe('surroundings art and numbers', () => {
     }
   });
 
-  it('the sky picture covers the screen wherever the peak moves (isometric horizon, owner 2026-11-29)', () => {
+  it('the sky picture covers the screen with the peak fixed in the middle (isometric horizon, owner 2026-11-29)', () => {
     const sky = manifest.sprites[SURROUND_SPRITES.sky]!;
     const [px, py] = sky.anchor;
-    const reach = VIEW_WIDTH / 2 + HORIZON.maxShift;
+    const reach = VIEW_WIDTH / 2;
     // Wide enough on both sides of the peak, and deep enough for the diamond's edges to reach the screen's sides.
     expect(px).toBeGreaterThanOrEqual(reach);
     expect(sky.frameWidth - px).toBeGreaterThanOrEqual(reach);

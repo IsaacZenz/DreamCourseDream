@@ -468,8 +468,7 @@ export class CourseScene extends Phaser.Scene {
     this.theme = this.pickTheme();
     this.cameras.main.setBackgroundColor(manifest.themes?.[this.theme]?.sky ?? '#1d2b53');
     // Owner, 2026-11-29: the course is an island in its theme's surface, under a sky.
-    const islandBounds = courseBounds(course);
-    new Surroundings(this, manifest, { theme: this.theme, animated: getPanel().animatedSurroundings }).setCentre((islandBounds.left + islandBounds.right) / 2);
+    new Surroundings(this, manifest, { theme: this.theme, animated: getPanel().animatedSurroundings });
     this.drawGround(course);
 
     panel = getPanel();
