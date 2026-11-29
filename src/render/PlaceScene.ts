@@ -21,7 +21,9 @@ import { courseModLabel } from './courseModView';
 import { BagMenu } from './bagMenu';
 import { prefetch } from './genQueue';
 import { WallPainter } from './wallAtlas';
-import { buildDrawList, bumpTopDepth, courseBounds, groundBump, objectLooks, project, tileDepth } from './iso';
+import { buildDrawList, bumpTopDepth, courseBounds, groundBump, islandEdges, objectLooks, project, tileDepth } from './iso';
+import { Surroundings } from './surroundings';
+import { SURROUND_SPRITES } from '../content/surroundings';
 import { frameIndex, themedSprite } from './manifest';
 import { NODE_NAME, nodeInfo } from './MapScene';
 import { goRun } from './nav';
@@ -150,6 +152,8 @@ export class PlaceScene extends Phaser.Scene {
   private canvas!: Phaser.GameObjects.RenderTexture;
   /** Where the place's own (0, 0) sits on that picture. */
   private origin = { x: 0, y: 0 };
+  /** Owner, 2026-11-29: the surface and sky around the place. */
+  private surroundings!: Surroundings;
 
   constructor() {
     super('place');
@@ -324,6 +328,11 @@ export class PlaceScene extends Phaser.Scene {
       if (entry.frames.includes(`${p.frame}~1`)) this.animatedTiles.push({ img, frame: p.frame, frames: entry.frames, id });
     }
     walls?.flush();
+    // Owner, 2026-11-29: foam (mud, vines, wisps) where the cliffs meet the surface around the place.
+    for (const p of islandEdges(g, SURROUND_SPRITES.edge)) {
+      const img = this.image(p.sprite, p.frame, p.x, p.y, p.depth);
+      if (getPanel().animatedSurroundings) this.animatedTiles.push({ img, frame: p.frame, frames: m.sprites[this.sprite(p.sprite)]!.frames, id: this.sprite(p.sprite) });
+    }
     // Fences: guard rails, drawn as on a course.
     for (const line of g.rails) {
       const tiles = railTileList(line);
@@ -395,6 +404,9 @@ export class PlaceScene extends Phaser.Scene {
     const h = Math.ceil(b.bottom - b.top + 80);
     this.canvas = this.add.renderTexture(0, 0, w, h).setOrigin(0, 0).setScale(ZOOM).setDepth(0);
     this.canvas.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    // Owner, 2026-11-29: the place is an island in its theme's surface, under a sky.
+    this.surroundings = new Surroundings(this, m, { theme: this.theme, animated: getPanel().animatedSurroundings });
+    this.surroundings.setMapping(this.origin, ZOOM);
   }
 
   /** Where the armadillo starts: the arrival spot, or outside the door it came out of. */
@@ -528,6 +540,7 @@ export class PlaceScene extends Phaser.Scene {
   private updateCamera(snap = false): void {
     const cam = this.cameras.main;
     const scale = this.canvas.scaleX;
+    this.surroundings.setMapping(this.origin, scale);
     const bw = this.canvas.width * scale;
     const bh = this.canvas.height * scale;
     if (this.overview) {

@@ -103,6 +103,8 @@ export class TuningPanel {
   organicWalls = true;
   /** Owner, 2026-11-26: the grass overhang along the top of organic walls. */
   wallOverhang = true;
+  /** Owner, 2026-11-29: the sea, swamp, clouds and sky around each island move (off: a still picture, for slow machines). */
+  animatedSurroundings = true;
   /** Round 3: draw every map node (off: only the path taken and the next choices). */
   wholeMap = false;
   private botButton: HTMLButtonElement | null = null;
@@ -176,12 +178,17 @@ export class TuningPanel {
       overhang.textContent = `Wall overhang: ${this.wallOverhang ? 'ON' : 'off'}`;
       this.onTheme?.();
     });
+    const surround = this.button('Animated surroundings: ON', () => {
+      this.animatedSurroundings = !this.animatedSurroundings;
+      surround.textContent = `Animated surroundings: ${this.animatedSurroundings ? 'ON' : 'off'}`;
+      this.onTheme?.();
+    });
     const whole = this.button('Show the whole map: off', () => {
       this.wholeMap = !this.wholeMap;
       whole.textContent = `Show the whole map: ${this.wholeMap ? 'ON' : 'off'}`;
       this.onMap?.();
     });
-    head.append(copy, reset, scenery, theme, bot, mapScreen, bumps, walls, overhang, whole);
+    head.append(copy, reset, scenery, theme, bot, mapScreen, bumps, walls, overhang, surround, whole);
     this.root.appendChild(head);
     this.benchBox = document.createElement('div');
     this.benchBox.className = 'bench';

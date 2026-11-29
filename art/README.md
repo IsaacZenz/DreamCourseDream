@@ -6,3 +6,5 @@
 Organic wall textures: see `docs/handoff-wall-textures.md`.
 - `source/b1b-wall-v1/`, `source/b1b-wall-v2/`: the art director's B1B wall deliveries, kept as delivered. V2 is the approved structural baseline (owner, 2026-11-26).
 - The wall textures in `drawn/` are currently **V3**, written by `npm run art:b1b-v3` (`tools/walls-b1b-v3.ts`, deterministic; change its seeds or tables to vary it). To go back to V2, copy `source/b1b-wall-v2/wall-earth-*.png` into `drawn/` and run `npm run art`.
+
+Island surroundings (owner, 2026-11-29): `surround-surface`, `surround-sky`, `surround-sky-drift`, `surround-haze`, `surround-edge` (and `@<theme>` versions) are drawn by `tools/surroundings-art.ts`. A same-size file in `drawn/` replaces any of them; sizes and frames are in `docs/plans/island-surroundings.md` section 8.

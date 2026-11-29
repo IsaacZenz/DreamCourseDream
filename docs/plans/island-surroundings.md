@@ -1,6 +1,6 @@
 # Island surroundings: design sheet
 
-**Status: owner answered every question (2026-11-29) and added a horizon with themed skies (section 3b). Waiting for a final yes on the updated sheet. Nothing is built yet.**
+**Status: signed off by the owner (2026-11-29) and built the same day (section 8). Waiting for the owner's playtest.**
 
 ## 1. The idea (owner, 2026-11-29)
 
@@ -90,3 +90,13 @@ All answered by the owner on 2026-11-29 (see section 2): endless defaults yes; a
 - Does the horizon feel far away, and does it ever look wrong (for example when a tall course covers it, or during the opening zoom)?
 - Is the animation calm enough not to distract from aiming?
 - Does the game stay smooth with it on (and is the off switch noticeably faster on a slow machine)?
+
+## 8. As built (2026-11-29)
+
+- **Sprite ids** (instead of the per-theme names in section 3): every theme uses the same ids, themed the usual way, so `surround-surface`, `surround-sky`, `surround-sky-drift`, `surround-haze` and `surround-edge` are the day art and `surround-surface@bog` and so on are the others. The shooting star is `surround-sky-extra@starfall`. A drawn file `art/drawn/<id>.png` (same size) replaces any of them.
+- **Placeholder art** is drawn by `tools/surroundings-art.ts` (run by `npm run art`): a seamless 256 x 128 surface with 4 frames, a 384 x 48 sky, a drifting sky layer with 2 frames, an 18-row haze strip and 16 x 16 edge frames (`left`, `left~1`, `right`, `right~1`). The foam laps one pixel onto the bottom of the cliff, so no gap shows when the overview zooms out.
+- **Numbers** are in `src/content/surroundings.ts`: the horizon at 0.2 of the screen, sky parallax 0.1, far strip parallax 0.35, haze 0.08 of the screen, and each theme's frame time and drift speeds.
+- **Code:** `src/render/surroundings.ts` draws the sky, the drift layer, the surface, the far strip and the haze behind everything, placed just before each frame is drawn so nothing lags during the opening zoom. `islandEdges` in `src/render/iso.ts` finds every front edge with no tile in front (the outside of the island and the far side of holes). Used by `CourseScene` (courses and boss arenas) and `PlaceScene` (towns, crossroads, cache). The Burrow and shop rooms are flat pictures and are unchanged.
+- **Off switch:** "Animated surroundings" in the U panel (still picture when off).
+- **Changed while building:** the swamp was darkened so the bog's olive grass stands out against it; the bramble vines were made thinner and darker; the cloud wisps at the cliff base were thinned out.
+- **Tests:** `tests/surroundings.test.ts` (8): edge placement (outside, holes, never the back), every theme has all its art and motion, the sky reaches the horizon, and nothing under `src/sim/` or `src/gen/` mentions the surroundings. 584 tests pass.

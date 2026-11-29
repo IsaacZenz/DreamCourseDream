@@ -41,7 +41,7 @@ export interface Placement {
   y: number;
   depth: number;
   /** What this is, for tests and debugging. */
-  kind: 'face' | 'top' | 'arrow' | 'exit' | 'shadow' | 'ball' | 'overlay';
+  kind: 'face' | 'top' | 'arrow' | 'exit' | 'shadow' | 'ball' | 'overlay' | 'edge';
   tile: { x: number; y: number };
   /**
    * Faces only (owner, 2026-11-26, organic walls): which edge and band this is,
@@ -197,6 +197,28 @@ export function buildDrawList(course: Course, opts: DrawOptions = {}): Placement
       const p = project(opts.ball.gx, opts.ball.gy, h);
       out.push({ sprite: 'ball-shadow', frame: 'idle', ...p, depth: tileDepth(tx, ty, 'shadow'), kind: 'shadow', tile: { x: tx, y: ty } });
       out.push({ sprite: 'ball', frame: 'idle', ...p, depth: tileDepth(tx, ty, 'ball'), kind: 'ball', tile: { x: tx, y: ty } });
+    }
+  }
+  return out;
+}
+
+/**
+ * Island surroundings (owner, 2026-11-29): where each cliff that goes all the
+ * way down (an outer edge, or the edge of a hole) meets the surface around the
+ * island. One placement per front edge with no tile in front of it, at the
+ * start of the cliff's bottom line (height FLOOR_HEIGHT): frame "left" for a
+ * lower-left edge (the line runs down-right), "right" for a lower-right edge
+ * (it runs up-right). Back edges are never seen, so they get none.
+ */
+export function islandEdges(course: Course, sprite: string): Placement[] {
+  const out: Placement[] = [];
+  for (let y = 0; y < course.height; y++) {
+    for (let x = 0; x < course.width; x++) {
+      if (!tileAt(course, x, y)) continue;
+      const tile = { x, y };
+      const depth = tileDepth(x, y, 'face') + 0.5;
+      if (!tileAt(course, x, y + 1)) out.push({ sprite, frame: 'left', ...project(x, y + 1, FLOOR_HEIGHT), depth, kind: 'edge', tile });
+      if (!tileAt(course, x + 1, y)) out.push({ sprite, frame: 'right', ...project(x + 1, y + 1, FLOOR_HEIGHT), depth, kind: 'edge', tile });
     }
   }
   return out;
