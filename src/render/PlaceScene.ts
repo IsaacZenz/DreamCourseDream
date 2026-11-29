@@ -28,7 +28,7 @@ import { goRun } from './nav';
 import { pixelText } from './pixelText';
 import { BOSS_FIGHTS, debugBossFight, persist, session } from './runSession';
 import { gearBoxes, getPanel, preloadAssets, shared } from './shared';
-import { LIGHT_B, RENDER_SCALE, VIEW_HEIGHT, VIEW_WIDTH, pixelCamera } from './config';
+import { LIGHT_B, RENDER_SCALE, VIEW_HEIGHT, VIEW_WIDTH, pixelCamera, snapPx } from './config';
 import { LightB, type PointLight, type StandingSprite } from './atmosphere/lightB';
 import { pointLightOf } from './atmosphere/courseLights';
 import { LIGHTS, SKY_B, lampThemeOf, presetFor } from '../content/atmosphere';
@@ -525,7 +525,8 @@ export class PlaceScene extends Phaser.Scene {
     const clamp = (v: number, lo: number, hi: number) => (hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v)));
     this.camX = clamp(this.camX, 0, bw - VIEW_WIDTH);
     this.camY = clamp(this.camY, 8 * scale, bh - VIEW_HEIGHT + 8);
-    cam.setScroll(Math.round(this.camX), Math.round(this.camY));
+    // Owner, 2026-11-29 (smooth movement): the camera moves in screen pixels, not whole art pixels.
+    cam.setScroll(snapPx(this.camX, true), snapPx(this.camY, true));
   }
 
   private toggleOverview(): void {

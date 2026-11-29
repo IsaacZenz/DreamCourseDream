@@ -252,6 +252,15 @@ What it does: ray-marched terrain, sun or moon shadows, up to 16 lamps with shad
 
 **Owner, 2026-11-29: a bright 1-pixel line up every edge of the course.** An art pixel on the very edge of the ground is drawn even when its middle is just off the ground, and the light treated it as sky (left as drawn). Now, when the middle misses, the light tries the art pixel's corners. Fixed on the way: the opening zoom and the overview hide everything pinned to the screen (the HUD), and that hid the light layer too, so both were unlit; the light layer is now left alone.
 
+**Owner, 2026-11-29: movement looked jittery** (more obvious with the shadows). Causes found and fixed:
+
+1. The camera moved in whole art pixels (3 to 4 screen pixels), so the course stepped along unevenly. It now moves in screen pixels (`snapPx` in `src/render/config.ts`).
+2. The ball and the camera were rounded to art pixels separately, so the ball wobbled against the course. Now things in motion (the ball in flight, moving enemies and movers) are drawn in screen pixels; at rest they sit on the art's pixel grid as before.
+3. Drawing went between the state before the frame's *first* physics step and the newest, so the lag changed with how many steps a frame took. Now it goes between the state before the *last* step and the newest (standard interpolation), for the ball and, newly, for moving enemies and movers.
+4. The hero's light and shadow used the physics position, not the drawn one; they now use the drawn one, so they move with the sprite.
+
+Measured by stepping the game frame by frame while the bot shoots (3 screen pixels per art pixel, 60 fps): frame-to-frame unevenness of the camera fell from about 1.3 to 0.4 screen pixels, and of the ball on screen from about 2.0 to 0.8. The walking places get the smooth camera; the hero there still steps in art pixels, because the place is drawn onto one art-sized picture (its 1.25 zoom).
+
 ### 9.5 Questions for the owner
 
 **Owner, 2026-11-28: signed off; all four take their Defaults** (full screen size; dark themes drawn with the day art and made dark by the light; a simplified option B as the light setting; steps B1 to B4 in order).

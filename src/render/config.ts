@@ -47,3 +47,13 @@ export function pixelCamera(cam: PixelCamera, zoom = 1): void {
   cam.setZoom(zoom * RENDER_SCALE);
   cam.useBounds = false;
 }
+
+/**
+ * Owner, 2026-11-29: smooth movement. Things at rest sit exactly on the art's
+ * pixel grid (whole art pixels); things in motion, and the camera, move in
+ * screen pixels (1 / RENDER_SCALE of an art pixel), so motion glides instead
+ * of stepping. Art pixels stay the same size and shape either way.
+ */
+export function snapPx(v: number, moving = false): number {
+  return moving ? Math.round(v * RENDER_SCALE) / RENDER_SCALE : Math.round(v);
+}

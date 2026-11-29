@@ -75,7 +75,7 @@ import { buildDrawList, bumpTopDepth, courseBounds, groundBump, pickTile, projec
 import { frameIndex, themedSprite, type Manifest } from './manifest';
 import { THEMES, biomeForRegion, themeForRegion } from '../content/biomes';
 import { pixelText } from './pixelText';
-import { LIGHT_B, VIEW_HEIGHT, VIEW_WIDTH, pixelCamera } from './config';
+import { LIGHT_B, VIEW_HEIGHT, VIEW_WIDTH, pixelCamera, snapPx } from './config';
 import { LIGHT_LAYER_NAME, LightB, type StandingSprite } from './atmosphere/lightB';
 import { ENEMY_GLOW, NIGHT_ON_DAY, SKY_B, lampThemeOf } from '../content/atmosphere';
 import { COURSE_INTRO } from '../content/places';
@@ -274,6 +274,21 @@ export class CourseScene extends Phaser.Scene {
   private play!: PlayState;
   private seed = '';
   private prevBall: BallState | null = null;
+  /** Owner, 2026-11-29 (smooth movement): the ball as last drawn (between two steps), for its shadow and light. */
+  private ballDrawn: BallState | null = null;
+  /** Moving things (enemies, movers) before the last step, and how far the drawing is between it and the newest. */
+  private prevObj = new Map<string, { x: number; y: number; z: number }>();
+  private lerpAlpha = 1;
+  /** Where each object was drawn last frame (unrounded), to tell moving things from resting ones. */
+  private lastDrawn = new Map<string, { x: number; y: number }>();
+
+  /** Positions of the things that move (enemies, movers), by uid. */
+  private objectSnapshot(): Map<string, { x: number; y: number; z: number }> {
+    const m = new Map<string, { x: number; y: number; z: number }>();
+    for (const e of this.play.enemies) m.set(e.uid, { x: e.x, y: e.y, z: e.z });
+    for (const o of this.play.movers) m.set(o.uid, { x: o.x, y: o.y, z: o.z });
+    return m;
+  }
   private accumulator = 0;
   private boostQueued = false;
   private abilityQueued = false;
@@ -363,6 +378,9 @@ export class CourseScene extends Phaser.Scene {
     pixelCamera(this.cameras.main);
     this.worldOf = new Map();
     this.lightB = null;
+    this.prevObj = new Map();
+    this.lastDrawn = new Map();
+    this.ballDrawn = null;
     // A restart during the opening zoom must not leave input switched off.
     this.intro = false;
     this.input.enabled = true;
@@ -688,7 +706,8 @@ export class CourseScene extends Phaser.Scene {
     }
     for (const [img, at] of this.worldOf) if (img.active) sprites.push({ img, ...at, occludes: img !== this.exitImg, ...(enemyImgs.has(img) && { glow: ENEMY_GLOW }) });
     for (const p of this.atmo.standing) sprites.push({ img: p.img, x: p.x, y: p.y, z: this.groundZ(p.x, p.y), occludes: true });
-    const b = ballNow(this.play);
+    // The hero's light follows the ball as drawn (between steps), so light and sprite move as one.
+    const b = this.ballDrawn ?? ballNow(this.play);
     const glowing = this.play.enemies.filter((e) => !e.defeated && !e.burrowed).map((e) => ({ x: e.x, y: e.y, z: e.z / STEP_HEIGHT / 4, sprite: e.def.sprite }));
     const lights = this.atmo.pointLights(this.time.now, { x: b.x, y: b.y, z: b.z / STEP_HEIGHT / 4 }, glowing, (x, y) => this.groundZ(x, y));
     const sky = SKY_B[this.lightTheme] ?? SKY_B.day!;
@@ -1299,7 +1318,8 @@ export class CourseScene extends Phaser.Scene {
     const bx = cam.getBounds();
     this.camX = Phaser.Math.Clamp(this.camX, bx.x, Math.max(bx.x, bx.right - VIEW_WIDTH));
     this.camY = Phaser.Math.Clamp(this.camY, bx.y, Math.max(bx.y, bx.bottom - VIEW_HEIGHT));
-    cam.setScroll(Math.round(this.camX), Math.round(this.camY));
+    // Owner, 2026-11-29 (smooth movement): the camera moves in screen pixels, not whole art pixels.
+    cam.setScroll(snapPx(this.camX, true), snapPx(this.camY, true));
   }
 
   // -------------------------------------------------------------------------
@@ -1450,6 +1470,7 @@ export class CourseScene extends Phaser.Scene {
     const now = this.time.now;
     const bob = Math.round(Math.sin(now / 250) * 1);
     const seen = new Set<string>();
+    const current = this.objectSnapshot();
     const show = (uid: string, sprite: string, x: number, y: number, z: number, opts: { frame?: string; lift?: number; depth?: number; alpha?: number; tint?: number; dx?: number } = {}) => {
       seen.add(uid);
       let img = this.objectImgs.get(uid);
@@ -1460,13 +1481,28 @@ export class CourseScene extends Phaser.Scene {
       const themedId = this.sprite(sprite);
       const entry = manifest.sprites[themedId]!;
       if (img.texture.key !== themedId || opts.frame) img.setTexture(themedId, frameIndex(entry, opts.frame ?? entry.frames[0]!));
+      // Owner, 2026-11-29 (smooth movement): a moving thing (and its parts: shadow, marks, segments)
+      // is drawn between its last two steps, as the ball is.
+      const base = uid.split(':')[0]!;
+      const prev = this.prevObj.get(base);
+      const cur = current.get(base);
+      if (prev && cur && Math.hypot(cur.x - prev.x, cur.y - prev.y) < 0.5) {
+        const back = 1 - this.lerpAlpha;
+        x -= (cur.x - prev.x) * back;
+        y -= (cur.y - prev.y) * back;
+        z -= (cur.z - prev.z) * back;
+      }
       const p = project(x, y, z / STEP_HEIGHT);
       p.y -= this.bumpAt(x, y, z);
+      // In motion it moves in screen pixels; at rest it sits on the art's pixel grid.
+      const last = this.lastDrawn.get(uid);
+      const moving = !!last && (Math.abs(last.x - p.x) > 1e-6 || Math.abs(last.y - p.y) > 1e-6);
+      this.lastDrawn.set(uid, { x: p.x, y: p.y });
       this.worldOf.set(img, { x, y, z: z / STEP_HEIGHT / 4 });
       img
         .setVisible(true)
         .setAlpha(opts.alpha ?? 1)
-        .setPosition(Math.round(p.x) + (opts.dx ?? 0), Math.round(p.y) - (opts.lift ?? 0))
+        .setPosition(snapPx(p.x, moving) + (opts.dx ?? 0), snapPx(p.y, moving) - (opts.lift ?? 0))
         .setDepth(opts.depth ?? this.standingDepth(x, y));
       if (opts.tint !== undefined) img.setTint(opts.tint);
       else img.clearTint();
@@ -1627,14 +1663,16 @@ export class CourseScene extends Phaser.Scene {
       this.ballImg.setOrigin(e.anchor[0] / e.frameWidth, e.anchor[1] / e.frameHeight);
     }
     this.worldOf.set(this.ballImg, { x: b.x, y: b.y, z: b.z / STEP_HEIGHT / 4 });
+    // Owner, 2026-11-29 (smooth movement): in flight the ball moves in screen pixels; at rest it sits on the art grid.
+    const moving = !!this.play.shot;
     this.ballImg
-      .setPosition(Math.round(p.x), Math.round(p.y))
+      .setPosition(snapPx(p.x, moving), snapPx(p.y, moving))
       .setDepth(depth)
       .setAlpha(isImmune(this.play) && Math.floor(this.time.now / 70) % 2 ? 0.35 : 1);
     if (g && g.h <= b.z + 0.01 && !inWater) {
       const sp = project(b.x, b.y, g.h / STEP_HEIGHT);
       sp.y -= this.bumpAt(b.x, b.y);
-      this.shadowImg.setVisible(true).setPosition(Math.round(sp.x), Math.round(sp.y)).setDepth(tileDepth(tx, ty, 'shadow'));
+      this.shadowImg.setVisible(true).setPosition(snapPx(sp.x, moving), snapPx(sp.y, moving)).setDepth(tileDepth(tx, ty, 'shadow'));
     } else {
       this.shadowImg.setVisible(false);
     }
@@ -1836,10 +1874,8 @@ export class CourseScene extends Phaser.Scene {
     }
 
     // The world runs all the time in fixed steps of 1/120 s: things move while you aim.
-    const before = { ...ballNow(this.play) };
     const speed = this.watching ? WATCH_SPEED : 1;
     this.accumulator = Math.min(this.accumulator + dt * speed, 0.25 * speed);
-    let stepped = false;
     while (this.accumulator >= DT && this.play.status === 'playing') {
       // Round 2a (owner, 2026-11-21): picked-up food asks "eat now or stash it?" and the world waits.
       if (this.play.foodPending.length) {
@@ -1865,8 +1901,11 @@ export class CourseScene extends Phaser.Scene {
           this.fire(move.cmd);
         }
       }
-      if (!stepped) this.prevBall = { ...ballNow(this.play) };
-      stepped = true;
+      // Owner, 2026-11-29 (smooth movement): remember the state before the LAST step; drawing goes
+      // between it and the newest by the time left over (standard interpolation). Taking the state
+      // before the first step made the lag change with how many steps a frame took, a visible jitter.
+      this.prevBall = { ...ballNow(this.play) };
+      this.prevObj = this.objectSnapshot();
       // Tornado and Gyre steer with Left/Right; Drift moves in screen directions with the arrows or W A S D (round 2b).
       const lr = (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0);
       const ud = (k.down.isDown || k.s.isDown ? 1 : 0) - (k.up.isDown || k.w.isDown ? 1 : 0);
@@ -1890,7 +1929,6 @@ export class CourseScene extends Phaser.Scene {
       this.showEvents(drainLog(this.play));
       this.accumulator -= DT;
     }
-    if (!stepped) this.prevBall = before;
 
     // Knocked while aiming (a Trundler, a Lunger, a cloud): drop the plan and watch.
     if (this.phase !== 'flight' && !canShoot(this.play)) {
@@ -1909,8 +1947,10 @@ export class CourseScene extends Phaser.Scene {
     const now = ballNow(this.play);
     const a = this.prevBall && Math.hypot(this.prevBall.x - now.x, this.prevBall.y - now.y) < 0.5 ? this.prevBall : now;
     const alpha = this.accumulator / DT;
+    this.lerpAlpha = alpha;
     const lerp = (p: number, q: number) => p + (q - p) * alpha;
-    this.drawBall({ ...now, x: lerp(a.x, now.x), y: lerp(a.y, now.y), z: lerp(a.z, now.z) });
+    this.ballDrawn = { ...now, x: lerp(a.x, now.x), y: lerp(a.y, now.y), z: lerp(a.z, now.z) };
+    this.drawBall(this.ballDrawn);
 
     if (this.phase === 'flight') {
       if (this.play.shot) {
