@@ -558,6 +558,40 @@ function drawFireflies(frame: number): Image {
   return img;
 }
 
+/** Round 9L: glow mushrooms, two pale caps that light the ground (not recoloured by themes: they glow). */
+function drawGlowMushroom(): Image {
+  const img = new Image(12, 10);
+  const caps: [number, number, number][] = [[3, 4, 2], [8, 3, 3]];
+  for (const [cx, cy, r] of caps) {
+    for (let y = cy + 1; y < 9; y++) img.set(cx, y, hex2('#d8e8e8'));
+    for (let y = cy - r; y <= cy; y++) for (let x = cx - r; x <= cx + r; x++) if (Math.hypot((x - cx) / (r + 0.5), (y - cy) / (r * 0.8 + 0.5)) < 1) img.set(x, y, hex2(y === cy ? '#40a8c0' : y < cy - r / 2 ? '#c0f8f8' : '#70e0f0'));
+  }
+  return img;
+}
+
+/** Round 9L: a small lantern standing on the ground: an iron frame round warm glass. */
+function drawGroundLantern(): Image {
+  const img = new Image(8, 12);
+  const iron = hex2('#303040');
+  for (let x = 2; x < 6; x++) img.set(x, 0, iron);
+  img.set(3, 1, iron);
+  img.set(4, 1, iron);
+  for (let y = 2; y < 10; y++) for (let x = 1; x < 7; x++) img.set(x, y, x === 1 || x === 6 || y === 2 || y === 9 ? iron : hex2(y < 5 ? '#fff4b0' : '#f8b848'));
+  for (let x = 0; x < 8; x++) img.set(x, 10, iron);
+  return img;
+}
+
+/** Round 9L: a lantern hanging from a dead tree's branch, on a short cord (its anchor is the top of the cord). */
+function drawTreeLantern(): Image {
+  const img = new Image(6, 10);
+  const iron = hex2('#303040');
+  img.set(2, 0, hex2('#5a4a3a'));
+  img.set(2, 1, hex2('#5a4a3a'));
+  for (let x = 1; x < 5; x++) img.set(x, 2, iron);
+  for (let y = 3; y < 9; y++) for (let x = 0; x < 5; x++) img.set(x, y, x === 0 || x === 4 || y === 8 ? iron : hex2(y < 5 ? '#fff0a0' : '#f8a040'));
+  return img;
+}
+
 /** Round 2a scenery (sheet section 2.6): small props for looks only. */
 function drawScenery(kind: string): Image {
   const img = new Image(12, 8);
@@ -1184,13 +1218,14 @@ function emit(id: string, img: Image, frameWidth: number, frameHeight: number, f
 
 type Recolour = (r: number, g: number, b: number) => RGB;
 const lum = (r: number, g: number, b: number) => 0.3 * r + 0.59 * g + 0.11 * b;
-const THEMES: Record<string, { sky: string; recolour: Recolour }> = {
+const THEMES: Record<string, { sky: string; recolour?: Recolour }> = {
   // Murky greens and browns, darker water.
   bog: { sky: '#2a3a2c', recolour: (r, g, b) => [r * 0.7 + g * 0.15 + 12, g * 0.72 + r * 0.1 + 6, b * 0.5 + 8] },
   // Grey-purple grass, bare brown earth.
   thornwood: { sky: '#3a2c40', recolour: (r, g, b) => { const l = lum(r, g, b); return [l * 0.8 + r * 0.25, l * 0.62 + g * 0.18, l * 0.78 + b * 0.25]; } },
   // Deep blue shading everywhere.
-  night: { sky: '#0a0c22', recolour: (r, g, b) => { const l = lum(r, g, b); return [l * 0.3 + r * 0.15, l * 0.38 + g * 0.15, l * 0.55 + b * 0.25 + 28]; } },
+  // Owner, 2026-11-28 (option B, B-Q2): night uses the day art, made dark by the light; no recolour.
+  night: { sky: '#0a0c22' },
   // Brown and grey stone.
   underground: { sky: '#1c1610', recolour: (r, g, b) => { const l = lum(r, g, b); return [l * 0.82 + r * 0.12, l * 0.7 + g * 0.08, l * 0.58 + b * 0.08]; } },
   // Owner, 2026-11-21: Starfall, endless mode's own theme: deep purples and indigo under a starry purple sky.
@@ -1205,7 +1240,7 @@ const THEMES: Record<string, { sky: string; recolour: Recolour }> = {
  * and so on) replaces the recolour. The day look stays exactly as supplied.
  */
 const themed = (id: string) =>
-  /^(tile-|face-|scenery-|wall-|willow-)/.test(id) || ['water-shore', 'rock', 'stump', 'dead-tree', 'low-wall', 'drawbridge-up'].includes(id);
+  !id.endsWith('~n') && /^(tile-|face-|scenery-|wall-|willow-)/.test(id) || ['water-shore', 'rock', 'stump', 'dead-tree', 'low-wall', 'drawbridge-up'].includes(id);
 
 function recolourImage(src: Image, f: Recolour): Image {
   const out = new Image(src.width, src.height);
@@ -1219,14 +1254,44 @@ function recolourImage(src: Image, f: Recolour): Image {
   return out;
 }
 
-function emitThemes(): Record<string, { sky: string }> {
+/**
+ * Round 9L (owner, 2026-11-26): each theme's ambient light, the colour the
+ * light map starts from (white = the art as drawn; darker = a darker course).
+ * Starting values from the sheet's section 2.1; tune them in the light lab.
+ */
+const AMBIENT: Record<string, string> = {
+  day: '#fff8ec',
+  bog: '#c8d8c0',
+  thornwood: '#c8c098',
+  starfall: '#7c68a8',
+  night: '#3c4a78',
+  underground: '#56565e',
+  spooky: '#5e5878',
+};
+
+/** Round 9L: each light's colour (src/content/atmosphere.ts lists the lights). "darkness" lights the Darkness course modifier. */
+const LIGHT_COLOURS: Record<string, string> = {
+  fireflies: '#d8f070',
+  'glow-mushroom': '#60e0f0',
+  'ground-lantern': '#ffa848',
+  'lamp-post': '#ffe080',
+  'tree-lantern': '#ff9840',
+  exit: '#fff0a0',
+  hero: '#e8e8ff',
+  glowmoth: '#f8e8a0',
+  darkness: '#262630',
+};
+
+function emitThemes(): Record<string, { sky: string; ambient: string }> {
   for (const [theme, t] of Object.entries(THEMES)) {
+    const recolour = t.recolour;
+    if (!recolour) continue;
     for (const [id, e] of [...images]) {
       if (!themed(id) || id.includes('@')) continue;
-      emit(`${id}@${theme}`, recolourImage(e.img, t.recolour), e.frameWidth, e.frameHeight, e.frames, e.anchor, e.heights);
+      emit(`${id}@${theme}`, recolourImage(e.img, recolour), e.frameWidth, e.frameHeight, e.frames, e.anchor, e.heights);
     }
   }
-  return Object.fromEntries([['day', { sky: '#1d2b53' }], ...Object.entries(THEMES).map(([k, t]) => [k, { sky: t.sky }])]);
+  return Object.fromEntries([['day', { sky: '#1d2b53', ambient: AMBIENT.day! }], ...Object.entries(THEMES).map(([k, t]) => [k, { sky: t.sky, ambient: AMBIENT[k] ?? '#ffffff' }])]);
 }
 
 const faceIds = new Set<string>();
@@ -1291,6 +1356,10 @@ emit('linked-gate', sheet([drawLinkedGate(true), drawLinkedGate(false)]), 32, 26
 emit('drawbridge-up', drawDrawbridgeUp(), 32, 28, ['idle'], [16, 22]);
 for (const k of ['tuft', 'flowers', 'pebbles', 'mushrooms', 'leaves', 'bones']) emit(`scenery-${k}`, drawScenery(k), 12, 8, ['idle'], [6, 6]);
 emit('scenery-fireflies', sheet([0, 1, 2, 3].map(drawFireflies)), 14, 12, ['0', '1', '2', '3'], [7, 18]);
+// Round 9L (owner, 2026-11-26): light props. Named light-* so themes don't recolour them (they glow).
+emit('light-mushroom', drawGlowMushroom(), 12, 10, ['idle'], [6, 8]);
+emit('light-lantern', drawGroundLantern(), 8, 12, ['idle'], [4, 10]);
+emit('light-tree-lantern', drawTreeLantern(), 6, 10, ['idle'], [2, 0]);
 emit('snoozegrub', drawMossback(), 18, 16, ['idle'], [9, 14]);
 // Milestone 4
 emit('mudroller', drawTrundler(), 18, 16, ['idle'], [9, 14]);
@@ -2296,10 +2365,63 @@ function emitSurroundings(): void {
 emitSurroundings();
 
 packWalls();
-for (const f of drawnFiles) if (!f.includes('@') && !WALL_FILE.test(f)) applyDrawn(f);
+for (const f of drawnFiles) if (!f.includes('@') && !f.includes('~n') && !WALL_FILE.test(f)) applyDrawn(f);
+
+/**
+ * Option B, step B2 (owner, 2026-11-29): a normal map for every standing
+ * sprite, "<id>~n", so lamps and the sun shade it from the side. Each pixel
+ * holds which way that pixel of the sprite faces on screen: red = right,
+ * green = up, blue = towards the viewer (0..255 for -1..1). Made from the
+ * sprite's outline, as if it were a rounded cushion: flat in the middle,
+ * turning away towards the edge. A hand-made art/drawn/<id>~n.png wins.
+ * Flat things (tiles, walls, scenery lying on the ground) and HUD pictures get none.
+ */
+const NO_NORMALS = /^(surround-|tile-|face-|wall-|room-|font|icon-|upgrade-|perm-|node-|trait-|rank-|scenery-|arrow|splash|water-|cracked-|danger-|target-|facing-|alert|cursor|place-tee|ball-shadow)/;
+
+function normalMap(src: Image, fw: number, fh: number): Image {
+  const out = new Image(src.width, src.height);
+  const R = 4;
+  for (let oy = 0; oy < src.height; oy += fh) {
+    for (let ox = 0; ox < src.width; ox += fw) {
+      const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < fw && y < fh && src.get(ox + x, oy + y)[3] > 127;
+      // Distance (in pixels, up to R) from each solid pixel to the nearest empty one.
+      const dist = new Float32Array(fw * fh);
+      for (let y = 0; y < fh; y++) {
+        for (let x = 0; x < fw; x++) {
+          if (!solid(x, y)) continue;
+          let d = R;
+          for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) if (!solid(x + dx, y + dy)) d = Math.min(d, Math.hypot(dx, dy));
+          dist[y * fw + x] = d;
+        }
+      }
+      // Height of the cushion: a quarter circle from the edge up to R pixels in.
+      const h = (x: number, y: number) => (solid(x, y) ? Math.sqrt(1 - Math.pow(1 - dist[y * fw + x]! / R, 2)) : 0);
+      for (let y = 0; y < fh; y++) {
+        for (let x = 0; x < fw; x++) {
+          if (!solid(x, y)) continue;
+          const gx = (h(x + 1, y) - h(x - 1, y)) / 2;
+          const gy = (h(x, y + 1) - h(x, y - 1)) / 2;
+          // Screen x right, screen up = -y; slopes are steepened a little so the edge turns well away.
+          const nx = -gx * 1.6;
+          const ny = gy * 1.6;
+          const len = Math.hypot(nx, ny, 1);
+          const enc = (v: number) => Math.round((v / len) * 127.5 + 127.5);
+          out.set(ox + x, oy + y, [enc(nx), enc(ny), enc(1), 255]);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+for (const [id, e] of [...images]) {
+  if (id.includes('@') || id.endsWith('~n') || NO_NORMALS.test(id)) continue;
+  emit(`${id}~n`, normalMap(e.img, e.frameWidth, e.frameHeight), e.frameWidth, e.frameHeight, e.frames, e.anchor);
+}
+for (const f of drawnFiles) if (f.includes('~n')) applyDrawn(f);
 
 const themes = emitThemes();
 for (const f of drawnFiles) if (f.includes('@')) applyDrawn(f);
-const manifest: Manifest = { version: 1, sprites, tints, themes };
+const manifest: Manifest = { version: 1, sprites, tints, themes, lights: LIGHT_COLOURS };
 writeFileSync(join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 console.log(`Wrote ${Object.keys(sprites).length} sprites to assets/sprites and assets/manifest.json (${drawnFiles.length} from art/drawn)`);

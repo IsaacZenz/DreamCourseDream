@@ -111,15 +111,16 @@ export class Surroundings {
   /** Put every layer where the camera is about to look. */
   private layout(): void {
     const cam = this.scene.cameras.main;
-    const zoom = cam.zoom;
-    // What the camera will show this frame (as its own pre-render works it out).
+    // What the camera will show this frame (as its own pre-render works it out). Option B
+    // (round 9L): the canvas is RENDER_SCALE times the art's size and the camera's origin is its
+    // top left, so read the camera's own origin, and count zoom in art pixels.
     const sx = cam.useBounds ? cam.clampX(cam.scrollX) : cam.scrollX;
     const sy = cam.useBounds ? cam.clampY(cam.scrollY) : cam.scrollY;
-    const vw = cam.width / zoom;
-    const vh = cam.height / zoom;
-    const vx = sx + cam.width / 2 - vw / 2;
-    const vy = sy + cam.height / 2 - vh / 2;
-    const inv = 1 / zoom;
+    const vw = cam.width / cam.zoom;
+    const vh = cam.height / cam.zoom;
+    const vx = sx + (cam.width - vw) * cam.originX;
+    const vy = sy + (cam.height - vh) * cam.originY;
+    const inv = vw / VIEW_WIDTH;
     const t = this.opts.animated ? this.scene.time.now / 1000 : 0;
     const m = this.motion;
     const frame = (n: number) => (this.opts.animated ? Math.floor((t * 1000) / m.frameMs) % n : 0);
@@ -134,7 +135,7 @@ export class Surroundings {
 
     // The peak, in screen pixels: over the island's middle, moving a little as the camera moves away from it.
     const islandX = (this.centreX + this.origin.x) * s;
-    const away = sx + cam.width / 2 - islandX;
+    const away = vx + vw / 2 - islandX;
     const shift = Math.max(-HORIZON.maxShift, Math.min(HORIZON.maxShift, -away * HORIZON.parallax));
     const peakX = Math.round(VIEW_WIDTH / 2 + shift);
     const peakY = Math.round(VIEW_HEIGHT * HORIZON.peak);

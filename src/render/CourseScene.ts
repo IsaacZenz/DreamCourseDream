@@ -70,13 +70,17 @@ import { BLUE_STARS } from '../content/progress';
 import { LAST_REGION } from '../content/run';
 import { gearBoxes, getPanel, getTuning, preloadAssets, shared } from './shared';
 import { WallPainter } from './wallAtlas';
+import { CourseLights } from './atmosphere/courseLights';
 import { buildDrawList, bumpTopDepth, courseBounds, groundBump, islandEdges, objectLooks, pickTile, project, tileDepth, tileVariant, type Placement } from './iso';
 import { Surroundings } from './surroundings';
 import { EDGE_VARIANTS, SURROUND_SPRITES } from '../content/surroundings';
 import { frameIndex, themedSprite, type Manifest } from './manifest';
 import { THEMES, biomeForRegion, themeForRegion } from '../content/biomes';
 import { pixelText } from './pixelText';
-import { VIEW_HEIGHT, VIEW_WIDTH } from './config';
+import { LIGHT_B, VIEW_HEIGHT, VIEW_WIDTH, pixelCamera, snapPx } from './config';
+import { LIGHT_LAYER_NAME, LightB, type StandingSprite } from './atmosphere/lightB';
+import { BLOB, SKY_B } from '../content/atmosphere';
+import { labAir, labTheme } from '../ui/lightLab';
 import { COURSE_INTRO, HATCH } from '../content/places';
 import { goRun, walking } from './nav';
 import practiceGreen from '../content/courses/practice-green.json';
@@ -88,6 +92,15 @@ function practiceLoadout(): Loadout {
   const out: Loadout & { health?: number } = { ...loadoutOf(run), courseMod: null };
   delete out.health;
   return out;
+}
+
+/**
+ * The HUD: everything pinned to the screen, which the opening zoom and the
+ * overview hide (it would be scaled with the camera). Not the light layer:
+ * it is pinned to the screen too, but must stay (option B).
+ */
+function isHud(o: Phaser.GameObjects.GameObject): boolean {
+  return (o as unknown as { scrollFactorX?: number }).scrollFactorX === 0 && o.name !== LIGHT_LAYER_NAME;
 }
 
 /** Loaded from assets/manifest.json on first boot. */
@@ -266,6 +279,23 @@ export class CourseScene extends Phaser.Scene {
   private play!: PlayState;
   private seed = '';
   private prevBall: BallState | null = null;
+  /** Owner, 2026-11-29 (smooth movement): the ball as last drawn (between two steps), for its shadow and light. */
+  private ballDrawn: BallState | null = null;
+  /** Where the dark patch under the ball goes (option B draws it in the light shader), or null. */
+  private ballBlob: { x: number; y: number; size?: number } | null = null;
+  /** Moving things (enemies, movers) before the last step, and how far the drawing is between it and the newest. */
+  private prevObj = new Map<string, { x: number; y: number; z: number }>();
+  private lerpAlpha = 1;
+  /** Where each object was drawn last frame (unrounded), to tell moving things from resting ones. */
+  private lastDrawn = new Map<string, { x: number; y: number }>();
+
+  /** Positions of the things that move (enemies, movers), by uid. */
+  private objectSnapshot(): Map<string, { x: number; y: number; z: number }> {
+    const m = new Map<string, { x: number; y: number; z: number }>();
+    for (const e of this.play.enemies) m.set(e.uid, { x: e.x, y: e.y, z: e.z });
+    for (const o of this.play.movers) m.set(o.uid, { x: o.x, y: o.y, z: o.z });
+    return m;
+  }
   private accumulator = 0;
   private boostQueued = false;
   private abilityQueued = false;
@@ -361,6 +391,13 @@ export class CourseScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Option B: a screen-sized canvas, the art scaled by a whole number (config.ts).
+    pixelCamera(this.cameras.main);
+    this.worldOf = new Map();
+    this.lightB = null;
+    this.prevObj = new Map();
+    this.lastDrawn = new Map();
+    this.ballDrawn = null;
     // A restart during the opening zoom must not leave input switched off.
     this.intro = false;
     this.dropIn = null;
@@ -424,6 +461,7 @@ export class CourseScene extends Phaser.Scene {
     this.animated = [];
     this.animPhase = -1;
     this.overview = false;
+    this.atmo = null;
     this.hiddenHud = [];
     this.tileImgs = [];
     // Round 2b: the region's theme (or the U panel's pick, or ?theme= / ?region= on a test course).
@@ -435,6 +473,7 @@ export class CourseScene extends Phaser.Scene {
     this.drawGround(course);
 
     panel = getPanel();
+    panel.setLightTheme(this.theme);
     // Round 2b: picking a theme in the U panel shows this course again in it.
     panel.onTheme = () => (this.runMode ? this.scene.restart({ run: true }) : this.practiceMode ? this.scene.restart({ practice: true }) : this.restartCourse());
 
@@ -504,6 +543,7 @@ export class CourseScene extends Phaser.Scene {
     this.syncObjects();
     this.drawRails(course);
     this.drawScenery(course);
+    this.setupLights(course);
     this.accumulator = 0;
     this.boostQueued = false;
     this.abilityQueued = false;
@@ -518,6 +558,8 @@ export class CourseScene extends Phaser.Scene {
     const margin = 48;
     this.cameras.main.setBounds(b.left - margin, b.top - margin, b.right - b.left + margin * 2, b.bottom - b.top + margin * 2);
     this.cameras.main.setRoundPixels(true);
+    // The bounds are kept for applyCamera's own clamp; Phaser's clamp assumes a camera scaled from its middle.
+    this.cameras.main.useBounds = false;
     this.centreOnBall();
 
     this.drawHud(file.id, course);
@@ -535,6 +577,8 @@ export class CourseScene extends Phaser.Scene {
     } else this.watching = false;
     if (this.thumb) this.thumbView(course);
     else this.startIntro();
+    // Owner, 2026-11-29: the light is ready on the very first frame (the opening zoom), not from the next update.
+    this.drawLights();
   }
 
   /** Owner, 2026-11-23: true while the course opens zoomed in on the ball; no input and no play until it ends. */
@@ -546,21 +590,24 @@ export class CourseScene extends Phaser.Scene {
    * scaled with the camera), and the round begins when the zoom ends.
    */
   private startIntro(): void {
-    const cam = this.cameras.main;
     this.intro = true;
     this.input.enabled = false;
     if (this.input.keyboard) this.input.keyboard.enabled = false;
-    const hud = this.children.list.filter((o) => (o as unknown as { scrollFactorX?: number }).scrollFactorX === 0) as unknown as { setVisible: (v: boolean) => void; visible: boolean }[];
+    const hud = this.children.list.filter((o) => isHud(o)) as unknown as { setVisible: (v: boolean) => void; visible: boolean }[];
     const hidden = hud.filter((o) => o.visible);
     for (const o of hidden) o.setVisible(false);
-    cam.setZoom(COURSE_INTRO.zoom);
+    // Zoom round the middle of the view (the ball, after centreOnBall).
+    const cx = this.camX + VIEW_WIDTH / 2;
+    const cy = this.camY + VIEW_HEIGHT / 2;
+    const zoom = { z: COURSE_INTRO.zoom };
+    this.viewAt(zoom.z, cx, cy);
     // Owner, 2026-11-26: the hero drops in from the sky first; the zoom out starts once it is on its feet.
     this.dropIn = {
       start: -1,
       landed: () => {
-        cam.zoomTo(1, COURSE_INTRO.zoomMs, 'Sine.easeInOut');
+        this.tweens.add({ targets: zoom, z: 1, duration: COURSE_INTRO.zoomMs, ease: 'Sine.easeInOut', onUpdate: () => this.viewAt(zoom.z, cx, cy) });
         this.time.delayedCall(COURSE_INTRO.zoomMs, () => {
-          cam.setZoom(1);
+          this.viewAt(1, cx, cy);
           for (const o of hidden) o.setVisible(true);
           this.intro = false;
           this.input.enabled = true;
@@ -571,6 +618,7 @@ export class CourseScene extends Phaser.Scene {
     };
     this.ballImg.setVisible(false);
     this.shadowImg.setVisible(false);
+    this.ballBlob = null;
   }
 
   /** Owner, 2026-11-26: the drop from the sky at the start of a course (start -1: on the next frame; null: done). */
@@ -618,7 +666,9 @@ export class CourseScene extends Phaser.Scene {
     const near = Math.max(0, 1 - lift / fromPx);
     const sp = project(b.x, b.y, (groundAt(this.course!, b.x, b.y)?.h ?? b.z) / STEP_HEIGHT);
     sp.y -= this.bumpAt(b.x, b.y);
-    this.shadowImg.setVisible(true).setPosition(Math.round(sp.x), Math.round(sp.y)).setScale(0.3 + 0.7 * near).setAlpha(0.3 + 0.7 * near).setDepth(tileDepth(Math.floor(b.x), Math.floor(b.y), 'shadow'));
+    this.shadowImg.setVisible(!this.lightB).setPosition(Math.round(sp.x), Math.round(sp.y)).setScale(0.3 + 0.7 * near).setAlpha(0.3 + 0.7 * near).setDepth(tileDepth(Math.floor(b.x), Math.floor(b.y), 'shadow'));
+    // Option B: the light shader's soft patch grows the same way.
+    this.ballBlob = { x: b.x, y: b.y, size: 0.3 + 0.7 * near };
     if (t >= fallMs + bounceMs + standMs) {
       this.dropIn = null;
       this.ballFrame = '';
@@ -679,6 +729,87 @@ export class CourseScene extends Phaser.Scene {
     });
     this.syncScenery();
   }
+  /**
+   * Round 9L (owner, 2026-11-26): the course's light: placed lamps and
+   * mushrooms, the hero's light, the glowing exit, glowing enemies and
+   * fireflies, over the theme's ambient colour. Off in the U panel: none.
+   */
+  private atmo: CourseLights | null = null;
+  /** Option B prototype: the shader light, and where each standing sprite stands (grid x, y; height in tiles). */
+  private lightB: LightB | null = null;
+  private worldOf = new Map<Phaser.GameObjects.Image, { x: number; y: number; z: number }>();
+  private static lightBCount = 0;
+  private setupLights(course: Course): void {
+    this.atmo = null;
+    this.lightB = null;
+    if (!(panel?.lighting ?? true)) return;
+    const seed = this.runMode || this.isGenerated ? this.seed : course.name;
+    this.atmo = new CourseLights(
+      {
+        scene: this,
+        manifest,
+        groundPx: (x, y) => {
+          const p = project(x, y, (groundAt(course, x, y)?.h ?? 0) / STEP_HEIGHT);
+          p.y -= this.bumpAt(x, y);
+          return p;
+        },
+        makeSprite: (id) => this.makeSprite(id),
+        standingDepth: (x, y) => this.standingDepth(x, y),
+        depth: OVERLAY_DEPTH - 40,
+      },
+      course,
+      this.theme,
+      String(seed),
+      this.play.courseMod?.id === 'darkness',
+      getPanel().lightLab,
+      !LIGHT_B,
+    );
+    if (LIGHT_B) {
+      // Step B2: the sun and the lights that never move have their shadows from the ground baked once, here.
+      const sky = SKY_B[this.theme] ?? SKY_B.day!;
+      const fixed = { sunDir: sky.sun, lights: this.atmo.fixedLights((x, y) => this.groundZ(x, y)) };
+      this.lightB = new LightB(this, course, OVERLAY_DEPTH - 40, `lightb-${++CourseScene.lightBCount}`, getPanel().lightQuality === 'light' ? 'light' : 'full', fixed);
+    }
+  }
+
+
+  /** Option B prototype: ground height in tiles. */
+  private groundZ(x: number, y: number): number {
+    return (groundAt(this.play.course, x, y)?.h ?? 0) / STEP_HEIGHT / 4;
+  }
+
+  private drawLightB(): void {
+    if (!this.lightB || !this.atmo || !this.play) return;
+    const sprites: StandingSprite[] = [];
+    // Owner, 2026-11-29: enemies (and a centipede's body) glow faintly, so they never vanish in the dark.
+    const enemyImgs = new Set<Phaser.GameObjects.Image>();
+    for (const e of this.play.enemies) {
+      if (e.defeated) continue;
+      for (const [key, img] of this.objectImgs) if (key === e.uid || key.startsWith(`${e.uid}:seg:`)) enemyImgs.add(img);
+    }
+    for (const [img, at] of this.worldOf) if (img.active) sprites.push({ img, ...at, occludes: img !== this.exitImg, ...(enemyImgs.has(img) && { glow: getPanel().lightLab.enemyGlow }) });
+    for (const p of this.atmo.standing) sprites.push({ img: p.img, x: p.x, y: p.y, z: this.groundZ(p.x, p.y), occludes: true });
+    // The hero's light follows the ball as drawn (between steps), so light and sprite move as one.
+    const b = this.ballDrawn ?? ballNow(this.play);
+    const glowing = this.play.enemies.filter((e) => !e.defeated && !e.burrowed).map((e) => ({ x: e.x, y: e.y, z: e.z / STEP_HEIGHT / 4, sprite: e.def.sprite }));
+    const lights = this.atmo.pointLights(this.time.now, { x: b.x, y: b.y, z: b.z / STEP_HEIGHT / 4 }, glowing, (x, y) => this.groundZ(x, y));
+    const sky = SKY_B[this.theme] ?? SKY_B.day!;
+    const dark = this.atmo.darknessAmbient();
+    // The light lab's sliders scale the theme's sky light and sun (1 = the numbers in atmosphere.ts).
+    const tune = labTheme(getPanel().lightLab, this.theme);
+    const ambient = (dark ?? sky.ambient).map((c) => c * tune.ambient) as [number, number, number];
+    const size = this.ballBlob?.size ?? 1;
+    const blobs = this.ballBlob ? [{ x: this.ballBlob.x, y: this.ballBlob.y, r: BLOB.ball * size, dark: BLOB.dark * size }] : [];
+    this.lightB.update(sprites, lights, { ambient, dir: sky.sun, colour: dark ? [0, 0, 0] : (sky.sunColour.map((c) => c * tune.sun) as [number, number, number]) }, undefined, blobs, getPanel().air ? labAir(getPanel().lightLab, this.theme) : null);
+  }
+  private drawLights(): void {
+    if (this.lightB) return this.drawLightB();
+    if (!this.atmo || !this.play) return;
+    const b = ballNow(this.play);
+    const glowing = this.play.enemies.filter((e) => !e.defeated && !e.burrowed).map((e) => ({ x: e.x, y: e.y, sprite: e.def.sprite }));
+    this.atmo.update(this.time.now, b, glowing);
+  }
+
   private syncScenery(): void {
     const show = panel?.showScenery ?? true;
     for (const img of this.sceneryImgs) if (img.visible !== show) img.setVisible(show);
@@ -696,7 +827,8 @@ export class CourseScene extends Phaser.Scene {
    */
   private darkness: Phaser.GameObjects.Image | null = null;
   private drawDarkness(): void {
-    if (this.play?.courseMod?.id !== 'darkness') {
+    // Round 9L: with the lighting on, the light map draws the darkness (the hero's light instead of this fade).
+    if (this.play?.courseMod?.id !== 'darkness' || this.atmo) {
       this.darkness?.setVisible(false);
       return;
     }
@@ -992,14 +1124,11 @@ export class CourseScene extends Phaser.Scene {
   /** Thumbnail for the contact sheet: no HUD, zoomed out so the whole course shows. */
   private thumbView(course: Course): void {
     const b = courseBounds(course);
-    const cam = this.cameras.main;
     const zoom = Math.min(1, VIEW_WIDTH / (b.right - b.left + 16), VIEW_HEIGHT / (b.bottom - b.top + 16));
-    cam.removeBounds();
-    cam.setZoom(zoom);
-    cam.centerOn((b.left + b.right) / 2, (b.top + b.bottom) / 2);
+    this.viewAt(zoom, (b.left + b.right) / 2, (b.top + b.bottom) / 2);
     for (const o of this.children.list) {
       const hud = o as unknown as { scrollFactorX?: number; setVisible?: (v: boolean) => void };
-      if (hud.scrollFactorX === 0) hud.setVisible?.(false);
+      if (isHud(o)) hud.setVisible?.(false);
     }
     this.statusHud?.setVisible(false);
   }
@@ -1036,6 +1165,7 @@ export class CourseScene extends Phaser.Scene {
   override update(_time: number, deltaMs: number): void {
     this.syncScenery();
     this.drawDarkness();
+    this.drawLights();
     // Owner, 2026-11-23: the round waits for the opening zoom.
     if (this.intro) {
       if (this.dropIn && this.course) this.drawDropIn();
@@ -1091,7 +1221,7 @@ export class CourseScene extends Phaser.Scene {
   private drawGround(course: Course): void {
     // The same course always gets the same walls: generated and run courses by their seed, hand-built ones by name.
     const seed = this.runMode || this.isGenerated ? this.seed : course.name;
-    this.walls = getPanel().organicWalls ? new WallPainter(this, manifest, { seed, theme: this.theme === 'day' ? null : this.theme, overhang: getPanel().wallOverhang }) : null;
+    this.walls = getPanel().organicWalls ? new WallPainter(this, manifest, { seed, theme: this.artTheme, overhang: getPanel().wallOverhang }) : null;
     for (const p of buildDrawList(course)) if (p.kind !== 'exit') this.place(p);
     // Owner, 2026-11-29: foam (mud, vines, wisps) where the cliffs meet the surface around the island.
     for (const p of islandEdges(course, SURROUND_SPRITES.edge, EDGE_VARIANTS)) this.place(p);
@@ -1111,9 +1241,14 @@ export class CourseScene extends Phaser.Scene {
     return n ? themeForRegion(n) : 'day';
   }
 
+  /** The art's theme (null: the plain sprites; night has none of its own, B-Q2). */
+  private get artTheme(): string | null {
+    return this.theme === 'day' ? null : this.theme;
+  }
+
   /** The sprite to draw for an id in this course's theme. */
   private sprite(id: string): string {
-    return themedSprite(manifest, id, this.theme === 'day' ? null : this.theme);
+    return themedSprite(manifest, id, this.artTheme);
   }
 
   private place(p: Placement): void {
@@ -1235,6 +1370,17 @@ export class CourseScene extends Phaser.Scene {
     this.applyCamera();
   }
 
+  /**
+   * Show the world at the camera's own `zoom` (1 = normal; the art is scaled
+   * by RENDER_SCALE on top), centred on world point (cx, cy). The camera scales
+   * from its top left (pixelCamera), so the centring is done here.
+   */
+  private viewAt(zoom: number, cx: number, cy: number): void {
+    const cam = this.cameras.main;
+    pixelCamera(cam, zoom);
+    cam.setScroll(cx - VIEW_WIDTH / zoom / 2, cy - VIEW_HEIGHT / zoom / 2);
+  }
+
   private centreOnBall(): void {
     this.camX = this.ballScreen.x - VIEW_WIDTH / 2;
     this.camY = this.ballScreen.y - VIEW_HEIGHT / 2;
@@ -1247,17 +1393,15 @@ export class CourseScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const b = courseBounds(this.course);
     this.overview = !this.overview;
-    const hud = this.children.list.filter((o) => (o as unknown as { scrollFactorX?: number }).scrollFactorX === 0) as unknown as { setVisible: (v: boolean) => void; visible: boolean }[];
+    const hud = this.children.list.filter((o) => isHud(o)) as unknown as { setVisible: (v: boolean) => void; visible: boolean }[];
     if (this.overview) {
       this.hiddenHud = hud.filter((o) => o.visible);
       for (const o of this.hiddenHud) o.setVisible(false);
-      cam.removeBounds();
-      cam.setZoom(Math.min(1, VIEW_WIDTH / (b.right - b.left + 16), VIEW_HEIGHT / (b.bottom - b.top + 16)));
-      cam.centerOn((b.left + b.right) / 2, (b.top + b.bottom) / 2);
+      this.viewAt(Math.min(1, VIEW_WIDTH / (b.right - b.left + 16), VIEW_HEIGHT / (b.bottom - b.top + 16)), (b.left + b.right) / 2, (b.top + b.bottom) / 2);
     } else {
-      cam.setZoom(1);
       const margin = 48;
       cam.setBounds(b.left - margin, b.top - margin, b.right - b.left + margin * 2, b.bottom - b.top + margin * 2);
+      pixelCamera(cam);
       for (const o of this.hiddenHud) o.setVisible(true);
       this.hiddenHud = [];
       this.centreOnBall();
@@ -1271,7 +1415,8 @@ export class CourseScene extends Phaser.Scene {
     const bx = cam.getBounds();
     this.camX = Phaser.Math.Clamp(this.camX, bx.x, Math.max(bx.x, bx.right - VIEW_WIDTH));
     this.camY = Phaser.Math.Clamp(this.camY, bx.y, Math.max(bx.y, bx.bottom - VIEW_HEIGHT));
-    cam.setScroll(Math.round(this.camX), Math.round(this.camY));
+    // Owner, 2026-11-29 (smooth movement): the camera moves in screen pixels, not whole art pixels.
+    cam.setScroll(snapPx(this.camX, true), snapPx(this.camY, true));
   }
 
   // -------------------------------------------------------------------------
@@ -1493,6 +1638,7 @@ export class CourseScene extends Phaser.Scene {
     const now = this.time.now;
     const bob = Math.round(Math.sin(now / 250) * 1);
     const seen = new Set<string>();
+    const current = this.objectSnapshot();
     const show = (uid: string, sprite: string, x: number, y: number, z: number, opts: { frame?: string; lift?: number; depth?: number; alpha?: number; tint?: number; dx?: number } = {}) => {
       seen.add(uid);
       let img = this.objectImgs.get(uid);
@@ -1503,12 +1649,28 @@ export class CourseScene extends Phaser.Scene {
       const themedId = this.sprite(sprite);
       const entry = manifest.sprites[themedId]!;
       if (img.texture.key !== themedId || opts.frame) img.setTexture(themedId, frameIndex(entry, opts.frame ?? entry.frames[0]!));
+      // Owner, 2026-11-29 (smooth movement): a moving thing (and its parts: shadow, marks, segments)
+      // is drawn between its last two steps, as the ball is.
+      const base = uid.split(':')[0]!;
+      const prev = this.prevObj.get(base);
+      const cur = current.get(base);
+      if (prev && cur && Math.hypot(cur.x - prev.x, cur.y - prev.y) < 0.5) {
+        const back = 1 - this.lerpAlpha;
+        x -= (cur.x - prev.x) * back;
+        y -= (cur.y - prev.y) * back;
+        z -= (cur.z - prev.z) * back;
+      }
       const p = project(x, y, z / STEP_HEIGHT);
       p.y -= this.bumpAt(x, y, z);
+      // In motion it moves in screen pixels; at rest it sits on the art's pixel grid.
+      const last = this.lastDrawn.get(uid);
+      const moving = !!last && (Math.abs(last.x - p.x) > 1e-6 || Math.abs(last.y - p.y) > 1e-6);
+      this.lastDrawn.set(uid, { x: p.x, y: p.y });
+      this.worldOf.set(img, { x, y, z: z / STEP_HEIGHT / 4 });
       img
         .setVisible(true)
         .setAlpha(opts.alpha ?? 1)
-        .setPosition(Math.round(p.x) + (opts.dx ?? 0), Math.round(p.y) - (opts.lift ?? 0))
+        .setPosition(snapPx(p.x, moving) + (opts.dx ?? 0), snapPx(p.y, moving) - (opts.lift ?? 0))
         .setDepth(opts.depth ?? this.standingDepth(x, y));
       if (opts.tint !== undefined) img.setTint(opts.tint);
       else img.clearTint();
@@ -1610,6 +1772,7 @@ export class CourseScene extends Phaser.Scene {
       const p = project(c.exit.x + 0.5, c.exit.y + 0.5, (t?.h ?? 0) / STEP_HEIGHT);
       p.y -= this.bumpAt(c.exit.x + 0.5, c.exit.y + 0.5);
       const entry = manifest.sprites.exit!;
+      this.worldOf.set(this.exitImg, { x: c.exit.x + 0.5, y: c.exit.y + 0.5, z: (t?.h ?? 0) / STEP_HEIGHT / 4 });
       // Owner, 2026-11-26: a locked hatch has its lights off; once open for the ball, the green lights chase round the rim.
       const lit = Math.floor(this.time.now / HATCH.lightMs) % 2 ? 'lit-b' : 'lit-a';
       this.exitImg
@@ -1669,16 +1832,22 @@ export class CourseScene extends Phaser.Scene {
       const e = manifest.sprites[id]!;
       this.ballImg.setOrigin(e.anchor[0] / e.frameWidth, e.anchor[1] / e.frameHeight);
     }
+    this.worldOf.set(this.ballImg, { x: b.x, y: b.y, z: b.z / STEP_HEIGHT / 4 });
+    // Owner, 2026-11-29 (smooth movement): in flight the ball moves in screen pixels; at rest it sits on the art grid.
+    const moving = !!this.play.shot;
     this.ballImg
-      .setPosition(Math.round(p.x), Math.round(p.y))
+      .setPosition(snapPx(p.x, moving), snapPx(p.y, moving))
       .setDepth(depth)
       .setAlpha(isImmune(this.play) && Math.floor(this.time.now / 70) % 2 ? 0.35 : 1);
     if (g && g.h <= b.z + 0.01 && !inWater) {
       const sp = project(b.x, b.y, g.h / STEP_HEIGHT);
       sp.y -= this.bumpAt(b.x, b.y);
-      this.shadowImg.setVisible(true).setPosition(Math.round(sp.x), Math.round(sp.y)).setDepth(tileDepth(tx, ty, 'shadow'));
+      // Option B: the light shader draws this patch instead (a sprite among the tiles gets cut along their edges).
+      this.shadowImg.setVisible(!this.lightB).setPosition(snapPx(sp.x, moving), snapPx(sp.y, moving)).setDepth(tileDepth(tx, ty, 'shadow'));
+      this.ballBlob = { x: b.x, y: b.y };
     } else {
       this.shadowImg.setVisible(false);
+      this.ballBlob = null;
     }
     this.ballScreen = { x: p.x, y: p.y };
   }
@@ -1878,10 +2047,8 @@ export class CourseScene extends Phaser.Scene {
     }
 
     // The world runs all the time in fixed steps of 1/120 s: things move while you aim.
-    const before = { ...ballNow(this.play) };
     const speed = this.watching ? WATCH_SPEED : 1;
     this.accumulator = Math.min(this.accumulator + dt * speed, 0.25 * speed);
-    let stepped = false;
     while (this.accumulator >= DT && this.play.status === 'playing') {
       // Round 2a (owner, 2026-11-21): picked-up food asks "eat now or stash it?" and the world waits.
       if (this.play.foodPending.length) {
@@ -1907,8 +2074,11 @@ export class CourseScene extends Phaser.Scene {
           this.fire(move.cmd);
         }
       }
-      if (!stepped) this.prevBall = { ...ballNow(this.play) };
-      stepped = true;
+      // Owner, 2026-11-29 (smooth movement): remember the state before the LAST step; drawing goes
+      // between it and the newest by the time left over (standard interpolation). Taking the state
+      // before the first step made the lag change with how many steps a frame took, a visible jitter.
+      this.prevBall = { ...ballNow(this.play) };
+      this.prevObj = this.objectSnapshot();
       // Tornado and Gyre steer with Left/Right; Drift moves in screen directions with the arrows or W A S D (round 2b).
       const lr = (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0);
       const ud = (k.down.isDown || k.s.isDown ? 1 : 0) - (k.up.isDown || k.w.isDown ? 1 : 0);
@@ -1932,7 +2102,6 @@ export class CourseScene extends Phaser.Scene {
       this.showEvents(drainLog(this.play));
       this.accumulator -= DT;
     }
-    if (!stepped) this.prevBall = before;
 
     // Knocked while aiming (a Trundler, a Lunger, a cloud): drop the plan and watch.
     if (this.phase !== 'flight' && !canShoot(this.play)) {
@@ -1951,8 +2120,10 @@ export class CourseScene extends Phaser.Scene {
     const now = ballNow(this.play);
     const a = this.prevBall && Math.hypot(this.prevBall.x - now.x, this.prevBall.y - now.y) < 0.5 ? this.prevBall : now;
     const alpha = this.accumulator / DT;
+    this.lerpAlpha = alpha;
     const lerp = (p: number, q: number) => p + (q - p) * alpha;
-    this.drawBall({ ...now, x: lerp(a.x, now.x), y: lerp(a.y, now.y), z: lerp(a.z, now.z) });
+    this.ballDrawn = { ...now, x: lerp(a.x, now.x), y: lerp(a.y, now.y), z: lerp(a.z, now.z) };
+    this.drawBall(this.ballDrawn);
 
     if (this.phase === 'flight') {
       if (this.play.shot) {

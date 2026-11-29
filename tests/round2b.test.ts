@@ -14,7 +14,7 @@ import { generateCourse } from '../src/gen/validate';
 import { botShotsFor } from '../src/content/run';
 import { budgetFor, choices, courseJobFor, courseModFor, createRun, mixFor, regionDefFor, sizeFor, typeOf } from '../src/sim/run';
 import { readFileSync } from 'node:fs';
-import { THEMES, biomeForRegion, themeForRegion } from '../src/content/biomes';
+import { PLAIN_ART_THEMES, THEMES, biomeForRegion, themeForRegion } from '../src/content/biomes';
 import { SURFACES } from '../src/content/surfaces';
 import { buildTerrain } from '../src/gen/journey';
 import { Rng } from '../src/sim/rng';
@@ -450,7 +450,7 @@ describe('biomes and themes (sheet section 4)', () => {
     expect(themed.length).toBeGreaterThan(20);
     for (const t of THEMES) expect(manifest.themes?.[t]?.sky).toMatch(/^#[0-9a-f]{6}$/);
     for (const id of themed) {
-      for (const t of THEMES.filter((x) => x !== 'day')) {
+      for (const t of THEMES.filter((x) => !PLAIN_ART_THEMES.includes(x))) {
         const v = manifest.sprites[`${id}@${t}`];
         expect(v, `${id}@${t}`).toBeDefined();
         expect(v!.frames).toEqual(manifest.sprites[id]!.frames);
@@ -460,8 +460,10 @@ describe('biomes and themes (sheet section 4)', () => {
     for (const s of SURFACES.values()) expect(themed).toContain(s.tileSprite);
     expect(themed).not.toContain('ball');
     expect(themed).not.toContain('snoozegrub');
-    expect(themedSprite(manifest, 'tile-grass', 'night')).toBe('tile-grass@night');
-    expect(themedSprite(manifest, 'ball', 'night')).toBe('ball');
+    expect(themedSprite(manifest, 'tile-grass', 'spooky')).toBe('tile-grass@spooky');
+    expect(themedSprite(manifest, 'ball', 'spooky')).toBe('ball');
+    // Owner, 2026-11-28 (option B, B-Q2): night is the day art made dark by the light, so it has no recolour.
+    expect(themedSprite(manifest, 'tile-grass', 'night')).toBe('tile-grass');
   });
 });
 

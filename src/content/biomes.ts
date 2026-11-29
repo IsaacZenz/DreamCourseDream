@@ -31,6 +31,12 @@ export function biomeForRegion(region: number): BiomeDef {
  * (repeats are fine).
  */
 export const THEMES = ['day', 'bog', 'thornwood', 'starfall', 'night', 'underground', 'spooky'] as const;
+
+/**
+ * Themes drawn with the plain (day) art. Owner, 2026-11-28 (option B, B-Q2):
+ * night is the day art made dark by the light, so it has no recolour of its own.
+ */
+export const PLAIN_ART_THEMES: readonly string[] = ['day', 'night'];
 export type ThemeId = (typeof THEMES)[number];
 
 /** A small stable hash of text, for picking a theme from the run seed without the game's random streams. */

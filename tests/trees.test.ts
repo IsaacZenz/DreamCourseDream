@@ -14,7 +14,7 @@ import { parseCourse } from '../src/sim/course';
 import { mixFor, regionDefFor } from '../src/sim/run';
 import { generateAttempt } from '../src/gen/generate';
 import { objectLooks, tileVariant } from '../src/render/iso';
-import { THEMES } from '../src/content/biomes';
+import { PLAIN_ART_THEMES, THEMES } from '../src/content/biomes';
 
 const LOOKS = ['willow-t01-a', 'willow-t01-b', 'willow-t01-c'];
 
@@ -58,7 +58,8 @@ describe('the willow (sheet section 1)', () => {
       expect([entry.frameWidth, entry.frameHeight]).toEqual([24, 48]);
       expect(entry.anchor).toEqual([12, 45]);
       // Owner, 2026-11-28: themes recolour it as a stand-in until the owner's theme art arrives; the day look is exact.
-      for (const theme of THEMES.filter((t) => t !== 'day')) expect(manifest.sprites[`${id}@${theme}`]).toBeDefined();
+      // Night is drawn with the day art and made dark by the light (round 9L B2b).
+      for (const theme of THEMES.filter((t) => !PLAIN_ART_THEMES.includes(t))) expect(manifest.sprites[`${id}@${theme}`]).toBeDefined();
     }
   });
 });

@@ -1239,6 +1239,42 @@
         18
       ]
     },
+    "light-mushroom": {
+      "file": "sprites/light-mushroom.png",
+      "frameWidth": 12,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        8
+      ]
+    },
+    "light-lantern": {
+      "file": "sprites/light-lantern.png",
+      "frameWidth": 8,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        4,
+        10
+      ]
+    },
+    "light-tree-lantern": {
+      "file": "sprites/light-tree-lantern.png",
+      "frameWidth": 6,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        2,
+        0
+      ]
+    },
     "snoozegrub": {
       "file": "sprites/snoozegrub.png",
       "frameWidth": 18,
@@ -4333,6 +4369,2020 @@
         45
       ]
     },
+    "ball~n": {
+      "file": "sprites/ball~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "ball-thud~n": {
+      "file": "sprites/ball-thud~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "ball-pip~n": {
+      "file": "sprites/ball-pip~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "exit~n": {
+      "file": "sprites/exit~n.png",
+      "frameWidth": 26,
+      "frameHeight": 15,
+      "frames": [
+        "closed",
+        "lit-a",
+        "lit-b",
+        "opening-1",
+        "opening-2",
+        "open"
+      ],
+      "anchor": [
+        13,
+        7
+      ]
+    },
+    "star-yellow~n": {
+      "file": "sprites/star-yellow~n.png",
+      "frameWidth": 11,
+      "frameHeight": 11,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        5,
+        10
+      ]
+    },
+    "heart~n": {
+      "file": "sprites/heart~n.png",
+      "frameWidth": 9,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        4,
+        7
+      ]
+    },
+    "grab-bag~n": {
+      "file": "sprites/grab-bag~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "shot-orb~n": {
+      "file": "sprites/shot-orb~n.png",
+      "frameWidth": 9,
+      "frameHeight": 9,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        4,
+        8
+      ]
+    },
+    "rock~n": {
+      "file": "sprites/rock~n.png",
+      "frameWidth": 20,
+      "frameHeight": 14,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        10,
+        10
+      ]
+    },
+    "stump~n": {
+      "file": "sprites/stump~n.png",
+      "frameWidth": 10,
+      "frameHeight": 28,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        5,
+        25
+      ]
+    },
+    "low-wall~n": {
+      "file": "sprites/low-wall~n.png",
+      "frameWidth": 32,
+      "frameHeight": 20,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        16,
+        12
+      ]
+    },
+    "dead-tree~n": {
+      "file": "sprites/dead-tree~n.png",
+      "frameWidth": 22,
+      "frameHeight": 40,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        11,
+        37
+      ]
+    },
+    "switch~n": {
+      "file": "sprites/switch~n.png",
+      "frameWidth": 32,
+      "frameHeight": 16,
+      "frames": [
+        "off",
+        "on"
+      ],
+      "anchor": [
+        16,
+        8
+      ]
+    },
+    "linked-gate~n": {
+      "file": "sprites/linked-gate~n.png",
+      "frameWidth": 32,
+      "frameHeight": 26,
+      "frames": [
+        "open",
+        "closed"
+      ],
+      "anchor": [
+        16,
+        18
+      ]
+    },
+    "drawbridge-up~n": {
+      "file": "sprites/drawbridge-up~n.png",
+      "frameWidth": 32,
+      "frameHeight": 28,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        16,
+        22
+      ]
+    },
+    "light-mushroom~n": {
+      "file": "sprites/light-mushroom~n.png",
+      "frameWidth": 12,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        8
+      ]
+    },
+    "light-lantern~n": {
+      "file": "sprites/light-lantern~n.png",
+      "frameWidth": 8,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        4,
+        10
+      ]
+    },
+    "light-tree-lantern~n": {
+      "file": "sprites/light-tree-lantern~n.png",
+      "frameWidth": 6,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        2,
+        0
+      ]
+    },
+    "snoozegrub~n": {
+      "file": "sprites/snoozegrub~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "mudroller~n": {
+      "file": "sprites/mudroller~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "spittlebug~n": {
+      "file": "sprites/spittlebug~n.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        9,
+        16
+      ]
+    },
+    "pouncehopper~n": {
+      "file": "sprites/pouncehopper~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "mole-cricket~n": {
+      "file": "sprites/mole-cricket~n.png",
+      "frameWidth": 16,
+      "frameHeight": 14,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        8,
+        12
+      ]
+    },
+    "molehill~n": {
+      "file": "sprites/molehill~n.png",
+      "frameWidth": 16,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        8,
+        6
+      ]
+    },
+    "leadgrub~n": {
+      "file": "sprites/leadgrub~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "embergrub~n": {
+      "file": "sprites/embergrub~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "hopgrub~n": {
+      "file": "sprites/hopgrub~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "whirlgrub~n": {
+      "file": "sprites/whirlgrub~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "seed~n": {
+      "file": "sprites/seed~n.png",
+      "frameWidth": 6,
+      "frameHeight": 6,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        3,
+        5
+      ]
+    },
+    "sliding-block~n": {
+      "file": "sprites/sliding-block~n.png",
+      "frameWidth": 28,
+      "frameHeight": 22,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        14,
+        14
+      ]
+    },
+    "gate~n": {
+      "file": "sprites/gate~n.png",
+      "frameWidth": 32,
+      "frameHeight": 26,
+      "frames": [
+        "open",
+        "closed"
+      ],
+      "anchor": [
+        16,
+        18
+      ]
+    },
+    "crate~n": {
+      "file": "sprites/crate~n.png",
+      "frameWidth": 26,
+      "frameHeight": 22,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        13,
+        15
+      ]
+    },
+    "secured-crate~n": {
+      "file": "sprites/secured-crate~n.png",
+      "frameWidth": 26,
+      "frameHeight": 22,
+      "frames": [
+        "whole",
+        "cracked"
+      ],
+      "anchor": [
+        13,
+        15
+      ]
+    },
+    "rail-post~n": {
+      "file": "sprites/rail-post~n.png",
+      "frameWidth": 3,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        1,
+        7
+      ]
+    },
+    "rail-bar~n": {
+      "file": "sprites/rail-bar~n.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "x",
+        "y",
+        "d1",
+        "d2"
+      ],
+      "anchor": [
+        8,
+        8
+      ]
+    },
+    "grave-round~n": {
+      "file": "sprites/grave-round~n.png",
+      "frameWidth": 16,
+      "frameHeight": 24,
+      "frames": [
+        "raised",
+        "lowered"
+      ],
+      "anchor": [
+        8,
+        21
+      ]
+    },
+    "grave-cross~n": {
+      "file": "sprites/grave-cross~n.png",
+      "frameWidth": 16,
+      "frameHeight": 24,
+      "frames": [
+        "raised",
+        "lowered"
+      ],
+      "anchor": [
+        8,
+        21
+      ]
+    },
+    "grave-obelisk~n": {
+      "file": "sprites/grave-obelisk~n.png",
+      "frameWidth": 16,
+      "frameHeight": 24,
+      "frames": [
+        "raised",
+        "lowered"
+      ],
+      "anchor": [
+        8,
+        21
+      ]
+    },
+    "grave-chip~n": {
+      "file": "sprites/grave-chip~n.png",
+      "frameWidth": 4,
+      "frameHeight": 4,
+      "frames": [
+        "round",
+        "cross",
+        "obelisk"
+      ],
+      "anchor": [
+        2,
+        2
+      ]
+    },
+    "star-marker~n": {
+      "file": "sprites/star-marker~n.png",
+      "frameWidth": 11,
+      "frameHeight": 11,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        5,
+        10
+      ]
+    },
+    "thunder-cloud~n": {
+      "file": "sprites/thunder-cloud~n.png",
+      "frameWidth": 30,
+      "frameHeight": 22,
+      "frames": [
+        "idle",
+        "flash"
+      ],
+      "anchor": [
+        15,
+        21
+      ]
+    },
+    "zap-spark~n": {
+      "file": "sprites/zap-spark~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        6
+      ]
+    },
+    "wild~n": {
+      "file": "sprites/wild~n.png",
+      "frameWidth": 10,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        5,
+        9
+      ]
+    },
+    "ball-tornado~n": {
+      "file": "sprites/ball-tornado~n.png",
+      "frameWidth": 12,
+      "frameHeight": 14,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        6,
+        13
+      ]
+    },
+    "gear-studded-shell~n": {
+      "file": "sprites/gear-studded-shell~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-spiked-shell~n": {
+      "file": "sprites/gear-spiked-shell~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-iron-shell~n": {
+      "file": "sprites/gear-iron-shell~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-steel-shell~n": {
+      "file": "sprites/gear-steel-shell~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-ember-coat~n": {
+      "file": "sprites/gear-ember-coat~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-cinder-coat~n": {
+      "file": "sprites/gear-cinder-coat~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-blaze-coat~n": {
+      "file": "sprites/gear-blaze-coat~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-inferno-coat~n": {
+      "file": "sprites/gear-inferno-coat~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-bonk-knob~n": {
+      "file": "sprites/gear-bonk-knob~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-thump-knob~n": {
+      "file": "sprites/gear-thump-knob~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-clang-knob~n": {
+      "file": "sprites/gear-clang-knob~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-gong-knob~n": {
+      "file": "sprites/gear-gong-knob~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-pin-needle~n": {
+      "file": "sprites/gear-pin-needle~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-thistle-needle~n": {
+      "file": "sprites/gear-thistle-needle~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-venom-needle~n": {
+      "file": "sprites/gear-venom-needle~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-hex-needle~n": {
+      "file": "sprites/gear-hex-needle~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-thunder-knuckle~n": {
+      "file": "sprites/gear-thunder-knuckle~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-wrecking-shell~n": {
+      "file": "sprites/gear-wrecking-shell~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-leech-fang~n": {
+      "file": "sprites/gear-leech-fang~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-sunfire-crown~n": {
+      "file": "sprites/gear-sunfire-crown~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-giants-knuckle~n": {
+      "file": "sprites/gear-giants-knuckle~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-echo-shell~n": {
+      "file": "sprites/gear-echo-shell~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-padded-lining~n": {
+      "file": "sprites/gear-padded-lining~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-quilted-lining~n": {
+      "file": "sprites/gear-quilted-lining~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-double-lining~n": {
+      "file": "sprites/gear-double-lining~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-plated-lining~n": {
+      "file": "sprites/gear-plated-lining~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-thorn-guard~n": {
+      "file": "sprites/gear-thorn-guard~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-bramble-guard~n": {
+      "file": "sprites/gear-bramble-guard~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-briar-guard~n": {
+      "file": "sprites/gear-briar-guard~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-thicket-guard~n": {
+      "file": "sprites/gear-thicket-guard~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-thick-hide~n": {
+      "file": "sprites/gear-thick-hide~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-tough-hide~n": {
+      "file": "sprites/gear-tough-hide~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-stone-hide~n": {
+      "file": "sprites/gear-stone-hide~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-granite-hide~n": {
+      "file": "sprites/gear-granite-hide~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-mirror-plate~n": {
+      "file": "sprites/gear-mirror-plate~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-cork-plate~n": {
+      "file": "sprites/gear-cork-plate~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-moss-plate~n": {
+      "file": "sprites/gear-moss-plate~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-phoenix-plate~n": {
+      "file": "sprites/gear-phoenix-plate~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-bastion-plate~n": {
+      "file": "sprites/gear-bastion-plate~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-grit-pads~n": {
+      "file": "sprites/gear-grit-pads~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-grit-vest~n": {
+      "file": "sprites/gear-grit-vest~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-grit-mail~n": {
+      "file": "sprites/gear-grit-mail~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-grit-plate~n": {
+      "file": "sprites/gear-grit-plate~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-gamblers-vest~n": {
+      "file": "sprites/gear-gamblers-vest~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-fortunes-mail~n": {
+      "file": "sprites/gear-fortunes-mail~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-storm-cloak~n": {
+      "file": "sprites/gear-storm-cloak~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-star-magnet~n": {
+      "file": "sprites/gear-star-magnet~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-star-lodestone~n": {
+      "file": "sprites/gear-star-lodestone~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-star-anchor~n": {
+      "file": "sprites/gear-star-anchor~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-star-heart~n": {
+      "file": "sprites/gear-star-heart~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-long-sight~n": {
+      "file": "sprites/gear-long-sight~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-far-sight~n": {
+      "file": "sprites/gear-far-sight~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-eagle-sight~n": {
+      "file": "sprites/gear-eagle-sight~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-hawk-sight~n": {
+      "file": "sprites/gear-hawk-sight~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-lucky-pebble~n": {
+      "file": "sprites/gear-lucky-pebble~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-lucky-stone~n": {
+      "file": "sprites/gear-lucky-stone~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-lucky-gem~n": {
+      "file": "sprites/gear-lucky-gem~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-lucky-jewel~n": {
+      "file": "sprites/gear-lucky-jewel~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-brass-spinner~n": {
+      "file": "sprites/gear-brass-spinner~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-silver-spinner~n": {
+      "file": "sprites/gear-silver-spinner~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-gold-spinner~n": {
+      "file": "sprites/gear-gold-spinner~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-jewel-spinner~n": {
+      "file": "sprites/gear-jewel-spinner~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-hot-streak-charm~n": {
+      "file": "sprites/gear-hot-streak-charm~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-pocket-pillow~n": {
+      "file": "sprites/gear-pocket-pillow~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-golden-tooth~n": {
+      "file": "sprites/gear-golden-tooth~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-feather-charm~n": {
+      "file": "sprites/gear-feather-charm~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-golden-spinner~n": {
+      "file": "sprites/gear-golden-spinner~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-crown-of-plenty~n": {
+      "file": "sprites/gear-crown-of-plenty~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-pocket-watch~n": {
+      "file": "sprites/gear-pocket-watch~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "gear-four-leaf-clover~n": {
+      "file": "sprites/gear-four-leaf-clover~n.png",
+      "frameWidth": 12,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        11
+      ]
+    },
+    "town-shop~n": {
+      "file": "sprites/town-shop~n.png",
+      "frameWidth": 56,
+      "frameHeight": 52,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        28,
+        51
+      ]
+    },
+    "town-burrow~n": {
+      "file": "sprites/town-burrow~n.png",
+      "frameWidth": 56,
+      "frameHeight": 36,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        28,
+        33
+      ]
+    },
+    "town-sign~n": {
+      "file": "sprites/town-sign~n.png",
+      "frameWidth": 28,
+      "frameHeight": 32,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        14,
+        31
+      ]
+    },
+    "stagwarden~n": {
+      "file": "sprites/stagwarden~n.png",
+      "frameWidth": 44,
+      "frameHeight": 44,
+      "frames": [
+        "phase1",
+        "phase2",
+        "phase3"
+      ],
+      "anchor": [
+        22,
+        41
+      ]
+    },
+    "star-blue~n": {
+      "file": "sprites/star-blue~n.png",
+      "frameWidth": 11,
+      "frameHeight": 11,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        5,
+        10
+      ]
+    },
+    "acorn-lucky~n": {
+      "file": "sprites/acorn-lucky~n.png",
+      "frameWidth": 10,
+      "frameHeight": 11,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        5,
+        10
+      ]
+    },
+    "acorn-golden~n": {
+      "file": "sprites/acorn-golden~n.png",
+      "frameWidth": 10,
+      "frameHeight": 11,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        5,
+        10
+      ]
+    },
+    "acorn-star~n": {
+      "file": "sprites/acorn-star~n.png",
+      "frameWidth": 10,
+      "frameHeight": 11,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        5,
+        10
+      ]
+    },
+    "puff~n": {
+      "file": "sprites/puff~n.png",
+      "frameWidth": 16,
+      "frameHeight": 14,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        8,
+        12
+      ]
+    },
+    "centipede-segment~n": {
+      "file": "sprites/centipede-segment~n.png",
+      "frameWidth": 56,
+      "frameHeight": 42,
+      "frames": [
+        "armour",
+        "weak",
+        "shooter",
+        "scab"
+      ],
+      "anchor": [
+        28,
+        34
+      ]
+    },
+    "centipede-quill-stuck~n": {
+      "file": "sprites/centipede-quill-stuck~n.png",
+      "frameWidth": 7,
+      "frameHeight": 16,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        3,
+        14
+      ]
+    },
+    "centipede-legs~n": {
+      "file": "sprites/centipede-legs~n.png",
+      "frameWidth": 24,
+      "frameHeight": 10,
+      "frames": [
+        "a",
+        "b"
+      ],
+      "anchor": [
+        12,
+        8
+      ]
+    },
+    "centipede-head~n": {
+      "file": "sprites/centipede-head~n.png",
+      "frameWidth": 48,
+      "frameHeight": 44,
+      "frames": [
+        "phase1",
+        "phase2",
+        "phase3"
+      ],
+      "anchor": [
+        24,
+        38
+      ]
+    },
+    "centipede-quill~n": {
+      "file": "sprites/centipede-quill~n.png",
+      "frameWidth": 16,
+      "frameHeight": 5,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        8,
+        2
+      ]
+    },
+    "centipede-plate~n": {
+      "file": "sprites/centipede-plate~n.png",
+      "frameWidth": 12,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        4
+      ]
+    },
+    "skitter-ant~n": {
+      "file": "sprites/skitter-ant~n.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        8,
+        10
+      ]
+    },
+    "bristlecrawler~n": {
+      "file": "sprites/bristlecrawler~n.png",
+      "frameWidth": 22,
+      "frameHeight": 14,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        11,
+        12
+      ]
+    },
+    "glowmoth~n": {
+      "file": "sprites/glowmoth~n.png",
+      "frameWidth": 20,
+      "frameHeight": 14,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        10,
+        12
+      ]
+    },
+    "trapjaw~n": {
+      "file": "sprites/trapjaw~n.png",
+      "frameWidth": 20,
+      "frameHeight": 16,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        10,
+        14
+      ]
+    },
+    "stinkpuff~n": {
+      "file": "sprites/stinkpuff~n.png",
+      "frameWidth": 18,
+      "frameHeight": 15,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        9,
+        13
+      ]
+    },
+    "grublet~n": {
+      "file": "sprites/grublet~n.png",
+      "frameWidth": 10,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        5,
+        7
+      ]
+    },
+    "frostgrub~n": {
+      "file": "sprites/frostgrub~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "burrgrub~n": {
+      "file": "sprites/burrgrub~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "glidegrub~n": {
+      "file": "sprites/glidegrub~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "gyregrub~n": {
+      "file": "sprites/gyregrub~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "driftgrub~n": {
+      "file": "sprites/driftgrub~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "sparkgrub~n": {
+      "file": "sprites/sparkgrub~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "gloamhorn~n": {
+      "file": "sprites/gloamhorn~n.png",
+      "frameWidth": 40,
+      "frameHeight": 36,
+      "frames": [
+        "phase1",
+        "phase2",
+        "phase3",
+        "open1",
+        "open2",
+        "open3"
+      ],
+      "anchor": [
+        20,
+        33
+      ]
+    },
+    "brood-queen~n": {
+      "file": "sprites/brood-queen~n.png",
+      "frameWidth": 48,
+      "frameHeight": 42,
+      "frames": [
+        "phase1",
+        "phase2",
+        "phase3"
+      ],
+      "anchor": [
+        24,
+        36
+      ]
+    },
+    "armadillo~n": {
+      "file": "sprites/armadillo~n.png",
+      "frameWidth": 14,
+      "frameHeight": 20,
+      "frames": [
+        "dr-stand",
+        "dr-step1",
+        "dr-step2",
+        "ur-stand",
+        "ur-step1",
+        "ur-step2"
+      ],
+      "anchor": [
+        7,
+        19
+      ]
+    },
+    "armadillo-left~n": {
+      "file": "sprites/armadillo-left~n.png",
+      "frameWidth": 14,
+      "frameHeight": 20,
+      "frames": [
+        "dl-stand",
+        "dl-step1",
+        "dl-step2",
+        "ul-stand",
+        "ul-step1",
+        "ul-step2"
+      ],
+      "anchor": [
+        6,
+        19
+      ]
+    },
+    "armadillo-thud~n": {
+      "file": "sprites/armadillo-thud~n.png",
+      "frameWidth": 14,
+      "frameHeight": 20,
+      "frames": [
+        "dr-stand",
+        "dr-step1",
+        "dr-step2",
+        "ur-stand",
+        "ur-step1",
+        "ur-step2"
+      ],
+      "anchor": [
+        7,
+        19
+      ]
+    },
+    "armadillo-thud-left~n": {
+      "file": "sprites/armadillo-thud-left~n.png",
+      "frameWidth": 14,
+      "frameHeight": 20,
+      "frames": [
+        "dl-stand",
+        "dl-step1",
+        "dl-step2",
+        "ul-stand",
+        "ul-step1",
+        "ul-step2"
+      ],
+      "anchor": [
+        6,
+        19
+      ]
+    },
+    "armadillo-pip~n": {
+      "file": "sprites/armadillo-pip~n.png",
+      "frameWidth": 14,
+      "frameHeight": 20,
+      "frames": [
+        "dr-stand",
+        "dr-step1",
+        "dr-step2",
+        "ur-stand",
+        "ur-step1",
+        "ur-step2"
+      ],
+      "anchor": [
+        7,
+        19
+      ]
+    },
+    "armadillo-pip-left~n": {
+      "file": "sprites/armadillo-pip-left~n.png",
+      "frameWidth": 14,
+      "frameHeight": 20,
+      "frames": [
+        "dl-stand",
+        "dl-step1",
+        "dl-step2",
+        "ul-stand",
+        "ul-step1",
+        "ul-step2"
+      ],
+      "anchor": [
+        6,
+        19
+      ]
+    },
+    "place-food-hut~n": {
+      "file": "sprites/place-food-hut~n.png",
+      "frameWidth": 64,
+      "frameHeight": 72,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        32,
+        55
+      ]
+    },
+    "place-gear-shop~n": {
+      "file": "sprites/place-gear-shop~n.png",
+      "frameWidth": 64,
+      "frameHeight": 72,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        32,
+        55
+      ]
+    },
+    "place-burrow~n": {
+      "file": "sprites/place-burrow~n.png",
+      "frameWidth": 64,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        32,
+        31
+      ]
+    },
+    "place-signpost~n": {
+      "file": "sprites/place-signpost~n.png",
+      "frameWidth": 28,
+      "frameHeight": 32,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        14,
+        31
+      ]
+    },
+    "place-lamp~n": {
+      "file": "sprites/place-lamp~n.png",
+      "frameWidth": 8,
+      "frameHeight": 28,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        4,
+        26
+      ]
+    },
+    "place-barrel~n": {
+      "file": "sprites/place-barrel~n.png",
+      "frameWidth": 12,
+      "frameHeight": 14,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        6,
+        12
+      ]
+    },
+    "place-boss-gate~n": {
+      "file": "sprites/place-boss-gate~n.png",
+      "frameWidth": 64,
+      "frameHeight": 84,
+      "frames": [
+        "closed",
+        "open"
+      ],
+      "anchor": [
+        32,
+        67
+      ]
+    },
+    "place-chest~n": {
+      "file": "sprites/place-chest~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "closed",
+        "open"
+      ],
+      "anchor": [
+        9,
+        11
+      ]
+    },
+    "place-practice-flag~n": {
+      "file": "sprites/place-practice-flag~n.png",
+      "frameWidth": 12,
+      "frameHeight": 26,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        2,
+        24
+      ]
+    },
+    "place-path-post~n": {
+      "file": "sprites/place-path-post~n.png",
+      "frameWidth": 10,
+      "frameHeight": 34,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        5,
+        33
+      ]
+    },
+    "willow-t01-a~n": {
+      "file": "sprites/willow-t01-a~n.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
+      ]
+    },
+    "willow-t01-b~n": {
+      "file": "sprites/willow-t01-b~n.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
+      ]
+    },
+    "willow-t01-c~n": {
+      "file": "sprites/willow-t01-c~n.png",
+      "frameWidth": 24,
+      "frameHeight": 48,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        12,
+        45
+      ]
+    },
     "tile-grass@bog": {
       "file": "sprites/tile-grass@bog.png",
       "frameWidth": 32,
@@ -6657,1173 +8707,6 @@
     },
     "willow-t01-c@thornwood": {
       "file": "sprites/willow-t01-c@thornwood.png",
-      "frameWidth": 24,
-      "frameHeight": 48,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        12,
-        45
-      ]
-    },
-    "tile-grass@night": {
-      "file": "sprites/tile-grass@night.png",
-      "frameWidth": 32,
-      "frameHeight": 24,
-      "frames": [
-        "0000",
-        "1100",
-        "0110",
-        "0011",
-        "1001",
-        "1000",
-        "0100",
-        "0010",
-        "0001",
-        "0111",
-        "1011",
-        "1101",
-        "1110",
-        "2200",
-        "0220",
-        "0022",
-        "2002",
-        "2000",
-        "0200",
-        "0020",
-        "0002",
-        "0222",
-        "2022",
-        "2202",
-        "2220",
-        "0000b",
-        "1100b",
-        "0110b",
-        "0011b",
-        "1001b",
-        "1000b",
-        "0100b",
-        "0010b",
-        "0001b",
-        "0111b",
-        "1011b",
-        "1101b",
-        "1110b",
-        "2200b",
-        "0220b",
-        "0022b",
-        "2002b",
-        "2000b",
-        "0200b",
-        "0020b",
-        "0002b",
-        "0222b",
-        "2022b",
-        "2202b",
-        "2220b"
-      ],
-      "anchor": [
-        16,
-        16
-      ]
-    },
-    "tile-rough@night": {
-      "file": "sprites/tile-rough@night.png",
-      "frameWidth": 32,
-      "frameHeight": 24,
-      "frames": [
-        "0000",
-        "1100",
-        "0110",
-        "0011",
-        "1001",
-        "1000",
-        "0100",
-        "0010",
-        "0001",
-        "0111",
-        "1011",
-        "1101",
-        "1110",
-        "2200",
-        "0220",
-        "0022",
-        "2002",
-        "2000",
-        "0200",
-        "0020",
-        "0002",
-        "0222",
-        "2022",
-        "2202",
-        "2220"
-      ],
-      "anchor": [
-        16,
-        16
-      ]
-    },
-    "tile-sand@night": {
-      "file": "sprites/tile-sand@night.png",
-      "frameWidth": 32,
-      "frameHeight": 24,
-      "frames": [
-        "0000",
-        "1100",
-        "0110",
-        "0011",
-        "1001",
-        "1000",
-        "0100",
-        "0010",
-        "0001",
-        "0111",
-        "1011",
-        "1101",
-        "1110",
-        "2200",
-        "0220",
-        "0022",
-        "2002",
-        "2000",
-        "0200",
-        "0020",
-        "0002",
-        "0222",
-        "2022",
-        "2202",
-        "2220"
-      ],
-      "anchor": [
-        16,
-        16
-      ]
-    },
-    "tile-ice@night": {
-      "file": "sprites/tile-ice@night.png",
-      "frameWidth": 32,
-      "frameHeight": 24,
-      "frames": [
-        "0000",
-        "1100",
-        "0110",
-        "0011",
-        "1001",
-        "1000",
-        "0100",
-        "0010",
-        "0001",
-        "0111",
-        "1011",
-        "1101",
-        "1110",
-        "2200",
-        "0220",
-        "0022",
-        "2002",
-        "2000",
-        "0200",
-        "0020",
-        "0002",
-        "0222",
-        "2022",
-        "2202",
-        "2220"
-      ],
-      "anchor": [
-        16,
-        16
-      ]
-    },
-    "tile-water@night": {
-      "file": "sprites/tile-water@night.png",
-      "frameWidth": 32,
-      "frameHeight": 24,
-      "frames": [
-        "0000",
-        "1100",
-        "0110",
-        "0011",
-        "1001",
-        "1000",
-        "0100",
-        "0010",
-        "0001",
-        "0111",
-        "1011",
-        "1101",
-        "1110",
-        "2200",
-        "0220",
-        "0022",
-        "2002",
-        "2000",
-        "0200",
-        "0020",
-        "0002",
-        "0222",
-        "2022",
-        "2202",
-        "2220"
-      ],
-      "anchor": [
-        16,
-        16
-      ]
-    },
-    "tile-water-surface@night": {
-      "file": "sprites/tile-water-surface@night.png",
-      "frameWidth": 32,
-      "frameHeight": 24,
-      "frames": [
-        "0000",
-        "1100",
-        "0110",
-        "0011",
-        "1001",
-        "1000",
-        "0100",
-        "0010",
-        "0001",
-        "0111",
-        "1011",
-        "1101",
-        "1110",
-        "2200",
-        "0220",
-        "0022",
-        "2002",
-        "2000",
-        "0200",
-        "0020",
-        "0002",
-        "0222",
-        "2022",
-        "2202",
-        "2220",
-        "0000~1",
-        "1100~1",
-        "0110~1",
-        "0011~1",
-        "1001~1",
-        "1000~1",
-        "0100~1",
-        "0010~1",
-        "0001~1",
-        "0111~1",
-        "1011~1",
-        "1101~1",
-        "1110~1",
-        "2200~1",
-        "0220~1",
-        "0022~1",
-        "2002~1",
-        "2000~1",
-        "0200~1",
-        "0020~1",
-        "0002~1",
-        "0222~1",
-        "2022~1",
-        "2202~1",
-        "2220~1",
-        "0000~2",
-        "1100~2",
-        "0110~2",
-        "0011~2",
-        "1001~2",
-        "1000~2",
-        "0100~2",
-        "0010~2",
-        "0001~2",
-        "0111~2",
-        "1011~2",
-        "1101~2",
-        "1110~2",
-        "2200~2",
-        "0220~2",
-        "0022~2",
-        "2002~2",
-        "2000~2",
-        "0200~2",
-        "0020~2",
-        "0002~2",
-        "0222~2",
-        "2022~2",
-        "2202~2",
-        "2220~2",
-        "0000~3",
-        "1100~3",
-        "0110~3",
-        "0011~3",
-        "1001~3",
-        "1000~3",
-        "0100~3",
-        "0010~3",
-        "0001~3",
-        "0111~3",
-        "1011~3",
-        "1101~3",
-        "1110~3",
-        "2200~3",
-        "0220~3",
-        "0022~3",
-        "2002~3",
-        "2000~3",
-        "0200~3",
-        "0020~3",
-        "0002~3",
-        "0222~3",
-        "2022~3",
-        "2202~3",
-        "2220~3"
-      ],
-      "anchor": [
-        16,
-        16
-      ]
-    },
-    "tile-water-deep-surface@night": {
-      "file": "sprites/tile-water-deep-surface@night.png",
-      "frameWidth": 32,
-      "frameHeight": 24,
-      "frames": [
-        "0000",
-        "1100",
-        "0110",
-        "0011",
-        "1001",
-        "1000",
-        "0100",
-        "0010",
-        "0001",
-        "0111",
-        "1011",
-        "1101",
-        "1110",
-        "2200",
-        "0220",
-        "0022",
-        "2002",
-        "2000",
-        "0200",
-        "0020",
-        "0002",
-        "0222",
-        "2022",
-        "2202",
-        "2220",
-        "0000~1",
-        "1100~1",
-        "0110~1",
-        "0011~1",
-        "1001~1",
-        "1000~1",
-        "0100~1",
-        "0010~1",
-        "0001~1",
-        "0111~1",
-        "1011~1",
-        "1101~1",
-        "1110~1",
-        "2200~1",
-        "0220~1",
-        "0022~1",
-        "2002~1",
-        "2000~1",
-        "0200~1",
-        "0020~1",
-        "0002~1",
-        "0222~1",
-        "2022~1",
-        "2202~1",
-        "2220~1",
-        "0000~2",
-        "1100~2",
-        "0110~2",
-        "0011~2",
-        "1001~2",
-        "1000~2",
-        "0100~2",
-        "0010~2",
-        "0001~2",
-        "0111~2",
-        "1011~2",
-        "1101~2",
-        "1110~2",
-        "2200~2",
-        "0220~2",
-        "0022~2",
-        "2002~2",
-        "2000~2",
-        "0200~2",
-        "0020~2",
-        "0002~2",
-        "0222~2",
-        "2022~2",
-        "2202~2",
-        "2220~2",
-        "0000~3",
-        "1100~3",
-        "0110~3",
-        "0011~3",
-        "1001~3",
-        "1000~3",
-        "0100~3",
-        "0010~3",
-        "0001~3",
-        "0111~3",
-        "1011~3",
-        "1101~3",
-        "1110~3",
-        "2200~3",
-        "0220~3",
-        "0022~3",
-        "2002~3",
-        "2000~3",
-        "0200~3",
-        "0020~3",
-        "0002~3",
-        "0222~3",
-        "2022~3",
-        "2202~3",
-        "2220~3"
-      ],
-      "anchor": [
-        16,
-        16
-      ]
-    },
-    "water-shore@night": {
-      "file": "sprites/water-shore@night.png",
-      "frameWidth": 32,
-      "frameHeight": 24,
-      "frames": [
-        "ne",
-        "se",
-        "sw",
-        "nw"
-      ],
-      "anchor": [
-        16,
-        16
-      ]
-    },
-    "tile-bumper@night": {
-      "file": "sprites/tile-bumper@night.png",
-      "frameWidth": 32,
-      "frameHeight": 24,
-      "frames": [
-        "0000",
-        "1100",
-        "0110",
-        "0011",
-        "1001",
-        "1000",
-        "0100",
-        "0010",
-        "0001",
-        "0111",
-        "1011",
-        "1101",
-        "1110",
-        "2200",
-        "0220",
-        "0022",
-        "2002",
-        "2000",
-        "0200",
-        "0020",
-        "0002",
-        "0222",
-        "2022",
-        "2202",
-        "2220"
-      ],
-      "anchor": [
-        16,
-        16
-      ]
-    },
-    "tile-booster@night": {
-      "file": "sprites/tile-booster@night.png",
-      "frameWidth": 32,
-      "frameHeight": 24,
-      "frames": [
-        "0000",
-        "1100",
-        "0110",
-        "0011",
-        "1001",
-        "1000",
-        "0100",
-        "0010",
-        "0001",
-        "0111",
-        "1011",
-        "1101",
-        "1110",
-        "2200",
-        "0220",
-        "0022",
-        "2002",
-        "2000",
-        "0200",
-        "0020",
-        "0002",
-        "0222",
-        "2022",
-        "2202",
-        "2220"
-      ],
-      "anchor": [
-        16,
-        16
-      ]
-    },
-    "tile-conveyor@night": {
-      "file": "sprites/tile-conveyor@night.png",
-      "frameWidth": 32,
-      "frameHeight": 24,
-      "frames": [
-        "0000",
-        "1100",
-        "0110",
-        "0011",
-        "1001",
-        "1000",
-        "0100",
-        "0010",
-        "0001",
-        "0111",
-        "1011",
-        "1101",
-        "1110",
-        "2200",
-        "0220",
-        "0022",
-        "2002",
-        "2000",
-        "0200",
-        "0020",
-        "0002",
-        "0222",
-        "2022",
-        "2202",
-        "2220"
-      ],
-      "anchor": [
-        16,
-        16
-      ]
-    },
-    "tile-spring@night": {
-      "file": "sprites/tile-spring@night.png",
-      "frameWidth": 32,
-      "frameHeight": 24,
-      "frames": [
-        "0000",
-        "1100",
-        "0110",
-        "0011",
-        "1001",
-        "1000",
-        "0100",
-        "0010",
-        "0001",
-        "0111",
-        "1011",
-        "1101",
-        "1110",
-        "2200",
-        "0220",
-        "0022",
-        "2002",
-        "2000",
-        "0200",
-        "0020",
-        "0002",
-        "0222",
-        "2022",
-        "2202",
-        "2220"
-      ],
-      "anchor": [
-        16,
-        16
-      ]
-    },
-    "tile-spikes@night": {
-      "file": "sprites/tile-spikes@night.png",
-      "frameWidth": 32,
-      "frameHeight": 24,
-      "frames": [
-        "0000",
-        "1100",
-        "0110",
-        "0011",
-        "1001",
-        "1000",
-        "0100",
-        "0010",
-        "0001",
-        "0111",
-        "1011",
-        "1101",
-        "1110",
-        "2200",
-        "0220",
-        "0022",
-        "2002",
-        "2000",
-        "0200",
-        "0020",
-        "0002",
-        "0222",
-        "2022",
-        "2202",
-        "2220"
-      ],
-      "anchor": [
-        16,
-        16
-      ]
-    },
-    "tile-bridge@night": {
-      "file": "sprites/tile-bridge@night.png",
-      "frameWidth": 32,
-      "frameHeight": 24,
-      "frames": [
-        "0000",
-        "1100",
-        "0110",
-        "0011",
-        "1001",
-        "1000",
-        "0100",
-        "0010",
-        "0001",
-        "0111",
-        "1011",
-        "1101",
-        "1110",
-        "2200",
-        "0220",
-        "0022",
-        "2002",
-        "2000",
-        "0200",
-        "0020",
-        "0002",
-        "0222",
-        "2022",
-        "2202",
-        "2220"
-      ],
-      "anchor": [
-        16,
-        16
-      ]
-    },
-    "tile-path@night": {
-      "file": "sprites/tile-path@night.png",
-      "frameWidth": 32,
-      "frameHeight": 24,
-      "frames": [
-        "0000",
-        "1100",
-        "0110",
-        "0011",
-        "1001",
-        "1000",
-        "0100",
-        "0010",
-        "0001",
-        "0111",
-        "1011",
-        "1101",
-        "1110",
-        "2200",
-        "0220",
-        "0022",
-        "2002",
-        "2000",
-        "0200",
-        "0020",
-        "0002",
-        "0222",
-        "2022",
-        "2202",
-        "2220"
-      ],
-      "anchor": [
-        16,
-        16
-      ]
-    },
-    "tile-warp@night": {
-      "file": "sprites/tile-warp@night.png",
-      "frameWidth": 32,
-      "frameHeight": 24,
-      "frames": [
-        "0000",
-        "1100",
-        "0110",
-        "0011",
-        "1001",
-        "1000",
-        "0100",
-        "0010",
-        "0001",
-        "0111",
-        "1011",
-        "1101",
-        "1110",
-        "2200",
-        "0220",
-        "0022",
-        "2002",
-        "2000",
-        "0200",
-        "0020",
-        "0002",
-        "0222",
-        "2022",
-        "2202",
-        "2220"
-      ],
-      "anchor": [
-        16,
-        16
-      ]
-    },
-    "face-earth-left@night": {
-      "file": "sprites/face-earth-left@night.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
-      "frames": [
-        "full",
-        "capA",
-        "capB",
-        "capA2",
-        "capB2"
-      ],
-      "anchor": [
-        0,
-        0
-      ]
-    },
-    "face-earth-right@night": {
-      "file": "sprites/face-earth-right@night.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
-      "frames": [
-        "full",
-        "capA",
-        "capB",
-        "capA2",
-        "capB2"
-      ],
-      "anchor": [
-        0,
-        8
-      ]
-    },
-    "face-sand-left@night": {
-      "file": "sprites/face-sand-left@night.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
-      "frames": [
-        "full",
-        "capA",
-        "capB",
-        "capA2",
-        "capB2"
-      ],
-      "anchor": [
-        0,
-        0
-      ]
-    },
-    "face-sand-right@night": {
-      "file": "sprites/face-sand-right@night.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
-      "frames": [
-        "full",
-        "capA",
-        "capB",
-        "capA2",
-        "capB2"
-      ],
-      "anchor": [
-        0,
-        8
-      ]
-    },
-    "face-ice-left@night": {
-      "file": "sprites/face-ice-left@night.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
-      "frames": [
-        "full",
-        "capA",
-        "capB",
-        "capA2",
-        "capB2"
-      ],
-      "anchor": [
-        0,
-        0
-      ]
-    },
-    "face-ice-right@night": {
-      "file": "sprites/face-ice-right@night.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
-      "frames": [
-        "full",
-        "capA",
-        "capB",
-        "capA2",
-        "capB2"
-      ],
-      "anchor": [
-        0,
-        8
-      ]
-    },
-    "face-bumper-left@night": {
-      "file": "sprites/face-bumper-left@night.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
-      "frames": [
-        "full",
-        "capA",
-        "capB",
-        "capA2",
-        "capB2"
-      ],
-      "anchor": [
-        0,
-        0
-      ]
-    },
-    "face-bumper-right@night": {
-      "file": "sprites/face-bumper-right@night.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
-      "frames": [
-        "full",
-        "capA",
-        "capB",
-        "capA2",
-        "capB2"
-      ],
-      "anchor": [
-        0,
-        8
-      ]
-    },
-    "face-metal-left@night": {
-      "file": "sprites/face-metal-left@night.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
-      "frames": [
-        "full",
-        "capA",
-        "capB",
-        "capA2",
-        "capB2"
-      ],
-      "anchor": [
-        0,
-        0
-      ]
-    },
-    "face-metal-right@night": {
-      "file": "sprites/face-metal-right@night.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
-      "frames": [
-        "full",
-        "capA",
-        "capB",
-        "capA2",
-        "capB2"
-      ],
-      "anchor": [
-        0,
-        8
-      ]
-    },
-    "face-wood-left@night": {
-      "file": "sprites/face-wood-left@night.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
-      "frames": [
-        "full",
-        "capA",
-        "capB",
-        "capA2",
-        "capB2"
-      ],
-      "anchor": [
-        0,
-        0
-      ]
-    },
-    "face-wood-right@night": {
-      "file": "sprites/face-wood-right@night.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
-      "frames": [
-        "full",
-        "capA",
-        "capB",
-        "capA2",
-        "capB2"
-      ],
-      "anchor": [
-        0,
-        8
-      ]
-    },
-    "rock@night": {
-      "file": "sprites/rock@night.png",
-      "frameWidth": 20,
-      "frameHeight": 14,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        10,
-        10
-      ]
-    },
-    "stump@night": {
-      "file": "sprites/stump@night.png",
-      "frameWidth": 10,
-      "frameHeight": 28,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        5,
-        25
-      ]
-    },
-    "low-wall@night": {
-      "file": "sprites/low-wall@night.png",
-      "frameWidth": 32,
-      "frameHeight": 20,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        16,
-        12
-      ]
-    },
-    "dead-tree@night": {
-      "file": "sprites/dead-tree@night.png",
-      "frameWidth": 22,
-      "frameHeight": 40,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        11,
-        37
-      ]
-    },
-    "drawbridge-up@night": {
-      "file": "sprites/drawbridge-up@night.png",
-      "frameWidth": 32,
-      "frameHeight": 28,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        16,
-        22
-      ]
-    },
-    "scenery-tuft@night": {
-      "file": "sprites/scenery-tuft@night.png",
-      "frameWidth": 12,
-      "frameHeight": 8,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        6,
-        6
-      ]
-    },
-    "scenery-flowers@night": {
-      "file": "sprites/scenery-flowers@night.png",
-      "frameWidth": 12,
-      "frameHeight": 8,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        6,
-        6
-      ]
-    },
-    "scenery-pebbles@night": {
-      "file": "sprites/scenery-pebbles@night.png",
-      "frameWidth": 12,
-      "frameHeight": 8,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        6,
-        6
-      ]
-    },
-    "scenery-mushrooms@night": {
-      "file": "sprites/scenery-mushrooms@night.png",
-      "frameWidth": 12,
-      "frameHeight": 8,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        6,
-        6
-      ]
-    },
-    "scenery-leaves@night": {
-      "file": "sprites/scenery-leaves@night.png",
-      "frameWidth": 12,
-      "frameHeight": 8,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        6,
-        6
-      ]
-    },
-    "scenery-bones@night": {
-      "file": "sprites/scenery-bones@night.png",
-      "frameWidth": 12,
-      "frameHeight": 8,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        6,
-        6
-      ]
-    },
-    "scenery-fireflies@night": {
-      "file": "sprites/scenery-fireflies@night.png",
-      "frameWidth": 14,
-      "frameHeight": 12,
-      "frames": [
-        "0",
-        "1",
-        "2",
-        "3"
-      ],
-      "anchor": [
-        7,
-        18
-      ]
-    },
-    "wall-sheet-left@night": {
-      "file": "sprites/wall-sheet-left@night.png",
-      "frameWidth": 16,
-      "frameHeight": 128,
-      "frames": [
-        "wall-earth-overhang",
-        "wall-earth-rocks-large-1",
-        "wall-earth-rocks-moderate-1",
-        "wall-earth-rocks-moderate-2",
-        "wall-earth-rocks-sparse-1",
-        "wall-earth-rocks-sparse-2",
-        "wall-earth-rocks-sparse-3",
-        "wall-earth-soil-1",
-        "wall-earth-soil-2"
-      ],
-      "anchor": [
-        0,
-        0
-      ],
-      "heights": [
-        5,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128
-      ]
-    },
-    "wall-sheet-right@night": {
-      "file": "sprites/wall-sheet-right@night.png",
-      "frameWidth": 16,
-      "frameHeight": 128,
-      "frames": [
-        "wall-earth-overhang",
-        "wall-earth-rocks-large-1",
-        "wall-earth-rocks-moderate-1",
-        "wall-earth-rocks-moderate-2",
-        "wall-earth-rocks-sparse-1",
-        "wall-earth-rocks-sparse-2",
-        "wall-earth-rocks-sparse-3",
-        "wall-earth-soil-1",
-        "wall-earth-soil-2"
-      ],
-      "anchor": [
-        0,
-        8
-      ],
-      "heights": [
-        5,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128
-      ]
-    },
-    "willow-t01-a@night": {
-      "file": "sprites/willow-t01-a@night.png",
-      "frameWidth": 24,
-      "frameHeight": 48,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        12,
-        45
-      ]
-    },
-    "willow-t01-b@night": {
-      "file": "sprites/willow-t01-b@night.png",
-      "frameWidth": 24,
-      "frameHeight": 48,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        12,
-        45
-      ]
-    },
-    "willow-t01-c@night": {
-      "file": "sprites/willow-t01-c@night.png",
       "frameWidth": 24,
       "frameHeight": 48,
       "frames": [
@@ -11343,25 +12226,43 @@
   },
   "themes": {
     "day": {
-      "sky": "#1d2b53"
+      "sky": "#1d2b53",
+      "ambient": "#fff8ec"
     },
     "bog": {
-      "sky": "#2a3a2c"
+      "sky": "#2a3a2c",
+      "ambient": "#c8d8c0"
     },
     "thornwood": {
-      "sky": "#3a2c40"
+      "sky": "#3a2c40",
+      "ambient": "#c8c098"
     },
     "night": {
-      "sky": "#0a0c22"
+      "sky": "#0a0c22",
+      "ambient": "#3c4a78"
     },
     "underground": {
-      "sky": "#1c1610"
+      "sky": "#1c1610",
+      "ambient": "#56565e"
     },
     "starfall": {
-      "sky": "#1c0c30"
+      "sky": "#1c0c30",
+      "ambient": "#7c68a8"
     },
     "spooky": {
-      "sky": "#2a2a36"
+      "sky": "#2a2a36",
+      "ambient": "#5e5878"
     }
+  },
+  "lights": {
+    "fireflies": "#d8f070",
+    "glow-mushroom": "#60e0f0",
+    "ground-lantern": "#ffa848",
+    "lamp-post": "#ffe080",
+    "tree-lantern": "#ff9840",
+    "exit": "#fff0a0",
+    "hero": "#e8e8ff",
+    "glowmoth": "#f8e8a0",
+    "darkness": "#262630"
   }
 }
