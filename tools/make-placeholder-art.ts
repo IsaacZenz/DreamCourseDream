@@ -20,6 +20,9 @@ import type { Manifest, SpriteEntry } from '../src/render/manifest.ts';
 import { SHAPES, triangles, type ShapeId } from '../src/sim/tileShape.ts';
 import { FACE_FRAMES, FACE_H, LEFT_SHAPES, RIGHT_SHAPES } from '../src/render/faceShapes.ts';
 import { Image, decodePng, encodePng, type RGBA } from './png.ts';
+import { THEMES as THEME_IDS } from '../src/content/biomes.ts';
+import { SURROUND_SPRITES } from '../src/content/surroundings.ts';
+import * as island from './surroundings-art.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'assets');
@@ -2198,6 +2201,38 @@ function packWalls(): void {
     emit(`wall-sheet-${side}`, sheetImg, 16, h, parts.map((p) => p.id), side === 'left' ? [0, 0] : [0, 8], parts.map((p) => p.img.height));
   }
 }
+/**
+ * Island surroundings (owner, 2026-11-29): each theme draws its own surface,
+ * sky, drifting sky layer, haze and cliff edge (tools/surroundings-art.ts).
+ * Day is the plain id; the others are "<id>@<theme>". They are not recoloured.
+ */
+function emitSurroundings(): void {
+  const S = SURROUND_SPRITES;
+  const fr = (n: number) => Array.from({ length: n }, (_, i) => `f${i}`);
+  for (const theme of THEME_IDS) {
+    const id = (base: string) => (theme === 'day' ? base : `${base}@${theme}`);
+    emit(id(S.surface), sheet(fr(island.SURFACE_FRAMES).map((_, i) => island.SURFACES[theme]!(i))), island.SURFACE_W, island.SURFACE_H, fr(island.SURFACE_FRAMES), [0, 0]);
+    emit(id(S.sky), island.drawSky(theme), island.SKY_W, island.SKY_H, ['idle'], island.PEAK);
+    emit(id(S.skyDrift), sheet(fr(island.SKY_FRAMES).map((_, i) => island.drawSkyDrift(theme, i))), island.DRIFT_W, island.SKY_H, fr(island.SKY_FRAMES), [0, 0]);
+    emit(id(S.haze), island.drawHaze(theme), island.SKY_W, island.SKY_H, ['idle'], island.PEAK);
+    // Edge frames: "left-0", "left-0~1", ... "right-3~1" (variants picked per tile; "~1" animates like the water shimmer).
+    const names: string[] = [];
+    const edges: Image[] = [];
+    for (const side of ['left', 'right'] as const) {
+      for (let v = 0; v < island.EDGE_VARIANTS; v++) {
+        for (const f of [0, 1]) {
+          names.push(`${side}-${v}${f ? '~1' : ''}`);
+          edges.push(island.drawEdge(theme, side, v, f));
+        }
+      }
+    }
+    emit(id(S.edge), sheet(edges), island.EDGE_W, island.EDGE_H, names, island.EDGE_ANCHOR);
+  }
+  emit(S.cutout, island.drawCutout(), island.SKY_W, island.SKY_H, ['idle'], island.PEAK);
+  emit(`${S.skyExtra}@starfall`, island.drawShootingStar(), 16, 6, ['idle'], [15, 5]);
+}
+emitSurroundings();
+
 packWalls();
 for (const f of drawnFiles) if (!f.includes('@') && !WALL_FILE.test(f)) applyDrawn(f);
 

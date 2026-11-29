@@ -1,0 +1,79 @@
+/**
+ * Island surroundings (owner, 2026-11-29; sheet docs/plans/island-surroundings.md).
+ *
+ * Every course, boss arena and walkable place is an island sticking up out of
+ * a surface (sea, swamp, brambles, clouds...) that fills the view up to a
+ * horizon, with a sky above it. Looks only: nothing here changes play.
+ *
+ * The art is in the asset manifest, themed like everything else
+ * ("<id>@<theme>", falling back to the day version):
+ * - SURROUND_SPRITES.surface: a seamless repeating picture of the surface (frames f0, f1, ...).
+ * - SURROUND_SPRITES.sky: the sky picture, see-through below the diamond's two edges; its anchor is the peak.
+ * - SURROUND_SPRITES.skyDrift: a see-through layer over the sky that drifts (frames f0, f1, ...).
+ * - SURROUND_SPRITES.haze: a band under the diamond's edges that fades the surface into the sky (anchor: the peak).
+ * - SURROUND_SPRITES.cutout: solid below the diamond's edges (anchor: the peak); cuts the drifting clouds off there.
+ * - SURROUND_SPRITES.edge: the surface climbing into the bottom of the cliffs (foam, mud, brambles,
+ *   wisps): frames "left-<n>" and "right-<n>" for each of EDGE_VARIANTS looks, each with an
+ *   animation frame "~1"; the anchor is the start of the cliff's bottom line.
+ */
+
+export const SURROUND_SPRITES = {
+  surface: 'surround-surface',
+  sky: 'surround-sky',
+  skyDrift: 'surround-sky-drift',
+  haze: 'surround-haze',
+  cutout: 'surround-cutout',
+  edge: 'surround-edge',
+  /** Optional, per theme only ("surround-sky-extra@starfall"): something that glides across the sky now and then. */
+  skyExtra: 'surround-sky-extra',
+} as const;
+
+/** How many different looks each side of the cliff-base edge has (picked per tile, display only). */
+export const EDGE_VARIANTS = 4;
+
+/**
+ * How far the island sticks up out of the surface, in height steps below
+ * ground level (height 0). Every outer cliff goes down to -ISLAND_DEPTH.
+ * Owner, 2026-11-29: doubled from 2 to 4.
+ */
+export const ISLAND_DEPTH = 4;
+
+/**
+ * The horizon (owner, 2026-11-29: an isometric horizon, "a giant diamond
+ * corner"). The whole surface is one huge isometric diamond and you see its
+ * far corner: two lines along the isometric diagonals (2 pixels across for 1
+ * down) meeting in a peak near the top middle of the screen, with sky on
+ * both sides. It stays on screen, moving a little as the camera moves.
+ */
+export const HORIZON = {
+  /** Where the peak sits, as a share of the screen height from the top. */
+  peak: 0.04,
+  /** The peak moves this share of the camera's movement away from the island's middle, so it feels far away. */
+  parallax: 0.1,
+  /** ...but never more than this many screen pixels sideways. */
+  maxShift: 48,
+} as const;
+
+/** How each theme's surroundings move (display only; the clock is the display's, never the simulation's). */
+export interface SurroundMotion {
+  /** Milliseconds per frame of the surface and the sky drift layer. */
+  readonly frameMs: number;
+  /** The surface drifts this many pixels a second (x, y). */
+  readonly surfaceDrift: readonly [number, number];
+  /** The sky drift layer moves this many pixels a second sideways. */
+  readonly skyDrift: number;
+}
+
+export const SURROUND_MOTION: Readonly<Record<string, SurroundMotion>> = {
+  day: { frameMs: 300, surfaceDrift: [3, 1.5], skyDrift: 2 },
+  bog: { frameMs: 260, surfaceDrift: [0, 0], skyDrift: 0.8 },
+  thornwood: { frameMs: 420, surfaceDrift: [0, 0], skyDrift: 4 },
+  starfall: { frameMs: 450, surfaceDrift: [-4, 0], skyDrift: 0.4 },
+  night: { frameMs: 380, surfaceDrift: [2, 1], skyDrift: 0.3 },
+  underground: { frameMs: 500, surfaceDrift: [0, 0], skyDrift: 0 },
+  spooky: { frameMs: 400, surfaceDrift: [-2.5, 0.5], skyDrift: 3 },
+};
+
+export function surroundMotion(theme: string): SurroundMotion {
+  return SURROUND_MOTION[theme] ?? SURROUND_MOTION['day']!;
+}
