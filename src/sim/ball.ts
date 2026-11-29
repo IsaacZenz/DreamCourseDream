@@ -84,9 +84,16 @@ export type ShotEvent =
   | { kind: 'railBoost'; step: number }
   /** The ball landed in water or skipped off it (for a splash on screen). */
   | { kind: 'splash'; step: number; x: number; y: number; skip: boolean; boosted: boolean }
-  | { kind: 'exit'; step: number };
+  | { kind: 'exit'; step: number }
+  /** Caught in a loop (2026-11-29): see `loopSize` in tuning.ts. */
+  | { kind: 'stuck'; step: number };
 
-export type ShotOutcome = 'rest' | 'sunk' | 'out' | 'timeout' | 'exit';
+/**
+ * How the motion ended. 'stuck' (2026-11-29): the ball was caught in a loop it
+ * could never leave, such as a booster throwing it at a wall over and over;
+ * the course rules put it back where it last rested.
+ */
+export type ShotOutcome = 'rest' | 'sunk' | 'out' | 'timeout' | 'exit' | 'stuck';
 
 interface GridTile {
   readonly x: number;
@@ -175,6 +182,17 @@ export interface ShotState {
   trapX: number;
   trapY: number;
   trapSteps: number;
+  /**
+   * Loop guard (2026-11-29): the box the ball has stayed inside since it last
+   * broke out of one `loopSize` across, and for how many steps.
+   */
+  loopMinX: number;
+  loopMaxX: number;
+  loopMinY: number;
+  loopMaxY: number;
+  loopSteps: number;
+  /** A booster, conveyor or spring acted on the ball since the box started. */
+  loopPad: boolean;
   /** Steps left in which a landing gets boosted. 0 when no boost is armed. */
   boostArmed: number;
   /** One boost press per flight. Cleared on each landing. */
@@ -318,6 +336,12 @@ export function startShot(tuning: Tuning, from: BallState, cmd: ShotCommand, sca
     trapX: ball.x,
     trapY: ball.y,
     trapSteps: 0,
+    loopMinX: ball.x,
+    loopMaxX: ball.x,
+    loopMinY: ball.y,
+    loopMaxY: ball.y,
+    loopSteps: 0,
+    loopPad: false,
     boostArmed: 0,
     boostSpent: false,
     railArmed: 0,
@@ -553,14 +577,56 @@ export function stepShot(course: Course, tuning: Tuning, s: ShotState, input: St
     if (trapped || s.restSteps >= Math.max(1, Math.round(tuning.restTime * STEPS_PER_SECOND))) {
       b.vx = 0;
       b.vy = 0;
-      finish(s, sinksAt(s, now.tile) ? 'sunk' : 'rest');
+      // Pinned on a booster or conveyor (e.g. pushed against a wall): every later shot would be dragged back, so it is stuck.
+      finish(s, sinksAt(s, now.tile) ? 'sunk' : onPad(s, now.tile) ? 'stuck' : 'rest');
       return;
     }
   } else s.trapSteps = 0;
 
+  // Loop guard (2026-11-29): a ball that stays inside a small box for a long time while still moving
+  // is caught in a loop. If a pad was part of it (a booster throwing it at a wall and back), leaving the
+  // ball there would trap it again, so it is stuck. Otherwise (rocking in a dip) it simply rests there.
+  if (loopGuard(course, tuning, s)) {
+    b.vx = 0;
+    b.vy = 0;
+    if (s.loopPad || !now) finish(s, 'stuck');
+    else finish(s, b.grounded && sinksAt(s, now.tile) ? 'sunk' : 'rest');
+    return;
+  }
+
   if (s.step >= tuning.maxShotTime * STEPS_PER_SECOND) {
     finish(s, now && b.grounded && sinksAt(s, now.tile) ? 'sunk' : 'timeout');
   }
+}
+
+/** True when the ball is on a booster or conveyor, which never lets a ball stay put. */
+function onPad(s: ShotState, tile: Tile, springs = false): boolean {
+  const effect = SURFACES.get(surfaceOf(s, tile))?.effect;
+  return effect === 'push' || effect === 'carry' || (springs && effect === 'launch');
+}
+
+/**
+ * Track the box the ball has stayed inside. When it grows past `loopSize`
+ * tiles across, start a new box where the ball is. True once the ball has
+ * stayed in one box for `loopTime` seconds.
+ */
+function loopGuard(course: Course, tuning: Tuning, s: ShotState): boolean {
+  const b = s.ball;
+  const g = groundAt(course, b.x, b.y);
+  s.loopMinX = Math.min(s.loopMinX, b.x);
+  s.loopMaxX = Math.max(s.loopMaxX, b.x);
+  s.loopMinY = Math.min(s.loopMinY, b.y);
+  s.loopMaxY = Math.max(s.loopMaxY, b.y);
+  if (s.loopMaxX - s.loopMinX > tuning.loopSize || s.loopMaxY - s.loopMinY > tuning.loopSize) {
+    s.loopMinX = s.loopMaxX = b.x;
+    s.loopMinY = s.loopMaxY = b.y;
+    s.loopSteps = 0;
+    s.loopPad = false;
+    return false;
+  }
+  if (g && b.z <= g.h + 0.02 && onPad(s, g.tile, true)) s.loopPad = true;
+  s.loopSteps++;
+  return s.loopSteps >= Math.max(1, Math.round(tuning.loopTime * STEPS_PER_SECOND));
 }
 
 /** Anchor: stop dead on the ground. */
