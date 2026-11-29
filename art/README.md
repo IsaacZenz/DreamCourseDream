@@ -9,4 +9,4 @@ Organic wall textures: see `docs/handoff-wall-textures.md`.
 
 Island surroundings (owner, 2026-11-29): `surround-surface`, `surround-sky`, `surround-sky-drift`, `surround-haze`, `surround-edge` (and `@<theme>` versions) are drawn by `tools/surroundings-art.ts`. A same-size file in `drawn/` replaces any of them; sizes and frames are in `docs/plans/island-surroundings.md` section 8.
 
-Ember Scout v1 (owner, 2026-11-29): `source/ember-scout-v1/` holds the delivery as supplied (ten strips, `animations.json`, the brief as `BRIEF.txt`). It is not in the game yet; `tools/scout-bench/` shows it on the real simulation with the Mudroller's rules (`npm run bench:scout`).
+Ember Scout v1 (owner, 2026-11-29): `source/ember-scout-v1/` holds the delivery as supplied (ten strips, `animations.json`, the brief as `BRIEF.txt`). It is not in the game yet; `tools/scout-bench/` shows it on the real simulation with the Skitter Ant's rules (`npm run bench:scout`).

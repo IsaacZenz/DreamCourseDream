@@ -24,9 +24,9 @@ const SHEET = sheetJson as unknown as AnimSheet;
 /** One ground contact point for every scout state: the feet line of the 22 x 22 canvas, centred. */
 const SCOUT_ANCHOR: [number, number] = [11, 18];
 
-const gameUrls = import.meta.glob('../../assets/sprites/{tile-grass,face-earth-left,face-earth-right,exit,ball,ball-shadow,armadillo,armadillo-left,flag-pole}.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const gameUrls = import.meta.glob('../../assets/sprites/{tile-grass,face-earth-left,face-earth-right,exit,ball,ball-shadow,armadillo,armadillo-left,flag-pole,rank-veteran}.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const scoutUrls = import.meta.glob('../../art/source/ember-scout-v1/sprites/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const NEEDED = ['tile-grass', 'face-earth-left', 'face-earth-right', 'exit', 'ball', 'ball-shadow', 'armadillo', 'armadillo-left', 'flag-pole'];
+const NEEDED = ['tile-grass', 'face-earth-left', 'face-earth-right', 'exit', 'ball', 'ball-shadow', 'armadillo', 'armadillo-left', 'flag-pole', 'rank-veteran'];
 
 function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((ok, fail) => {
@@ -53,7 +53,7 @@ async function main(): Promise<void> {
     ),
   ]);
 
-  const bench = new ScoutBench(SHEET);
+  const bench = new ScoutBench(SHEET, 1);
   const course = bench.play.course;
   const bounds = courseBounds(course);
   const pad = 10;
@@ -112,6 +112,8 @@ async function main(): Promise<void> {
           const p = project(s.x, s.y, s.z / STEP_HEIGHT);
           const w = SHEET.frameWidth;
           g.drawImage(images.get(f.file)!, f.frame * w, 0, w, SHEET.frameHeight, Math.round(p.x + ox - SCOUT_ANCHOR[0]), Math.round(p.y + oy - SCOUT_ANCHOR[1]), w, SHEET.frameHeight);
+          // The game's rank badge over a Veteran.
+          if (bench.rank === 1 && f.anim !== 'defeat') draw('rank-veteran', 0, p.x, p.y - SCOUT_ANCHOR[1] - 2);
         },
       });
     } else {
@@ -160,6 +162,14 @@ async function main(): Promise<void> {
   };
   $('stun').onclick = () => bench.stunScout();
   $('reset').onclick = () => bench.reset();
+  const rankButtons = [...document.querySelectorAll<HTMLButtonElement>('#ranks [data-rank]')];
+  for (const btn of rankButtons) {
+    btn.onclick = () => {
+      const r = Number(btn.dataset.rank) === 1 ? 1 : 0;
+      bench.reset(r);
+      for (const o of rankButtons) o.setAttribute('aria-pressed', String(o === btn));
+    };
+  }
   $('step').onclick = () => {
     setSpeed(0);
     bench.step();

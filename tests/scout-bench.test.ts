@@ -88,13 +88,40 @@ describe('the bench drives the real simulation', () => {
       return knocked !== undefined;
     });
     expect(knockFrame).toBe(1);
-    expect(b.play.health).toBe(health - 1);
-    expect(b.scout.health).toBe(2);
+    // The Skitter Ant knocks but never hurts.
+    expect(b.play.health).toBe(health);
+    expect(b.scout.health).toBe(1);
     expect(b.play.shot).not.toBeNull();
   });
 
-  it('the armadillo hits the scout: full red recoil; a second hit defeats it and it is removed', () => {
+  it('the bite lands on frame 1 wherever the scout is on its round', () => {
+    for (const rank of [0, 1] as const) {
+      for (let wait = 0; wait < 120 * 6; wait += 37) {
+        const b = new ScoutBench(sheet, rank);
+        for (let i = 0; i <= wait; i++) b.step();
+        expect(b.armadilloAhead()).toBe(true);
+        runUntil(b, () => b.notes.some((n) => n.text.startsWith('Scout bit')), 1200);
+        expect(b.notes.find((n) => n.text.startsWith('Scout bit'))!.ok, `rank ${rank}, after ${wait} steps`).toBe(true);
+      }
+    }
+  });
+
+  it('a plain Skitter Ant (1 health) is defeated by the first hit: no red recoil, defeat once, removed', () => {
     const b = new ScoutBench(sheet);
+    b.step();
+    b.armadilloBeside();
+    expect(b.shootAtScout()).toBe(true);
+    let sawHurt = false;
+    runUntil(b, () => {
+      if (b.anim.anim === 'hurt') sawHurt = true;
+      return b.anim.removed;
+    });
+    expect(sawHurt).toBe(false);
+    expect(b.scout.defeated).toBe(true);
+  });
+
+  it('a Veteran (2 health): full red recoil; a second hit defeats it and it is removed', () => {
+    const b = new ScoutBench(sheet, 1);
     b.step();
     b.armadilloBeside();
     expect(b.shootAtScout()).toBe(true);

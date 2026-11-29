@@ -174,6 +174,8 @@ Early courses use mostly tiers 1 and 2. Later regions shift the mix upward (sect
 | Mole | Sentinel | 2 | Owner, 2026-11-14. Hidden under a molehill. Rolling directly over the hill sets it off: the hill rumbles for a moment (0.3 s), then it shoots up into the air, fast, in a random direction and rolls to a stop. The wait means rolling over it never guarantees a hit; for 0.15 s after popping out it cannot touch the ball. Hurts the ball only while moving. Stays up for one player turn, then burrows. | 4 |
 | Ability carriers | Sentinel | 1 | One Mossback variant per starter ability; grants it on defeat. | 4 |
 
+**Owner, 2026-11-29:** the "Ember Scout" art delivery (`art/source/ember-scout-v1/`: idle, scuttle, bite, red recoil and defeat strips) is the art for the **Skitter Ant** (Milestone 8 round 1 bug, `skitter-ant`). Its rules stay as they are. It is shown on the art test bench (`npm run bench:scout`) and goes into the game in Milestone 9.
+
 **Owner, 2026-11-14:** for now every enemy is worth 1 star, whatever its tier (overrides the Stars column of the tier table until the Milestone 8 balance pass).
 
 **Owner, 2026-11-18 (Milestone 8 round 1):**

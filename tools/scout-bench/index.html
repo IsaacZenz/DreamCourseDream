@@ -41,7 +41,7 @@
 </style>
 
 <h1>Ember Scout Bench</h1>
-<p class="sub">The game's real simulation on a meadow course. The scout uses the Mudroller's patrol, speed, footprint, damage and knock-back unchanged; only the art is new. Slow it down or step it to check contact timing.</p>
+<p class="sub">The game's real simulation on a meadow course. The scout uses the Skitter Ant's patrol, speed, footprint and knock-back unchanged; only the art is new. A plain Skitter Ant has 1 health, so any hit defeats it; pick Veteran (2 health) to see the red recoil. Slow it down or step it to check contact timing.</p>
 <div class="wrap">
   <div class="stage"><canvas id="view" width="10" height="10" aria-label="Isometric meadow with the Ember Scout and the armadillo"></canvas></div>
   <div class="col">
@@ -50,6 +50,10 @@
       <div class="row">
         <button id="bite" class="primary">Scout bites armadillo</button>
         <button id="hit" class="primary">Armadillo hits scout</button>
+      </div>
+      <div class="row" id="ranks">
+        <button data-rank="0">Plain ant (1 health)</button>
+        <button data-rank="1" aria-pressed="true">Veteran (2 health)</button>
       </div>
       <div class="row">
         <button id="stun">Stun scout (idle)</button>

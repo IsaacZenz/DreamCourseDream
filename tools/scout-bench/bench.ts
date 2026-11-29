@@ -4,18 +4,23 @@
  * only watches the simulation and tells the animator what to show. It has no
  * browser code, so the tests drive it in Node.
  *
- * The scout stands in for the Mudroller, the game's first patroller: its path,
- * speed (1.5 tiles/s), round footprint (radius 0.3, height 0.6), 2 health,
- * 1 contact damage and knock-back (5) are the Mudroller's, read from
- * src/content/objects.ts. Nothing about the enemy is changed for this test.
+ * The scout art is for the Skitter Ant (owner, 2026-11-29). Its rules are read
+ * from src/content/objects.ts and not changed: speed 2.8 tiles/s, round
+ * footprint (radius 0.22, height 0.4), 1 health, knock-back 3 and no damage
+ * (it knocks the armadillo about but never hurts it). With 1 health a hit
+ * always defeats it, so the bench can also place a Veteran (an existing rank:
+ * +1 health), the only way a hit leaves it alive to show the red recoil.
  */
 import { DEFAULT_TUNING } from '../../src/content/tuning.ts';
 import { parseCourse, type Course } from '../../src/sim/course.ts';
-import { canShoot, clonePlay, createPlay, drainLog, takeShot, tick, applyEnemyStatus, type EnemyState, type PlayEvent, type PlayState } from '../../src/sim/play.ts';
+import { canShoot, clonePlay, createPlay, drainLog, pathAt, takeShot, tick, applyEnemyStatus, type EnemyState, type PlayEvent, type PlayState } from '../../src/sim/play.ts';
 import { STEPS_PER_SECOND } from '../../src/content/tuning.ts';
 import { ScoutAnimator, type AnimSheet } from './scoutAnim.ts';
 
-export const SCOUT_ENEMY = 'mudroller';
+export const SCOUT_ENEMY = 'skitter-ant';
+
+/** 0: a plain Skitter Ant (1 health). 1: a Veteran (2 health). */
+export type ScoutRank = 0 | 1;
 const MS_PER_STEP = 1000 / STEPS_PER_SECOND;
 /** How far ahead (in steps) to look for the scout running into the armadillo: a bit more than the bite's wind-up. */
 const LOOKAHEAD_STEPS = 18;
@@ -29,7 +34,7 @@ const MAX_Y = 5.6;
  * bottom row, then north-east up the right side, and back the same way: all
  * four screen directions.
  */
-export function meadowCourse(): Course {
+export function meadowCourse(rank: ScoutRank = 0): Course {
   const w = 9;
   const h = 5;
   const rows: string[] = [];
@@ -47,7 +52,7 @@ export function meadowCourse(): Course {
     exit: [1, 5],
     // The exit stays shut until the scout is beaten, so a knocked armadillo cannot end the test early.
     quota: 1,
-    objects: [{ id: SCOUT_ENEMY, at: [2, 4], path: [[8, 4], [8, 1]] }],
+    objects: [{ id: SCOUT_ENEMY, at: [2, 4], path: [[8, 4], [8, 1]], ...(rank ? { rank } : {}) }],
   });
   if (!r.ok) throw new Error(r.errors.join('\n'));
   return r.course;
@@ -67,14 +72,17 @@ export class ScoutBench {
   notes: BenchNote[] = [];
   /** Simulation steps run since the bench started. */
   steps = 0;
-  private readonly course: Course;
+  private course: Course;
+  rank: ScoutRank;
   private readonly sheet: AnimSheet;
+  private healthBefore = 0;
   private lastX = 0;
   private lastY = 0;
 
-  constructor(sheet: AnimSheet, seed = 'ember-scout') {
+  constructor(sheet: AnimSheet, rank: ScoutRank = 0, seed = 'ember-scout') {
     this.sheet = sheet;
-    this.course = meadowCourse();
+    this.rank = rank;
+    this.course = meadowCourse(rank);
     this.play = createPlay(this.course, DEFAULT_TUNING, { seed });
     this.anim = new ScoutAnimator(sheet);
     const s = this.scout;
@@ -90,7 +98,12 @@ export class ScoutBench {
     return this.steps * MS_PER_STEP;
   }
 
-  reset(): void {
+  /** Start again, optionally with the other rank. */
+  reset(rank: ScoutRank = this.rank): void {
+    if (rank !== this.rank) {
+      this.rank = rank;
+      this.course = meadowCourse(rank);
+    }
     this.play = createPlay(this.course, DEFAULT_TUNING, { seed: 'ember-scout' });
     this.anim = new ScoutAnimator(this.sheet);
     this.notes = [];
@@ -107,6 +120,7 @@ export class ScoutBench {
   /** One simulation step (1/120 s), then the animation follows what happened. */
   step(): void {
     if (this.play.status !== 'playing') return;
+    this.healthBefore = this.play.health;
     tick(this.play);
     this.steps++;
     this.react(drainLog(this.play));
@@ -159,8 +173,8 @@ export class ScoutBench {
       if (!this.scout.defeated) {
         this.anim.hurt(this.now);
         this.note(`Armadillo hit the scout: red recoil (scout health ${this.scout.health})`);
+        this.note('Existing rule: a Skitter Ant that survives a hit knocks the armadillo back (it never does damage)');
       }
-      if (log.some((e) => e.kind === 'damage' && e.cause === 'enemy')) this.note('Existing rule: the scout survived, so it also hurt the armadillo (1) and knocked it back');
     } else if (kind === 'bite') {
       const f = this.anim.frame(this.now);
       if (!f || f.anim !== 'attack') {
@@ -170,20 +184,20 @@ export class ScoutBench {
       } else {
         const target = this.anim.spec('attack').contactFrameIndex ?? 1;
         this.note(`Scout bit the armadillo: knock-back on bite frame ${f.frame}`, f.frame === target);
+        if (this.play.health === this.healthBefore) this.note('No damage: the Skitter Ant only knocks');
       }
     }
   }
 
-  /** Put the resting armadillo on the scout's path, about 1.5 tiles ahead of it. */
+  /** Put the resting armadillo on the scout's path, 1.5 tiles further along it. */
   armadilloAhead(): boolean {
     if (this.play.shot || this.scout.defeated) return false;
     const s = this.scout;
-    const ahead = 1.5;
-    let x = s.x + s.fx * ahead;
-    let y = s.y + s.fy * ahead;
-    // Keep inside the inner field, with room for the ball.
-    x = Math.min(MAX_X, Math.max(1.4, x));
-    y = Math.min(MAX_Y, Math.max(1.4, y));
+    if (!s.path) return false;
+    // A point on the scout's own path (round corners and turnarounds), about half a second ahead.
+    const p = pathAt(s.path, s.pathDist + 1.5);
+    const x = p.x;
+    const y = p.y;
     this.play.ball = { ...this.play.ball, x, y, vx: 0, vy: 0, vz: 0 };
     this.note('Armadillo placed in the scout’s path');
     return true;
@@ -256,11 +270,12 @@ function firstHit(play: PlayState, angle: number, power: number, limit: number):
 
 /**
  * What a step's events say about the scout touching the armadillo:
- * - "hit": the armadillo's own shot damaged the scout (it may hurt back too).
- * - "bite": the scout hurt the armadillo without being damaged itself.
+ * - "hit": the armadillo's own shot damaged the scout.
+ * - "bite": the scout ran into the resting armadillo and knocked it (the
+ *   Skitter Ant does no damage, so the knock is the only sign), or hurt it.
  */
 export function contactKind(log: readonly PlayEvent[]): 'hit' | 'bite' | null {
   if (log.some((e) => (e.kind === 'hit' && e.damage > 0) || e.kind === 'defeat')) return 'hit';
-  if (log.some((e) => e.kind === 'damage' && e.cause === 'enemy')) return 'bite';
+  if (log.some((e) => e.kind === 'knocked' || (e.kind === 'damage' && e.cause === 'enemy'))) return 'bite';
   return null;
 }
