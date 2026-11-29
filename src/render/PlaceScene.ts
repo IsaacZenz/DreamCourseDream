@@ -31,7 +31,7 @@ import { gearBoxes, getPanel, preloadAssets, shared } from './shared';
 import { LIGHT_B, RENDER_SCALE, VIEW_HEIGHT, VIEW_WIDTH, pixelCamera, snapPx } from './config';
 import { LightB, type PointLight, type StandingSprite } from './atmosphere/lightB';
 import { pointLightOf } from './atmosphere/courseLights';
-import { LIGHTS, SKY_B, lampThemeOf, presetFor } from '../content/atmosphere';
+import { LIGHTS, SKY_B, presetFor } from '../content/atmosphere';
 import { labTheme } from '../ui/lightLab';
 
 const UI_TEXT = 0xf0f0f0;
@@ -218,7 +218,7 @@ export class PlaceScene extends Phaser.Scene {
     if (kind === 'crossroads') prefetch(this.options.map((n) => courseJobFor(run, n)).filter((j): j is CourseJob => j !== null));
     this.paint();
     this.updateCamera(true);
-    this.lightB = LIGHT_B && getPanel().lighting ? new LightB(this, this.place.ground, LIGHT_DEPTH, `place-light-${++PlaceScene.lightCount}`) : null;
+    this.lightB = LIGHT_B && getPanel().lighting ? new LightB(this, this.place.ground, LIGHT_DEPTH, `place-light-${++PlaceScene.lightCount}`, getPanel().lightQuality === 'light' ? 'light' : 'full') : null;
     this.drawLight();
   }
 
@@ -226,7 +226,7 @@ export class PlaceScene extends Phaser.Scene {
   private drawLight(): void {
     if (!this.lightB) return;
     const theme = this.theme;
-    const lampTheme = lampThemeOf(theme);
+    const lampTheme = theme;
     const t = this.time.now / 1000;
     const strength = labTheme(getPanel().lightLab, lampTheme).lightStrength;
     const m = shared.manifest;
@@ -248,7 +248,10 @@ export class PlaceScene extends Phaser.Scene {
     const scale = this.canvas.scaleX;
     const cam = this.cameras.main;
     const zoom = cam.zoom / RENDER_SCALE;
-    this.lightB.update(sprites, lights, { ambient: sky.ambient, dir: sky.sun, colour: sky.sunColour }, {
+    const tune = labTheme(getPanel().lightLab, theme);
+    const ambient = sky.ambient.map((c) => c * tune.ambient) as [number, number, number];
+    const colour = sky.sunColour.map((c) => c * tune.sun) as [number, number, number];
+    this.lightB.update(sprites, lights, { ambient, dir: sky.sun, colour }, {
       x: cam.scrollX / scale - this.origin.x,
       y: cam.scrollY / scale - this.origin.y,
       w: VIEW_WIDTH / zoom / scale,

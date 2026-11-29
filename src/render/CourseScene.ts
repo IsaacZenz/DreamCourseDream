@@ -77,7 +77,8 @@ import { THEMES, biomeForRegion, themeForRegion } from '../content/biomes';
 import { pixelText } from './pixelText';
 import { LIGHT_B, VIEW_HEIGHT, VIEW_WIDTH, pixelCamera, snapPx } from './config';
 import { LIGHT_LAYER_NAME, LightB, type StandingSprite } from './atmosphere/lightB';
-import { ENEMY_GLOW, NIGHT_ON_DAY, SKY_B, lampThemeOf } from '../content/atmosphere';
+import { SKY_B } from '../content/atmosphere';
+import { labTheme } from '../ui/lightLab';
 import { COURSE_INTRO } from '../content/places';
 import { goRun, walking } from './nav';
 import practiceGreen from '../content/courses/practice-green.json';
@@ -448,7 +449,7 @@ export class CourseScene extends Phaser.Scene {
     this.tileImgs = [];
     // Round 2b: the region's theme (or the U panel's pick, or ?theme= / ?region= on a test course).
     this.theme = this.pickTheme();
-    this.cameras.main.setBackgroundColor(manifest.themes?.[this.theme === NIGHT_ON_DAY ? 'night' : this.theme]?.sky ?? '#1d2b53');
+    this.cameras.main.setBackgroundColor(manifest.themes?.[this.theme]?.sky ?? '#1d2b53');
     this.drawGround(course);
 
     panel = getPanel();
@@ -672,23 +673,15 @@ export class CourseScene extends Phaser.Scene {
         depth: OVERLAY_DEPTH - 40,
       },
       course,
-      lampThemeOf(this.lightTheme),
+      this.theme,
       String(seed),
       this.play.courseMod?.id === 'darkness',
       getPanel().lightLab,
       !LIGHT_B,
     );
-    if (LIGHT_B) this.lightB = new LightB(this, course, OVERLAY_DEPTH - 40, `lightb-${++CourseScene.lightBCount}`);
+    if (LIGHT_B) this.lightB = new LightB(this, course, OVERLAY_DEPTH - 40, `lightb-${++CourseScene.lightBCount}`, getPanel().lightQuality === 'light' ? 'light' : 'full');
   }
 
-  /**
-   * Option B prototype: `?sky=<theme>` lights the course as that theme while
-   * drawing the art of the course's own theme (e.g. day art lit as night).
-   */
-  private get lightTheme(): string {
-    const sky = new URLSearchParams(window.location.search).get('sky');
-    return LIGHT_B && sky && SKY_B[sky] ? sky : this.theme;
-  }
 
   /** Option B prototype: ground height in tiles. */
   private groundZ(x: number, y: number): number {
@@ -704,15 +697,18 @@ export class CourseScene extends Phaser.Scene {
       if (e.defeated) continue;
       for (const [key, img] of this.objectImgs) if (key === e.uid || key.startsWith(`${e.uid}:seg:`)) enemyImgs.add(img);
     }
-    for (const [img, at] of this.worldOf) if (img.active) sprites.push({ img, ...at, occludes: img !== this.exitImg, ...(enemyImgs.has(img) && { glow: ENEMY_GLOW }) });
+    for (const [img, at] of this.worldOf) if (img.active) sprites.push({ img, ...at, occludes: img !== this.exitImg, ...(enemyImgs.has(img) && { glow: getPanel().lightLab.enemyGlow }) });
     for (const p of this.atmo.standing) sprites.push({ img: p.img, x: p.x, y: p.y, z: this.groundZ(p.x, p.y), occludes: true });
     // The hero's light follows the ball as drawn (between steps), so light and sprite move as one.
     const b = this.ballDrawn ?? ballNow(this.play);
     const glowing = this.play.enemies.filter((e) => !e.defeated && !e.burrowed).map((e) => ({ x: e.x, y: e.y, z: e.z / STEP_HEIGHT / 4, sprite: e.def.sprite }));
     const lights = this.atmo.pointLights(this.time.now, { x: b.x, y: b.y, z: b.z / STEP_HEIGHT / 4 }, glowing, (x, y) => this.groundZ(x, y));
-    const sky = SKY_B[this.lightTheme] ?? SKY_B.day!;
+    const sky = SKY_B[this.theme] ?? SKY_B.day!;
     const dark = this.atmo.darknessAmbient();
-    this.lightB.update(sprites, lights, { ambient: dark ?? sky.ambient, dir: sky.sun, colour: dark ? [0, 0, 0] : sky.sunColour });
+    // The light lab's sliders scale the theme's sky light and sun (1 = the numbers in atmosphere.ts).
+    const tune = labTheme(getPanel().lightLab, this.theme);
+    const ambient = (dark ?? sky.ambient).map((c) => c * tune.ambient) as [number, number, number];
+    this.lightB.update(sprites, lights, { ambient, dir: sky.sun, colour: dark ? [0, 0, 0] : (sky.sunColour.map((c) => c * tune.sun) as [number, number, number]) });
   }
   private drawLights(): void {
     if (this.lightB) return this.drawLightB();
@@ -1139,14 +1135,14 @@ export class CourseScene extends Phaser.Scene {
     if ((this.runMode || this.practiceMode) && session.run) return themeForRegion(session.run.region, session.run.seed);
     const params = new URLSearchParams(window.location.search);
     const t = params.get('theme');
-    if (t && ((THEMES as readonly string[]).includes(t) || (LIGHT_B && t === NIGHT_ON_DAY))) return t;
+    if (t && (THEMES as readonly string[]).includes(t)) return t;
     const n = Number(params.get('region'));
     return n ? themeForRegion(n) : 'day';
   }
 
-  /** The art's theme (null: the plain sprites). Option B's "night on day art" trial draws the day art. */
+  /** The art's theme (null: the plain sprites; night has none of its own, B-Q2). */
   private get artTheme(): string | null {
-    return this.theme === 'day' || this.theme === NIGHT_ON_DAY ? null : this.theme;
+    return this.theme === 'day' ? null : this.theme;
   }
 
   /** The sprite to draw for an id in this course's theme. */

@@ -1107,13 +1107,14 @@ function emit(id: string, img: Image, frameWidth: number, frameHeight: number, f
 
 type Recolour = (r: number, g: number, b: number) => RGB;
 const lum = (r: number, g: number, b: number) => 0.3 * r + 0.59 * g + 0.11 * b;
-const THEMES: Record<string, { sky: string; recolour: Recolour }> = {
+const THEMES: Record<string, { sky: string; recolour?: Recolour }> = {
   // Murky greens and browns, darker water.
   bog: { sky: '#2a3a2c', recolour: (r, g, b) => [r * 0.7 + g * 0.15 + 12, g * 0.72 + r * 0.1 + 6, b * 0.5 + 8] },
   // Grey-purple grass, bare brown earth.
   thornwood: { sky: '#3a2c40', recolour: (r, g, b) => { const l = lum(r, g, b); return [l * 0.8 + r * 0.25, l * 0.62 + g * 0.18, l * 0.78 + b * 0.25]; } },
   // Deep blue shading everywhere.
-  night: { sky: '#0a0c22', recolour: (r, g, b) => { const l = lum(r, g, b); return [l * 0.3 + r * 0.15, l * 0.38 + g * 0.15, l * 0.55 + b * 0.25 + 28]; } },
+  // Owner, 2026-11-28 (option B, B-Q2): night uses the day art, made dark by the light; no recolour.
+  night: { sky: '#0a0c22' },
   // Brown and grey stone.
   underground: { sky: '#1c1610', recolour: (r, g, b) => { const l = lum(r, g, b); return [l * 0.82 + r * 0.12, l * 0.7 + g * 0.08, l * 0.58 + b * 0.08]; } },
   // Owner, 2026-11-21: Starfall, endless mode's own theme: deep purples and indigo under a starry purple sky.
@@ -1147,7 +1148,7 @@ const AMBIENT: Record<string, string> = {
   bog: '#c8d8c0',
   thornwood: '#c8c098',
   starfall: '#7c68a8',
-  night: '#5c6aa0',
+  night: '#3c4a78',
   underground: '#56565e',
   spooky: '#5e5878',
 };
@@ -1167,9 +1168,11 @@ const LIGHT_COLOURS: Record<string, string> = {
 
 function emitThemes(): Record<string, { sky: string; ambient: string }> {
   for (const [theme, t] of Object.entries(THEMES)) {
+    const recolour = t.recolour;
+    if (!recolour) continue;
     for (const [id, e] of [...images]) {
       if (!themed(id) || id.includes('@')) continue;
-      emit(`${id}@${theme}`, recolourImage(e.img, t.recolour), e.frameWidth, e.frameHeight, e.frames, e.anchor, e.heights);
+      emit(`${id}@${theme}`, recolourImage(e.img, recolour), e.frameWidth, e.frameHeight, e.frames, e.anchor, e.heights);
     }
   }
   return Object.fromEntries([['day', { sky: '#1d2b53', ambient: AMBIENT.day! }], ...Object.entries(THEMES).map(([k, t]) => [k, { sky: t.sky, ambient: AMBIENT[k] ?? '#ffffff' }])]);

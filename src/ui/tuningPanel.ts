@@ -8,7 +8,6 @@ import { DEFAULT_TUNING, TUNING_CONTROLS, getTuningValue, setTuningValue, type T
 import { clearTuning, saveTuning } from '../save/tuningStore';
 import { buildLightLab, defaultLightLab, type LightLabValues } from './lightLab';
 import { LIGHT_B } from '../render/config';
-import { NIGHT_ON_DAY } from '../content/atmosphere';
 
 const CSS = `
 #tuning-panel { position: fixed; top: 0; right: 0; bottom: 0; width: 300px; overflow-y: auto; z-index: 10;
@@ -108,8 +107,16 @@ export class TuningPanel {
   wallOverhang = true;
   /** Round 3: draw every map node (off: only the path taken and the next choices). */
   wholeMap = false;
-  /** Round 9L (owner, 2026-11-26): the light map. Off: every theme at normal brightness, no lights. */
-  lighting = new URLSearchParams(window.location.search).get('lighting') !== '0';
+  /**
+   * Round 9L: the lighting. Full: worked out for every screen pixel. Light
+   * (option B, for weaker computers): worked out once per art pixel, about 9 to
+   * 16 times cheaper, with shadow edges on the art grid. Off: every theme at
+   * normal brightness, no lights. `?lighting=0` or `?lighting=light` in the address.
+   */
+  lightQuality: 'full' | 'light' | 'off' = lightQualityFromUrl();
+  get lighting(): boolean {
+    return this.lightQuality !== 'off';
+  }
   /** Round 9L: the light lab's live numbers, the theme on screen, and how to redraw the light (replace: place the lights again). */
   readonly lightLab: LightLabValues = defaultLightLab();
   lightTheme = 'day';
@@ -159,8 +166,7 @@ export class TuningPanel {
       scenery.textContent = this.showScenery ? 'Hide scenery' : 'Show scenery';
     });
     const theme = document.createElement('select');
-    // Option B prototype: also "night on day art" (the day art lit as night by the shader).
-    for (const t of ['', ...THEMES, ...(LIGHT_B ? [NIGHT_ON_DAY] : [])]) {
+    for (const t of ['', ...THEMES]) {
       const o = document.createElement('option');
       o.value = t;
       o.textContent = t ? `Theme: ${t}` : 'Theme: by region';
@@ -197,12 +203,19 @@ export class TuningPanel {
       whole.textContent = `Show the whole map: ${this.wholeMap ? 'ON' : 'off'}`;
       this.onMap?.();
     });
-    const lighting = this.button(`Lighting: ${this.lighting ? 'ON' : 'off'}`, () => {
-      this.lighting = !this.lighting;
-      lighting.textContent = `Lighting: ${this.lighting ? 'ON' : 'off'}`;
+    const order = LIGHT_B ? (['full', 'light', 'off'] as const) : (['full', 'off'] as const);
+    const lighting = this.button(`Lighting: ${this.lightQuality}`, () => {
+      this.lightQuality = order[(order.indexOf(this.lightQuality as never) + 1) % order.length]!;
+      lighting.textContent = `Lighting: ${this.lightQuality}`;
       this.onTheme?.();
     });
-    head.append(copy, reset, scenery, theme, bot, mapScreen, bumps, walls, overhang, whole, lighting);
+    // Owner, 2026-11-29: frames per second, to see whether a computer keeps up.
+    const fps = document.createElement('p');
+    setInterval(() => {
+      const loop = (window as unknown as { __game?: { loop: { actualFps: number } } }).__game?.loop;
+      if (loop && this.visible) fps.textContent = `Frames per second: ${Math.round(loop.actualFps)}`;
+    }, 500);
+    head.append(copy, reset, scenery, theme, bot, mapScreen, bumps, walls, overhang, whole, lighting, fps);
     this.root.appendChild(head);
     const lab = buildLightLab(this.lightLab, () => this.lightTheme, (replace) => (replace ? this.onTheme?.() : this.onLight?.(false)), (text, onClick) => this.button(text, onClick));
     this.labRefresh = lab.refresh;
@@ -399,4 +412,10 @@ export class TuningPanel {
     row.value.textContent = String(Math.round(v * 1000) / 1000);
     row.name.classList.toggle('changed', v !== getTuningValue(DEFAULT_TUNING, key));
   }
+}
+
+/** The lighting setting from the address: `?lighting=0` off, `?lighting=light` light, otherwise full. */
+function lightQualityFromUrl(): 'full' | 'light' | 'off' {
+  const q = new URLSearchParams(window.location.search).get('lighting');
+  return q === '0' || q === 'off' ? 'off' : q === 'light' ? 'light' : 'full';
 }

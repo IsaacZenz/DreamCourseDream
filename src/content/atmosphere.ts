@@ -130,18 +130,9 @@ export const SKY_B: Readonly<Record<string, SkyB>> = {
   day: { ambient: [0.52, 0.55, 0.62], sun: [-0.62, -0.18, 0.76], sunColour: [0.62, 0.58, 0.5] },
   bog: { ambient: [0.6, 0.66, 0.6], sun: [-0.5, -0.3, 0.8], sunColour: [0.4, 0.42, 0.34] },
   thornwood: { ambient: [0.48, 0.46, 0.5], sun: [-0.75, -0.45, 0.48], sunColour: [0.78, 0.62, 0.42] },
-  night: { ambient: [0.36, 0.4, 0.6], sun: [0.35, -0.75, 0.56], sunColour: [0.22, 0.26, 0.42] },
+  // Owner, 2026-11-28 (B-Q2): night is the day art made dark by this light (the old "night-on-day" trial).
+  night: { ambient: [0.16, 0.2, 0.4], sun: [0.35, -0.75, 0.56], sunColour: [0.14, 0.18, 0.34] },
   starfall: { ambient: [0.44, 0.36, 0.6], sun: [0.3, -0.7, 0.65], sunColour: [0.26, 0.2, 0.4] },
   underground: { ambient: [0.34, 0.34, 0.38], sun: [0, 0, 1], sunColour: [0, 0, 0] },
   spooky: { ambient: [0.34, 0.4, 0.38], sun: [0.2, -0.8, 0.55], sunColour: [0.12, 0.18, 0.16] },
-  // Trial: night made by the light alone, over the day theme's art (`?theme=day&sky=night-on-day`).
-  'night-on-day': { ambient: [0.16, 0.2, 0.4], sun: [0.35, -0.75, 0.56], sunColour: [0.14, 0.18, 0.34] },
 };
-
-/** Option B trial theme: the day art, lit as night by the shader (owner's question B-Q2). */
-export const NIGHT_ON_DAY = 'night-on-day';
-
-/** The theme whose lamps a sky trial uses ("night-on-day" places night's lamps). */
-export function lampThemeOf(sky: string): string {
-  return sky.replace(/-on-day$/u, '');
-}

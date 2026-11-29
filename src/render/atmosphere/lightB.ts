@@ -347,6 +347,12 @@ export class LightB {
   private readonly gridW: number;
   private readonly gridH: number;
   private readonly zMax: number;
+  /**
+   * The "light" setting (owner, 2026-11-29, for weaker computers): the shader
+   * draws into a small picture with one pixel per art pixel, shown stretched
+   * over the screen; about 9 to 16 times less work than one per screen pixel.
+   */
+  private readonly lowRes: Phaser.GameObjects.Image | null = null;
   private state = {
     scroll: [0, 0],
     view: [VIEW_WIDTH, VIEW_HEIGHT],
@@ -360,7 +366,7 @@ export class LightB {
     occCount: 0,
   };
 
-  constructor(scene: Phaser.Scene, course: Course, depth: number, key: string) {
+  constructor(scene: Phaser.Scene, course: Course, depth: number, key: string, quality: 'full' | 'light' = 'full') {
     this.scene = scene;
     this.gridW = course.width;
     this.gridH = course.height;
@@ -442,16 +448,29 @@ export class LightB {
       .setDepth(depth)
       .setName(LIGHT_LAYER_NAME);
     registerLightBlend(scene.game);
-    if (blend2x >= 0) this.shader.setBlendMode(blend2x);
+    if (quality === 'light') {
+      // The shader still renders each frame (it stays on the display list), but into its own picture.
+      this.shader.setRenderToTexture(`${key}-lo`);
+      scene.textures.get(`${key}-lo`).setFilter(Phaser.Textures.FilterMode.NEAREST);
+      this.lowRes = scene.add
+        .image(0, 0, `${key}-lo`)
+        .setOrigin(0, 0)
+        .setScrollFactor(0)
+        .setDepth(depth + 0.5)
+        .setName(LIGHT_LAYER_NAME);
+      if (blend2x >= 0) this.lowRes.setBlendMode(blend2x);
+    } else if (blend2x >= 0) this.shader.setBlendMode(blend2x);
   }
 
   destroy(): void {
     this.shader.destroy();
     this.mask.destroy();
+    this.lowRes?.destroy();
   }
 
   setVisible(on: boolean): void {
     this.shader.setVisible(on);
+    this.lowRes?.setVisible(on);
   }
 
   /** Update for this frame: what stands where, the lights, and the sun. */
@@ -466,11 +485,24 @@ export class LightB {
     const st = this.state;
     // The camera's own zoom (the opening zoom, the overview): the screen shows 384 x 216 divided by it.
     const zoom = cam.zoom / RENDER_SCALE;
-    this.shader.setSize(VIEW_WIDTH / zoom, VIEW_HEIGHT / zoom);
-    const sx = view?.x ?? cam.scrollX;
-    const sy = view?.y ?? cam.scrollY;
-    const vw = view?.w ?? VIEW_WIDTH / zoom;
-    const vh = view?.h ?? VIEW_HEIGHT / zoom;
+    let sx = view?.x ?? cam.scrollX;
+    let sy = view?.y ?? cam.scrollY;
+    let vw = view?.w ?? VIEW_WIDTH / zoom;
+    let vh = view?.h ?? VIEW_HEIGHT / zoom;
+    if (this.lowRes) {
+      // One texel per art pixel of the course, lined up with the art's grid: start at a whole art pixel,
+      // one texel wider and taller, and shift the picture back by the camera's fraction of a pixel.
+      // `k` turns the course's pixels into this screen's units (1, or the walking places' picture scale).
+      const k = (VIEW_WIDTH / zoom) / vw;
+      const fx = sx - Math.floor(sx);
+      const fy = sy - Math.floor(sy);
+      sx = Math.floor(sx);
+      sy = Math.floor(sy);
+      vw = Math.ceil(vw) + 1;
+      vh = Math.ceil(vh) + 1;
+      this.shader.setSize(vw, vh);
+      this.lowRes.setPosition(-fx * k, -fy * k).setDisplaySize(vw * k, vh * k);
+    } else this.shader.setSize(VIEW_WIDTH / zoom, VIEW_HEIGHT / zoom);
     st.scroll = [sx, sy];
     st.view = [vw, vh];
     const mx = Math.round(sx);

@@ -261,6 +261,13 @@ What it does: ray-marched terrain, sun or moon shadows, up to 16 lamps with shad
 
 Measured by stepping the game frame by frame while the bot shoots (3 screen pixels per art pixel, 60 fps): frame-to-frame unevenness of the camera fell from about 1.3 to 0.4 screen pixels, and of the ball on screen from about 2.0 to 0.8. The walking places get the smooth camera; the hero there still steps in art pixels, because the place is drawn onto one art-sized picture (its 1.25 zoom).
 
+### 9.4b Step B2 (owner: "proceed", 2026-11-29)
+
+Built in four parts; Defaults used where the plan left a choice (as CLAUDE.md asks):
+
+- **B2a, measuring and a lighter setting.** The U panel shows frames per second. Lighting is **full / light / off** (`?lighting=light` or `?lighting=0` in the address). *Light* (Default meaning): the light is worked out once per art pixel into a small picture that is stretched over the screen, shifted by the camera's fraction of a pixel so it lines up with the art. About 9 to 16 times less work; shadow edges fall on the art grid. Measured in the test browser: 132 ms a frame against 876 ms for *full*. The light lab's option B sliders: sky light, sun or moon, lamp strength, how many lamps (by theme), enemy glow (all).
+- **B2b, night drawn with the day art** (B-Q2). The art tool no longer makes a darkened night palette; night uses the plain art and the sky settings of the old "night-on-day" trial, which is gone from the theme list. Underground, spooky and Starfall keep their own palettes (Default): theirs are materials (stone, pale greens, purples), not just darkness. Option A's light map (`?light=a`) darkens the now-bright night art more to match.
+
 ### 9.5 Questions for the owner
 
 **Owner, 2026-11-28: signed off; all four take their Defaults** (full screen size; dark themes drawn with the day art and made dark by the light; a simplified option B as the light setting; steps B1 to B4 in order).
