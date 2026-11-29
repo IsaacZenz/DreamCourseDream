@@ -289,6 +289,7 @@ Built to the sheet's section 2.4 with its starting numbers; Defaults used where 
 - **Data:** `AIR_B` in `src/content/atmosphere.ts` (amounts 0 to 1 and colours per theme). **Light lab:** six new sliders per theme (fog, haze, cloud shadows, light shafts, glow round lights, sparkle); "Copy light numbers" now also gives the theme's `AIR_B` line. **U panel:** "Air (fog, haze, shafts...)" switch (`?air=0` starts it off). The air needs lighting on (full or light).
 - **Speed** (test browser, software graphics, `?course=1`): *light* 148 ms a frame with the air, 149 without (no measurable cost); *full* 657 ms with, 531 without (about a quarter more). The owner's laptop is the real test.
 - Display only: nothing in `src/sim/` or `src/gen/` changed. 4 new tests (615 in total).
+- **Signed off** by the owner on 2026-11-29 ("approved. merge"). Merged into main.
 
 ### 9.5 Questions for the owner
 
