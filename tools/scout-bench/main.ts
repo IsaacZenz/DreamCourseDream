@@ -24,9 +24,9 @@ const SHEET = sheetJson as unknown as AnimSheet;
 /** One ground contact point for every scout state: the feet line of the 22 x 22 canvas, centred. */
 const SCOUT_ANCHOR: [number, number] = [11, 18];
 
-const gameUrls = import.meta.glob('../../assets/sprites/{tile-grass,face-earth-left,face-earth-right,exit,ball,ball-shadow,armadillo,armadillo-left,flag-pole,rank-veteran}.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const gameUrls = import.meta.glob('../../assets/sprites/{tile-grass,face-earth-left,face-earth-right,exit,ball,ball-shadow,armadillo,armadillo-left,grave-round,rank-veteran}.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const scoutUrls = import.meta.glob('../../art/source/ember-scout-v1/sprites/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const NEEDED = ['tile-grass', 'face-earth-left', 'face-earth-right', 'exit', 'ball', 'ball-shadow', 'armadillo', 'armadillo-left', 'flag-pole', 'rank-veteran'];
+const NEEDED = ['tile-grass', 'face-earth-left', 'face-earth-right', 'exit', 'ball', 'ball-shadow', 'armadillo', 'armadillo-left', 'grave-round', 'rank-veteran'];
 
 function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((ok, fail) => {
@@ -117,9 +117,9 @@ async function main(): Promise<void> {
         },
       });
     } else {
-      // Removed: the flag pole the game leaves behind shows from now on.
+      // Removed: the marker the game leaves behind (a gravestone since 2026-11-29) shows from now on.
       for (const fl of play.flags) {
-        things.push({ key: fl.x + fl.y, paint: () => { const p = project(fl.x, fl.y, fl.z / STEP_HEIGHT); draw('flag-pole', fl.raised ? 'raised' : 'lowered', p.x, p.y); } });
+        things.push({ key: fl.x + fl.y, paint: () => { const p = project(fl.x, fl.y, fl.z / STEP_HEIGHT); draw(fl.def.sprite, fl.raised ? 'raised' : 'lowered', p.x, p.y); } });
       }
     }
     const b = play.shot?.ball ?? play.ball;

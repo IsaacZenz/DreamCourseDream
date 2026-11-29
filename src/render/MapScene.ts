@@ -9,7 +9,7 @@ import { BLUE_STARS } from '../content/progress';
 import { generateRunMap } from '../gen/runMap';
 import { prefetch } from './genQueue';
 import { courseModFor, courseJobFor, type CourseJob, LAST_TOWN, addUpgrade, bossBlueStars, bossOf, bossHealthFor, keepGoing, sizeFor, startRegion, takeBossReward, budgetFor, choices, debugAddStars, debugSetCountdown, enterNode, rewardFor, rowOf, runStats, mapVisible, setGear, typeOf, type MapNode, type RunState } from '../sim/run';
-import { VIEW_HEIGHT, VIEW_WIDTH } from './config';
+import { VIEW_HEIGHT, VIEW_WIDTH, pixelCamera } from './config';
 import { pixelText } from './pixelText';
 import { BOSS_FIGHTS, debugBossFight, newRunSeed, persist, session, startRun } from './runSession';
 import { getPanel, preloadAssets, shared } from './shared';
@@ -82,6 +82,8 @@ export class MapScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Option B: a screen-sized canvas, the art scaled by a whole number (config.ts).
+    pixelCamera(this.cameras.main);
     preloadAssets(this);
     const run = session.run;
     this.cameras.main.setBackgroundColor('#1d2b53');

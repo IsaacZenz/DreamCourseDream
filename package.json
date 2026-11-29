@@ -18,6 +18,7 @@
     "arenas": "node tools/arena-check.ts",
     "balance": "node tools/balance.ts",
     "art:b1b": "node tools/walls-from-b1b.ts",
+    "build:packed": "npm run build && node tools/pack-dist.ts",
     "art:b1b-v3": "node tools/walls-b1b-v3.ts",
     "bench:scout": "vite --config tools/scout-bench/vite.config.ts",
     "bench:scout:build": "vite build --config tools/scout-bench/vite.config.ts && node tools/scout-bench/inline.ts"

@@ -7,7 +7,7 @@
 import Phaser from 'phaser';
 import { GEAR, GEAR_CATEGORIES } from '../content/gear';
 import { buyUpgrade } from '../sim/profile';
-import { VIEW_HEIGHT, VIEW_WIDTH } from './config';
+import { VIEW_HEIGHT, VIEW_WIDTH, pixelCamera } from './config';
 import { pixelText } from './pixelText';
 import { drawRows, progressRows, type MenuRow } from './progressMenu';
 import { BOSS_FIGHTS, continueRun, debugBossFight, debugRegionTwo, newRunSeed, persist, resetProgress, session, startRun } from './runSession';
@@ -38,6 +38,8 @@ export class BurrowScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Option B: a screen-sized canvas, the art scaled by a whole number (config.ts).
+    pixelCamera(this.cameras.main);
     // An address that names a course or a run (?course=, ?run=, #<course id>) goes straight to it, for testing.
     if (!openedFromUrl) {
       openedFromUrl = true;

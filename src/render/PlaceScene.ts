@@ -30,7 +30,11 @@ import { goRun } from './nav';
 import { pixelText } from './pixelText';
 import { BOSS_FIGHTS, debugBossFight, persist, session } from './runSession';
 import { gearBoxes, getPanel, preloadAssets, shared } from './shared';
-import { VIEW_HEIGHT, VIEW_WIDTH } from './config';
+import { LIGHT_B, RENDER_SCALE, VIEW_HEIGHT, VIEW_WIDTH, pixelCamera, snapPx } from './config';
+import { LightB, type PointLight, type StandingSprite } from './atmosphere/lightB';
+import { pointLightOf } from './atmosphere/courseLights';
+import { BLOB, LIGHTS, SKY_B, presetFor } from '../content/atmosphere';
+import { labAir, labTheme } from '../ui/lightLab';
 
 const UI_TEXT = 0xf0f0f0;
 const UI_DIM = 0xa0a8c0;
@@ -43,6 +47,8 @@ const BOSS_RED = 0xe84040;
 const ZOOM = WALK.cameraZoom;
 const STEP = 1 / 60;
 const UI_DEPTH = 1000;
+/** Option B: the light sits over the place's picture (depth 0) and under every card and the HUD. */
+const LIGHT_DEPTH = 500;
 /** The address's ?place= testing aid is used once per page load. */
 let urlAidUsed = false;
 
@@ -152,6 +158,17 @@ export class PlaceScene extends Phaser.Scene {
   private canvas!: Phaser.GameObjects.RenderTexture;
   /** Where the place's own (0, 0) sits on that picture. */
   private origin = { x: 0, y: 0 };
+  /**
+   * Option B (owner, 2026-11-29): light and shadow in the walking places too.
+   * The things that stand (and cast shadows), the lamp posts and fireflies.
+   */
+  private lightB: LightB | null = null;
+  private standing: { img: Phaser.GameObjects.Image; x: number; y: number; radius?: number }[] = [];
+  private lamps: { x: number; y: number }[] = [];
+  private fireflies: { x: number; y: number }[] = [];
+  private static lightCount = 0;
+  /** The light shader's soft shadow under the hero: off while the hero is down in the arrival hatch. */
+  private heroBlob = true;
   /** Owner, 2026-11-29: the surface and sky around the place. */
   private surroundings!: Surroundings;
 
@@ -168,6 +185,8 @@ export class PlaceScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Option B: a screen-sized canvas, the art scaled by a whole number (config.ts).
+    pixelCamera(this.cameras.main);
     preloadAssets(this);
     const run = session.run;
     if (!run) return void this.scene.start('burrow');
@@ -216,6 +235,59 @@ export class PlaceScene extends Phaser.Scene {
     if (kind === 'crossroads') prefetch(this.options.map((n) => courseJobFor(run, n)).filter((j): j is CourseJob => j !== null));
     this.paint();
     this.updateCamera(true);
+    // Step B2: the sun and the lights that never move (lit lamps, fireflies) have their ground shadows baked once.
+    this.lightB =
+      LIGHT_B && getPanel().lighting
+        ? new LightB(this, this.place.ground, LIGHT_DEPTH, `place-light-${++PlaceScene.lightCount}`, getPanel().lightQuality === 'light' ? 'light' : 'full', {
+            sunDir: (SKY_B[this.theme] ?? SKY_B.day!).sun,
+            lights: this.placeLights(0).filter((l) => l.fixed),
+          })
+        : null;
+    this.drawLight();
+  }
+
+  /** The place's lights at time `t` (seconds): lamps and the hero's light in dark themes, fireflies always. */
+  private placeLights(t: number): PointLight[] {
+    const theme = this.theme;
+    const strength = labTheme(getPanel().lightLab, theme).lightStrength;
+    const m = shared.manifest;
+    const tiles = (x: number, y: number) => this.groundZ(x, y) / 4;
+    const lights: PointLight[] = [];
+    const add = (l: PointLight | null, fixed = false) => l && lights.push(fixed ? { ...l, fixed } : l);
+    const lampHead = (LIGHTS.get('lamp-post')?.headPx ?? 0) / 16;
+    const w = this.walker;
+    // Lamps are lit, and the hero carries a light, only in the dark themes (as on courses).
+    if (presetFor(theme).dark) {
+      this.lamps.forEach((l, i) => add(pointLightOf(m, 'lamp-post', l.x, l.y, tiles(l.x, l.y) + lampHead, t, i * 1.7, strength), true));
+      if (w) add(pointLightOf(m, 'hero', w.x, w.y, tiles(w.x, w.y) + 0.7, t, 0, strength));
+    }
+    this.fireflies.forEach((f, i) => add(pointLightOf(m, 'fireflies', f.x, f.y, tiles(f.x, f.y) + 0.6, t, 40 + i * 2.3, strength), true));
+    return lights;
+  }
+
+  /** Option B (owner, 2026-11-29): this frame's light and shadow over the place. */
+  private drawLight(): void {
+    if (!this.lightB) return;
+    const theme = this.theme;
+    const tiles = (x: number, y: number) => this.groundZ(x, y) / 4;
+    const lights = this.placeLights(this.time.now / 1000);
+    const w = this.walker;
+    const sprites: StandingSprite[] = this.standing.map((s) => ({ img: s.img, x: s.x, y: s.y, z: tiles(s.x, s.y), occludes: true, ...(s.radius !== undefined && { radius: s.radius }) }));
+    sprites.push({ img: this.hero, x: w.x, y: w.y, z: tiles(w.x, w.y), occludes: true });
+    const sky = SKY_B[theme] ?? SKY_B.day!;
+    // The place is drawn on a picture scaled by `scale` and shifted by `origin`: the part of the place on screen.
+    const scale = this.canvas.scaleX;
+    const cam = this.cameras.main;
+    const zoom = cam.zoom / RENDER_SCALE;
+    const tune = labTheme(getPanel().lightLab, theme);
+    const ambient = sky.ambient.map((c) => c * tune.ambient) as [number, number, number];
+    const colour = sky.sunColour.map((c) => c * tune.sun) as [number, number, number];
+    this.lightB.update(sprites, lights, { ambient, dir: sky.sun, colour }, {
+      x: cam.scrollX / scale - this.origin.x,
+      y: cam.scrollY / scale - this.origin.y,
+      w: VIEW_WIDTH / zoom / scale,
+      h: VIEW_HEIGHT / zoom / scale,
+    }, this.heroBlob ? [{ x: w.x, y: w.y, r: BLOB.walker, dark: BLOB.dark }] : [], getPanel().air ? labAir(getPanel().lightLab, theme) : null);
   }
 
   // -------------------------------------------------------------------------
@@ -302,6 +374,9 @@ export class PlaceScene extends Phaser.Scene {
     this.animatedTiles = [];
     this.sceneryAnims = [];
     this.bigProps = [];
+    this.standing = [];
+    this.lamps = [];
+    this.fireflies = [];
     const g = this.place.ground;
     // Owner, 2026-11-26: organic wall textures, the same every time this place is shown in this run.
     const run = session.run;
@@ -362,7 +437,8 @@ export class PlaceScene extends Phaser.Scene {
       const { x, y } = o;
       const q = this.onGround(x, y);
       const sprite = looks.get(o) ?? o.def.sprite;
-      this.image(sprite, m.sprites[this.sprite(sprite)]?.frames[0] ?? 'idle', q.x, q.y, this.standingDepth(x, y));
+      const img = this.image(sprite, m.sprites[this.sprite(sprite)]?.frames[0] ?? 'idle', q.x, q.y, this.standingDepth(x, y));
+      this.standing.push({ img, x, y });
     }
     // Scenery, lying on the ground; fireflies float and flicker.
     g.scenery.forEach((s, k) => {
@@ -371,6 +447,7 @@ export class PlaceScene extends Phaser.Scene {
       const depth = def.floats ? this.standingDepth(s.x, s.y) + 0.2 : tileDepth(Math.floor(s.x), Math.floor(s.y), 'arrow') + 0.5;
       const img = this.image(def.sprite, m.sprites[this.sprite(def.sprite)]?.frames[0] ?? 'idle', q.x, q.y, depth);
       if (def.frameMs) this.sceneryAnims.push({ img, id: this.sprite(def.sprite), frameMs: def.frameMs, offset: k * 97 });
+      if (s.id === 'fireflies') this.fireflies.push({ x: s.x, y: s.y });
     });
     // Props: buildings, signposts, lamps, the gate, the chest.
     for (const p of this.place.props) {
@@ -382,12 +459,14 @@ export class PlaceScene extends Phaser.Scene {
       if (fp?.kind === 'box' && fp.hx >= 0.5) {
         const img = this.image(def.sprite, frame, q.x, q.y, this.standingDepth(p.x + fp.hx - 0.05, p.y + fp.hy - 0.05), !!def.themed);
         this.bigProps.push({ img, minX: p.x - fp.hx, maxX: p.x + fp.hx, minY: p.y - fp.hy, maxY: p.y + fp.hy });
+        this.standing.push({ img, x: p.x, y: p.y, radius: Math.max(fp.hx, fp.hy) });
       } else if (p.id === 'tee-mat' || p.id === 'arrival-hatch') {
         // Flat on the ground, walked over.
         const img = this.image(def.sprite, p.id === 'arrival-hatch' ? 'closed' : frame, q.x, q.y, tileDepth(Math.floor(p.x), Math.floor(p.y), 'arrow'), false);
         if (p.id === 'arrival-hatch') this.hatchImg = img;
       }
-      else this.image(def.sprite, frame, q.x, q.y, this.standingDepth(p.x, p.y), !!def.themed);
+      else this.standing.push({ img: this.image(def.sprite, frame, q.x, q.y, this.standingDepth(p.x, p.y), !!def.themed), x: p.x, y: p.y });
+      if (p.id === 'lamp') this.lamps.push({ x: p.x, y: p.y });
     }
     // Owner, 2026-11-22: each path's destination icon floats out in space just past its end, between the posts.
     for (const s of this.signs) {
@@ -449,7 +528,9 @@ export class PlaceScene extends Phaser.Scene {
     this.hero.setOrigin(entry.anchor[0] / entry.frameWidth, entry.anchor[1] / entry.frameHeight);
     this.hero.setPosition(Math.round(p.x), Math.round(p.y));
     this.heroGround = { x: Math.round(p.x), y: Math.round(p.y) };
-    this.heroShadow.setPosition(Math.round(p.x), Math.round(p.y)).setVisible(true);
+    // Option B: the light shader draws this patch instead (a sprite among the tiles gets cut along their edges).
+    this.heroShadow.setPosition(Math.round(p.x), Math.round(p.y)).setVisible(!this.lightB);
+    this.heroBlob = true;
     // In front of or behind each building by which side of its footprint the armadillo is on.
     let depth = this.standingDepth(w.x, w.y);
     const r = 0.15;
@@ -520,7 +601,8 @@ export class PlaceScene extends Phaser.Scene {
     // Below the hatch's surface the ball is out of sight: show only the part above it.
     if (lift < 0) this.hero.setCrop(0, 0, e.frameWidth, Math.max(0, e.anchor[1] + lift));
     else this.hero.setCrop();
-    this.heroShadow.setPosition(Math.round(p.x), Math.round(p.y)).setVisible(lift > 0);
+    this.heroShadow.setPosition(Math.round(p.x), Math.round(p.y)).setVisible(lift > 0 && !this.lightB);
+    this.heroBlob = lift > 0;
     const depth = this.standingDepth(w.x, w.y);
     this.hero.setDepth(depth);
     this.heroShadow.setDepth(depth - 0.01);
@@ -563,7 +645,8 @@ export class PlaceScene extends Phaser.Scene {
     const clamp = (v: number, lo: number, hi: number) => (hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v)));
     this.camX = clamp(this.camX, 0, bw - VIEW_WIDTH);
     this.camY = clamp(this.camY, 8 * scale, bh - VIEW_HEIGHT + 8);
-    cam.setScroll(Math.round(this.camX), Math.round(this.camY));
+    // Owner, 2026-11-29 (smooth movement): the camera moves in screen pixels, not whole art pixels.
+    cam.setScroll(snapPx(this.camX, true), snapPx(this.camY, true));
   }
 
   private toggleOverview(): void {
@@ -601,6 +684,7 @@ export class PlaceScene extends Phaser.Scene {
     this.drawHero();
     this.paint();
     this.updateCamera();
+    this.drawLight();
     this.updateNear();
   }
 

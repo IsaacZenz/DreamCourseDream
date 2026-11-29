@@ -165,7 +165,11 @@ export interface CloudDef {
   readonly driftCost: number;
 }
 
-/** The flag pole a defeated enemy leaves (FEATURES.md section 6). Not placed in course files. */
+/**
+ * The marker a defeated enemy leaves (FEATURES.md section 6). Not placed in
+ * course files. Called a "flag" in the code; since 2026-11-29 it is shown as a
+ * gravestone (owner): "raised" is the stone standing, "lowered" is it crumbled.
+ */
 export interface FlagDef {
   readonly kind: 'flag';
   readonly id: string;
@@ -174,6 +178,8 @@ export interface FlagDef {
   readonly shape: ObjectShape;
   readonly height: number;
   readonly bounce: number;
+  /** Looks to pick from, one per stone (display only); `sprite` stays the first. */
+  readonly variants?: readonly string[];
 }
 
 /** What an enemy does for each sentinel trigger (DESIGN.md section 8). */
@@ -468,8 +474,18 @@ const defs: readonly ObjectDef[] = [
   // Thunder cloud (section 6, owner decisions 2026-11-14).
   { kind: 'cloud', id: 'thunder-cloud', name: 'Thunder cloud', sprite: 'thunder-cloud', half: 0.5, zapHeight: 0.5, damage: 1, throwSpeed: 6, throwHop: 2, driftSpeed: 1, cost: 2, driftCost: 3 },
 
-  // The flag pole a defeated enemy leaves (owner, 2026-11-14). As tall as the tree stump.
-  { kind: 'flag', id: 'flag-pole', name: 'Flag pole', sprite: 'flag-pole', shape: { kind: 'round', r: 0.08 }, height: 1.5, bounce: 0.75 },
+  // The marker a defeated enemy leaves (owner, 2026-11-14). As tall as the tree stump.
+  // Owner, 2026-11-29: shown as a gravestone in one of three looks; the rules are unchanged.
+  {
+    kind: 'flag',
+    id: 'flag-pole',
+    name: 'Gravestone',
+    sprite: 'grave-round',
+    variants: ['grave-round', 'grave-cross', 'grave-obelisk'],
+    shape: { kind: 'round', r: 0.08 },
+    height: 1.5,
+    bounce: 0.75,
+  },
 
   // Enemies (section 4). Owner, 2026-11-14: every enemy is worth 1 star for now.
   {

@@ -247,7 +247,9 @@ id, name, sprite id, size in tiles, whether it blocks the ball, contact effect, 
 
 Moving obstacles run in real time like patrollers, including while the player aims.
 
-### Flag pole left by a defeated enemy
+### Gravestone (was: flag pole) left by a defeated enemy
+
+**Decided (owner, 2026-11-29): the flag pole is shown as a gravestone.** Looks only; every rule below is unchanged (it is still called a "flag" in the code). Each stone is one of three looks, picked at random from where it stands (display only, so the seed is untouched): a classic rounded headstone, a stone cross and a small obelisk; stones close together get different looks. A defeat shows a puff and the stone rises out of a mound of earth, with the star floating above. "The flag slides down" now reads as **the gravestone crumbles** into a stub and rubble, with chips flying; the ball touching the rubble puts the stone back up the same way as a defeat. Sprites `grave-round`, `grave-cross`, `grave-obelisk` (frames `raised` and `lowered`) and `grave-chip`.
 
 **Decided (owner, 2026-11-14):**
 
@@ -510,6 +512,20 @@ Build in Milestone 3.
 - **Course modifiers** (Milestone 8, optional): a course may roll one rule change, such as wind, low gravity, or darkness that shortens the guide. Each is a set of modifiers and has a budget cost. **Built in round 2b (owner, 2026-11-21):** wind (cost 2), low gravity (60%, in the air; cost 1), darkness (half guide; cost 2); 0% of courses in region 1, 20% in region 2, 30% in region 3 and endless; never on boss fights.
 - **Biomes (round 2b):** Meadow (region 1, unchanged), Bog (region 2), Thornwood (region 3); endless regions take them in turn.
 - **Unlocks:** new content enters the pool through blue star unlocks (section 10) and by beating each boss for the first time.
+
+## 16. Light and atmosphere (Milestone 9, round 9L)
+
+**Decided (owner, 2026-11-26):** sheet `docs/plans/milestone-9-light.md`, signed off with option A (light drawn at the game's own 384 x 216) and option B (full-size light) in reserve. Looks only: no light changes a rule, the physics, the generator or the course check.
+
+- **Template, a light** (`src/content/atmosphere.ts`, `LIGHT_LIST`): id, radius in tiles, strength (0 to 1), motion (still, pulse, gentle, strong), lamp height for tall lights, its prop sprite, and how much it glows on top. Its colour is in the asset manifest (`lights`).
+- **Template, a theme's look** (`ATMOSPHERE`): dark or bright, ambient and light-strength multipliers, placed lights per 100 tiles, share of dead trees with a lantern. Its ambient colour is in the manifest (`themes.<theme>.ambient`).
+- **Starter set (built in step L1):** fireflies, glow mushroom, ground lantern, lamp post, tree lantern, the exit, the hero, the Glowmoth. Dark themes: night, underground, spooky, Starfall.
+- **Where lights go:** the course screen places them from the course, the theme and the course's seed, with their own random stream. Not in the generator: the generator doesn't know the theme, and adding to its random draws would change every course.
+- The **Darkness** course modifier is drawn with the light map when lighting is on (the hero's light instead of the old fade).
+- **Decided (owner, 2026-11-28, B-Q2): night is drawn with the day art**, made dark by the light; the other dark themes keep their own palettes.
+- **Decided (owner, 2026-11-29): the walking places (crossroads, towns, caches) have the same light and shadow as courses.** Sun or moon shadows from the hero, buildings, signposts, lamp posts, the chest, the gate, rocks, stumps and trees; in dark themes the lamp posts are lit and the hero carries a light; fireflies glow. (Option B.)
+- **Decided (owner, 2026-11-29): enemies glow faintly** so they never vanish in dark areas: an enemy is never lit darker than `ENEMY_GLOW` (0.45, in `src/content/atmosphere.ts`) of how it is drawn. The glow lights only the enemy, not the ground, so lamps still cast its shadow; in daylight it changes nothing. (Option B.)
+- **Built (step B3, owner: "proceed", 2026-11-29): the air.** Fog in low ground (bog and spooky thick, day none), haze towards the top of the view, cloud shadows (day, Thornwood), light shafts (day, Thornwood, faint at night), a small glow round every light, sparkle on water and ice. Numbers per theme in `AIR_B` (`src/content/atmosphere.ts`), tunable in the light lab; an Air switch in the U panel. Fog is half as thick over the hero, enemies and pickups so they stay readable. (Option B.)
 
 ---
 

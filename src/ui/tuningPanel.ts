@@ -6,6 +6,8 @@
 import { THEMES } from '../content/biomes';
 import { DEFAULT_TUNING, TUNING_CONTROLS, getTuningValue, setTuningValue, type Tuning } from '../content/tuning';
 import { clearTuning, saveTuning } from '../save/tuningStore';
+import { buildLightLab, defaultLightLab, type LightLabValues } from './lightLab';
+import { LIGHT_B } from '../render/config';
 
 const CSS = `
 #tuning-panel { position: fixed; top: 0; right: 0; bottom: 0; width: 300px; overflow-y: auto; z-index: 10;
@@ -107,6 +109,28 @@ export class TuningPanel {
   animatedSurroundings = true;
   /** Round 3: draw every map node (off: only the path taken and the next choices). */
   wholeMap = false;
+  /**
+   * Round 9L: the lighting. Full: worked out for every screen pixel. Light
+   * (option B, for weaker computers): worked out once per art pixel, about 9 to
+   * 16 times cheaper, with shadow edges on the art grid. Off: every theme at
+   * normal brightness, no lights. `?lighting=0` or `?lighting=light` in the address.
+   */
+  lightQuality: 'full' | 'light' | 'off' = lightQualityFromUrl();
+  /** Step B3: fog, haze, cloud shadows, light shafts, glow and sparkle (option B; `?air=0` starts it off). */
+  air = typeof window === 'undefined' || new URLSearchParams(window.location.search).get('air') !== '0';
+  get lighting(): boolean {
+    return this.lightQuality !== 'off';
+  }
+  /** Round 9L: the light lab's live numbers, the theme on screen, and how to redraw the light (replace: place the lights again). */
+  readonly lightLab: LightLabValues = defaultLightLab();
+  lightTheme = 'day';
+  onLight: ((replace: boolean) => void) | null = null;
+  private labRefresh: (() => void) | null = null;
+  /** The course screen calls this when a course opens, so the lab shows that theme's numbers. */
+  setLightTheme(theme: string): void {
+    this.lightTheme = theme;
+    this.labRefresh?.();
+  }
   private botButton: HTMLButtonElement | null = null;
   setBotPlays(on: boolean): void {
     this.botPlays = on;
@@ -188,8 +212,28 @@ export class TuningPanel {
       whole.textContent = `Show the whole map: ${this.wholeMap ? 'ON' : 'off'}`;
       this.onMap?.();
     });
-    head.append(copy, reset, scenery, theme, bot, mapScreen, bumps, walls, overhang, surround, whole);
+    const order = LIGHT_B ? (['full', 'light', 'off'] as const) : (['full', 'off'] as const);
+    const lighting = this.button(`Lighting: ${this.lightQuality}`, () => {
+      this.lightQuality = order[(order.indexOf(this.lightQuality as never) + 1) % order.length]!;
+      lighting.textContent = `Lighting: ${this.lightQuality}`;
+      this.onTheme?.();
+    });
+    const air = this.button(`Air (fog, haze, shafts...): ${this.air ? 'ON' : 'off'}`, () => {
+      this.air = !this.air;
+      air.textContent = `Air (fog, haze, shafts...): ${this.air ? 'ON' : 'off'}`;
+      this.onLight?.(false);
+    });
+    // Owner, 2026-11-29: frames per second, to see whether a computer keeps up.
+    const fps = document.createElement('p');
+    setInterval(() => {
+      const loop = (window as unknown as { __game?: { loop: { actualFps: number } } }).__game?.loop;
+      if (loop && this.visible) fps.textContent = `Frames per second: ${Math.round(loop.actualFps)}`;
+    }, 500);
+    head.append(copy, reset, scenery, theme, bot, mapScreen, bumps, walls, overhang, surround, whole, lighting, air, fps);
     this.root.appendChild(head);
+    const lab = buildLightLab(this.lightLab, () => this.lightTheme, (replace) => (replace ? this.onTheme?.() : this.onLight?.(false)), (text, onClick) => this.button(text, onClick));
+    this.labRefresh = lab.refresh;
+    this.root.appendChild(lab.box);
     this.benchBox = document.createElement('div');
     this.benchBox.className = 'bench';
     this.benchBox.style.display = 'none';
@@ -382,4 +426,10 @@ export class TuningPanel {
     row.value.textContent = String(Math.round(v * 1000) / 1000);
     row.name.classList.toggle('changed', v !== getTuningValue(DEFAULT_TUNING, key));
   }
+}
+
+/** The lighting setting from the address: `?lighting=0` off, `?lighting=light` light, otherwise full. */
+function lightQualityFromUrl(): 'full' | 'light' | 'off' {
+  const q = new URLSearchParams(window.location.search).get('lighting');
+  return q === '0' || q === 'off' ? 'off' : q === 'light' ? 'light' : 'full';
 }

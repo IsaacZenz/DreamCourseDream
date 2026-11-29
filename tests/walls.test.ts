@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { EARTH_ROCK_SHARES, WALL_STYLES, rockKind } from '../src/content/walls';
-import { THEMES } from '../src/content/biomes';
+import { PLAIN_ART_THEMES, THEMES } from '../src/content/biomes';
 import { parseCourse } from '../src/sim/course';
 import { FACE_FRAMES, FACE_H, FACE_W, faceMask, type FaceSide } from '../src/render/faceShapes';
 import { buildDrawList } from '../src/render/iso';
@@ -215,7 +215,7 @@ describe('wall art in the manifest', () => {
   it('packs every wall texture into one sheet per side and theme, 16 pixels per texture, with its real height', () => {
     for (const side of SIDES) {
       for (const theme of THEMES) {
-        const name = theme === 'day' ? `wall-sheet-${side}` : `wall-sheet-${side}@${theme}`;
+        const name = PLAIN_ART_THEMES.includes(theme) ? `wall-sheet-${side}` : `wall-sheet-${side}@${theme}`;
         const e = manifest.sprites[name];
         expect(e, name).toBeDefined();
         expect(e!.frameWidth).toBe(16);
