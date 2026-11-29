@@ -1508,17 +1508,57 @@
         8
       ]
     },
-    "flag-pole": {
-      "file": "sprites/flag-pole.png",
-      "frameWidth": 14,
-      "frameHeight": 30,
+    "grave-round": {
+      "file": "sprites/grave-round.png",
+      "frameWidth": 16,
+      "frameHeight": 24,
       "frames": [
         "raised",
         "lowered"
       ],
       "anchor": [
-        5,
-        28
+        8,
+        21
+      ]
+    },
+    "grave-cross": {
+      "file": "sprites/grave-cross.png",
+      "frameWidth": 16,
+      "frameHeight": 24,
+      "frames": [
+        "raised",
+        "lowered"
+      ],
+      "anchor": [
+        8,
+        21
+      ]
+    },
+    "grave-obelisk": {
+      "file": "sprites/grave-obelisk.png",
+      "frameWidth": 16,
+      "frameHeight": 24,
+      "frames": [
+        "raised",
+        "lowered"
+      ],
+      "anchor": [
+        8,
+        21
+      ]
+    },
+    "grave-chip": {
+      "file": "sprites/grave-chip.png",
+      "frameWidth": 4,
+      "frameHeight": 4,
+      "frames": [
+        "round",
+        "cross",
+        "obelisk"
+      ],
+      "anchor": [
+        2,
+        2
       ]
     },
     "star-marker": {
@@ -4761,17 +4801,57 @@
         8
       ]
     },
-    "flag-pole~n": {
-      "file": "sprites/flag-pole~n.png",
-      "frameWidth": 14,
-      "frameHeight": 30,
+    "grave-round~n": {
+      "file": "sprites/grave-round~n.png",
+      "frameWidth": 16,
+      "frameHeight": 24,
       "frames": [
         "raised",
         "lowered"
       ],
       "anchor": [
-        5,
-        28
+        8,
+        21
+      ]
+    },
+    "grave-cross~n": {
+      "file": "sprites/grave-cross~n.png",
+      "frameWidth": 16,
+      "frameHeight": 24,
+      "frames": [
+        "raised",
+        "lowered"
+      ],
+      "anchor": [
+        8,
+        21
+      ]
+    },
+    "grave-obelisk~n": {
+      "file": "sprites/grave-obelisk~n.png",
+      "frameWidth": 16,
+      "frameHeight": 24,
+      "frames": [
+        "raised",
+        "lowered"
+      ],
+      "anchor": [
+        8,
+        21
+      ]
+    },
+    "grave-chip~n": {
+      "file": "sprites/grave-chip~n.png",
+      "frameWidth": 4,
+      "frameHeight": 4,
+      "frames": [
+        "round",
+        "cross",
+        "obelisk"
+      ],
+      "anchor": [
+        2,
+        2
       ]
     },
     "star-marker~n": {

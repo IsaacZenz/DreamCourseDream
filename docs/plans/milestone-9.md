@@ -164,7 +164,7 @@ Every event the simulation reports (`PlayEvent` in `src/sim/play.ts`) gets a sou
 | `hit-blocked` | a hit that does nothing (shielded) | dull tink |
 | `defeat` | an enemy defeated | squish plus a rising tone |
 | `star` | a star collected | coin-like ding |
-| `flag-up` / `flag-down` | flag poles | flutter up / down |
+| `flag-up` / `flag-down` | gravestones (were flag poles; owner, 2026-11-29) | stone rising / crumbling |
 | `heart` / `shot-orb` | pickups | warm chime / airy chime |
 | `hurt` | the player takes damage | ouch blip plus thump |
 | `knocked` | knocked when it isn't your shot | tumble |
@@ -253,7 +253,7 @@ Thud and Pip use the same frames, redrawn: Thud bulkier with a darker shell, Pip
 | Action | Animation |
 |---|---|
 | Hit an enemy | a white flash on the enemy, a small burst of pixels, a damage number |
-| Defeat | a puff, then the flag pole rises from the ground |
+| Defeat | a puff, then the gravestone rises from the ground (owner, 2026-11-29: was the flag pole) |
 | Star collected | the star flies up to the HUD's star meter |
 | Damage taken | the armadillo flashes red, and a small screen shake (setting) |
 | Exit opens | a sparkle ring at the exit |
@@ -289,7 +289,7 @@ A hand-built course, **First Roll**, in the day theme. It has six short stops, e
 2. **Perfect shot:** release at the top of the meter. Clear a gap.
 3. **Lofted shot and the bounce boost:** hop a low wall; press Space just before landing.
 4. **Spin and curve:** curve round a rock.
-5. **Bugs and stars:** hit a sleeping Snoozegrub. Its flag rises and the star counts. The exit opens.
+5. **Bugs and stars:** hit a sleeping Snoozegrub. Its gravestone rises and the star counts. The exit opens.
 6. **Abilities:** break a crate, use the ability with F, roll into the exit.
 
 **Default:** nothing counts (no damage, no run). It's offered once when a new player picks New run ("Play the tutorial first? Enter: yes, Esc: skip") and is always on the title menu. The course is a hand-made JSON file in `src/content/courses/`, like the practice green.

@@ -245,7 +245,9 @@ id, name, sprite id, size in tiles, whether it blocks the ball, contact effect, 
 
 Moving obstacles run in real time like patrollers, including while the player aims.
 
-### Flag pole left by a defeated enemy
+### Gravestone (was: flag pole) left by a defeated enemy
+
+**Decided (owner, 2026-11-29): the flag pole is shown as a gravestone.** Looks only; every rule below is unchanged (it is still called a "flag" in the code). Each stone is one of three looks, picked at random from where it stands (display only, so the seed is untouched): a classic rounded headstone, a stone cross and a small obelisk; stones close together get different looks. A defeat shows a puff and the stone rises out of a mound of earth, with the star floating above. "The flag slides down" now reads as **the gravestone crumbles** into a stub and rubble, with chips flying; the ball touching the rubble puts the stone back up the same way as a defeat. Sprites `grave-round`, `grave-cross`, `grave-obelisk` (frames `raised` and `lowered`) and `grave-chip`.
 
 **Decided (owner, 2026-11-14):**
 
