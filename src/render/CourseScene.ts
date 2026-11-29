@@ -77,7 +77,7 @@ import { THEMES, biomeForRegion, themeForRegion } from '../content/biomes';
 import { pixelText } from './pixelText';
 import { LIGHT_B, VIEW_HEIGHT, VIEW_WIDTH, pixelCamera, snapPx } from './config';
 import { LIGHT_LAYER_NAME, LightB, type StandingSprite } from './atmosphere/lightB';
-import { SKY_B } from '../content/atmosphere';
+import { BLOB, SKY_B } from '../content/atmosphere';
 import { labTheme } from '../ui/lightLab';
 import { COURSE_INTRO } from '../content/places';
 import { goRun, walking } from './nav';
@@ -277,6 +277,8 @@ export class CourseScene extends Phaser.Scene {
   private prevBall: BallState | null = null;
   /** Owner, 2026-11-29 (smooth movement): the ball as last drawn (between two steps), for its shadow and light. */
   private ballDrawn: BallState | null = null;
+  /** Where the dark patch under the ball goes (option B draws it in the light shader), or null. */
+  private ballBlob: { x: number; y: number } | null = null;
   /** Moving things (enemies, movers) before the last step, and how far the drawing is between it and the newest. */
   private prevObj = new Map<string, { x: number; y: number; z: number }>();
   private lerpAlpha = 1;
@@ -713,7 +715,8 @@ export class CourseScene extends Phaser.Scene {
     // The light lab's sliders scale the theme's sky light and sun (1 = the numbers in atmosphere.ts).
     const tune = labTheme(getPanel().lightLab, this.theme);
     const ambient = (dark ?? sky.ambient).map((c) => c * tune.ambient) as [number, number, number];
-    this.lightB.update(sprites, lights, { ambient, dir: sky.sun, colour: dark ? [0, 0, 0] : (sky.sunColour.map((c) => c * tune.sun) as [number, number, number]) });
+    const blobs = this.ballBlob ? [{ ...this.ballBlob, r: BLOB.ball, dark: BLOB.dark }] : [];
+    this.lightB.update(sprites, lights, { ambient, dir: sky.sun, colour: dark ? [0, 0, 0] : (sky.sunColour.map((c) => c * tune.sun) as [number, number, number]) }, undefined, blobs);
   }
   private drawLights(): void {
     if (this.lightB) return this.drawLightB();
@@ -1673,9 +1676,12 @@ export class CourseScene extends Phaser.Scene {
     if (g && g.h <= b.z + 0.01 && !inWater) {
       const sp = project(b.x, b.y, g.h / STEP_HEIGHT);
       sp.y -= this.bumpAt(b.x, b.y);
-      this.shadowImg.setVisible(true).setPosition(snapPx(sp.x, moving), snapPx(sp.y, moving)).setDepth(tileDepth(tx, ty, 'shadow'));
+      // Option B: the light shader draws this patch instead (a sprite among the tiles gets cut along their edges).
+      this.shadowImg.setVisible(!this.lightB).setPosition(snapPx(sp.x, moving), snapPx(sp.y, moving)).setDepth(tileDepth(tx, ty, 'shadow'));
+      this.ballBlob = { x: b.x, y: b.y };
     } else {
       this.shadowImg.setVisible(false);
+      this.ballBlob = null;
     }
     this.ballScreen = { x: p.x, y: p.y };
   }

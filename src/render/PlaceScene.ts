@@ -31,7 +31,7 @@ import { gearBoxes, getPanel, preloadAssets, shared } from './shared';
 import { LIGHT_B, RENDER_SCALE, VIEW_HEIGHT, VIEW_WIDTH, pixelCamera, snapPx } from './config';
 import { LightB, type PointLight, type StandingSprite } from './atmosphere/lightB';
 import { pointLightOf } from './atmosphere/courseLights';
-import { LIGHTS, SKY_B, presetFor } from '../content/atmosphere';
+import { BLOB, LIGHTS, SKY_B, presetFor } from '../content/atmosphere';
 import { labTheme } from '../ui/lightLab';
 
 const UI_TEXT = 0xf0f0f0;
@@ -270,7 +270,7 @@ export class PlaceScene extends Phaser.Scene {
       y: cam.scrollY / scale - this.origin.y,
       w: VIEW_WIDTH / zoom / scale,
       h: VIEW_HEIGHT / zoom / scale,
-    });
+    }, [{ x: w.x, y: w.y, r: BLOB.walker, dark: BLOB.dark }]);
   }
 
   // -------------------------------------------------------------------------
@@ -493,7 +493,8 @@ export class PlaceScene extends Phaser.Scene {
     this.hero.setTexture(id, frameIndex(entry, `${w.facing}-${walkFrame(w)}`));
     this.hero.setOrigin(entry.anchor[0] / entry.frameWidth, entry.anchor[1] / entry.frameHeight);
     this.hero.setPosition(Math.round(p.x), Math.round(p.y));
-    this.heroShadow.setPosition(Math.round(p.x), Math.round(p.y));
+    // Option B: the light shader draws this patch instead (a sprite among the tiles gets cut along their edges).
+    this.heroShadow.setPosition(Math.round(p.x), Math.round(p.y)).setVisible(!this.lightB);
     // In front of or behind each building by which side of its footprint the armadillo is on.
     let depth = this.standingDepth(w.x, w.y);
     const r = 0.15;

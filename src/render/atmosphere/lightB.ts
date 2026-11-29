@@ -182,6 +182,8 @@ uniform float uLightCount;
 uniform vec4 uOcc[MAXO];
 uniform vec4 uOcc2[MAXO];
 uniform float uOccCount;
+uniform vec4 uBlob[4];
+uniform float uBlobCount;
 uniform float uDebug;
 
 ${GROUND_GLSL}
@@ -438,6 +440,17 @@ void main () {
     if (v > 0.0) v *= thingsVisible(start, dir, dist - 0.08, self, lp.xy, 1.0);
     L += uLightCol[i].rgb * nd * att * v;
   }
+  // Owner, 2026-11-29: the small dark patch under the hero (the "blob" shadow) is drawn here, on the
+  // finished picture, instead of as a sprite among the ground tiles, which cut it along tile edges.
+  // On a course it stays straight under the ball in the air, so it still shows the ball's height.
+  if (!sprite) {
+    for (int b = 0; b < 4; b++) {
+      if (float(b) >= uBlobCount) break;
+      vec4 bl = uBlob[b];
+      float d = length(P.xy - bl.xy) / bl.z;
+      L *= 1.0 - bl.w * (1.0 - smoothstep(0.75, 1.0, d));
+    }
+  }
   // A glowing sprite (enemies) is never lit darker than its glow.
   L = max(L, vec3(glow));
   gl_FragColor = vec4(clamp(L * 0.5, 0.0, 1.0), 1.0);
@@ -515,6 +528,8 @@ export class LightB {
     occ: new Float32Array(MAX_OCCLUDERS * 4),
     occ2: new Float32Array(MAX_OCCLUDERS * 4),
     occCount: 0,
+    blobs: new Float32Array(16),
+    blobCount: 0,
   };
 
   /** Step B2: each fixed light's slot in the baked picture. */
@@ -638,6 +653,8 @@ export class LightB {
             set('uOcc[0]', st.occ);
             set('uOcc2[0]', st.occ2);
             set('uOccCount', st.occCount);
+            set('uBlob[0]', st.blobs);
+            set('uBlobCount', st.blobCount);
             set('uDebug', DEBUG);
           },
         } as unknown as Phaser.Types.GameObjects.Shader.ShaderQuadConfig,
@@ -686,7 +703,20 @@ export class LightB {
    * by default what the camera shows (the course screen); a screen that draws
    * its world scaled onto a picture (the walking places) passes its own.
    */
-  update(sprites: readonly StandingSprite[], lights: readonly PointLight[], sun: SunLight, view?: { x: number; y: number; w: number; h: number }): void {
+  /**
+   * `blobs`: small dark patches on the ground (grid x, y; radius in tiles; how dark, 0 to 1), at most 4:
+   * the shadow straight under the hero or the ball.
+   */
+  update(
+    sprites: readonly StandingSprite[],
+    lights: readonly PointLight[],
+    sun: SunLight,
+    view?: { x: number; y: number; w: number; h: number },
+    blobs: readonly { x: number; y: number; r: number; dark: number }[] = [],
+  ): void {
+    this.state.blobs.fill(0);
+    blobs.slice(0, 4).forEach((b, k) => this.state.blobs.set([b.x, b.y, b.r, b.dark], k * 4));
+    this.state.blobCount = Math.min(4, blobs.length);
     const cam = this.scene.cameras.main;
     const st = this.state;
     if (this.bake && !this.baked) {

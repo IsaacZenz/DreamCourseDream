@@ -136,3 +136,10 @@ export const SKY_B: Readonly<Record<string, SkyB>> = {
   underground: { ambient: [0.34, 0.34, 0.38], sun: [0, 0, 1], sunColour: [0, 0, 0] },
   spooky: { ambient: [0.34, 0.4, 0.38], sun: [0.2, -0.8, 0.55], sunColour: [0.12, 0.18, 0.16] },
 };
+
+/**
+ * Owner, 2026-11-29 (option B): the small dark patch straight under the ball
+ * and the walking hero, drawn by the light shader. Radius in tiles; `dark` is
+ * how much light it takes away at its middle (0 to 1).
+ */
+export const BLOB = { ball: 0.24, walker: 0.32, dark: 0.45 } as const;
