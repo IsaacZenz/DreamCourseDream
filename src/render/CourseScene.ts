@@ -70,7 +70,7 @@ import { BLUE_STARS } from '../content/progress';
 import { LAST_REGION } from '../content/run';
 import { gearBoxes, getPanel, getTuning, preloadAssets, shared } from './shared';
 import { WallPainter } from './wallAtlas';
-import { buildDrawList, bumpTopDepth, courseBounds, groundBump, islandEdges, objectLooks, pickTile, project, tileDepth, type Placement } from './iso';
+import { buildDrawList, bumpTopDepth, courseBounds, groundBump, islandEdges, objectLooks, pickTile, project, tileDepth, tileVariant, type Placement } from './iso';
 import { Surroundings } from './surroundings';
 import { EDGE_VARIANTS, SURROUND_SPRITES } from '../content/surroundings';
 import { frameIndex, themedSprite, type Manifest } from './manifest';
@@ -124,6 +124,8 @@ const BOSS_BAR = 0xe04040;
 const SLAM_RING = 0xff4030;
 // Milestone 8 marks on the ground.
 const PUFF_RING = 0x90d040;
+/** Owner, 2026-11-29: a gravestone rising (ms), and how high its star floats (px). */
+const GRAVE_RISE = { delayMs: 120, growMs: 260, starLift: 26 };
 const SOLDIER_RING = 0xc060f0;
 const FUSE_RING = 0xff9020;
 const FROZEN = 0xd8f0ff;
@@ -298,6 +300,12 @@ export class CourseScene extends Phaser.Scene {
   private objectImgs = new Map<string, Phaser.GameObjects.Image>();
   /** Owner, 2026-11-28: each blocker's look (neighbouring willows differ), worked out once per course. */
   private blockerLooks: { list: PlayState['blockers']; looks: Map<PlayState['blockers'][number], string> } | null = null;
+  /**
+   * Owner, 2026-11-29: gravestones (the sim's flags). Each one's look, whether it
+   * was standing last frame, and when it last started to rise. Null until the
+   * first frame of a course, so stones already there do not animate.
+   */
+  private graves: Map<string, { look: string; raised: boolean; riseAt: number }> | null = null;
   private exitImg: Phaser.GameObjects.Image | null = null;
   /** Owner, 2026-11-26: the drop through the hatch at the end of a won course (null: not started). */
   private hatchDrop: { start: number; from: { x: number; y: number }; done: boolean } | null = null;
@@ -486,6 +494,7 @@ export class CourseScene extends Phaser.Scene {
     this.spikeMarksShown = 0;
     this.sweepFlashUntil = 0;
     this.objectImgs = new Map();
+    this.graves = null;
     this.shadowImg = this.makeSprite('ball-shadow');
     this.ballImg = this.makeSprite(this.play.character.sprite);
     this.exitImg = this.makeSprite('exit', 'closed');
@@ -843,10 +852,14 @@ export class CourseScene extends Phaser.Scene {
   /** A minion vanishing when its boss falls. */
   private puff(uid: string): void {
     const e = this.play.enemies.find((x) => x.uid === uid);
-    if (!e) return;
+    if (e) this.puffAt(e.x, e.y, e.z);
+  }
+
+  /** A puff of smoke standing at a spot (z in tiles). */
+  private puffAt(x: number, y: number, z: number): void {
     const img = this.makeSprite('puff', '0');
-    const p = project(e.x, e.y, e.z / STEP_HEIGHT);
-    img.setPosition(Math.round(p.x), Math.round(p.y)).setDepth(this.standingDepth(e.x, e.y) + 0.1);
+    const p = project(x, y, z / STEP_HEIGHT);
+    img.setPosition(Math.round(p.x), Math.round(p.y)).setDepth(this.standingDepth(x, y) + 0.1);
     const entry = manifest.sprites.puff!;
     [1, 2].forEach((f, i) => this.time.delayedCall(120 * (i + 1), () => img.setTexture('puff', frameIndex(entry, String(f)))));
     this.time.delayedCall(400, () => img.destroy());
@@ -1403,6 +1416,77 @@ export class CourseScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Owner, 2026-11-29: a defeated enemy leaves a gravestone (the sim's flag),
+   * with its star floating above. It appears with a puff and rises out of the
+   * ground; an enemy knocking it down crumbles it to rubble with chips flying;
+   * the ball touching the rubble puts it back up the same way. Display only:
+   * the rules are the flag pole's, unchanged.
+   */
+  private syncGraves(
+    show: (uid: string, sprite: string, x: number, y: number, z: number, opts?: { frame?: string; lift?: number; depth?: number }) => void,
+    bob: number,
+  ): void {
+    const now = this.time.now;
+    const first = !this.graves;
+    const graves = (this.graves ??= new Map());
+    for (const f of this.play.flags) {
+      let g = graves.get(f.uid);
+      if (!g) {
+        g = { look: this.graveLook(f), raised: f.raised, riseAt: first ? -Infinity : now };
+        graves.set(f.uid, g);
+        if (!first) this.puffAt(f.x, f.y, f.z);
+      } else if (g.raised !== f.raised) {
+        g.raised = f.raised;
+        if (f.raised) {
+          g.riseAt = now;
+          this.puffAt(f.x, f.y, f.z);
+        } else this.crumble(f.x, f.y, f.z, g.look);
+      }
+      show(f.uid, g.look, f.x, f.y, f.z, { frame: f.raised ? 'raised' : 'lowered' });
+      // Rising: hidden under the puff for a moment, then it grows up out of the mound.
+      const t = f.raised ? Math.min(1, Math.max(0, (now - g.riseAt - GRAVE_RISE.delayMs) / GRAVE_RISE.growMs)) : 1;
+      this.objectImgs.get(f.uid)?.setScale(1, 1 - (1 - t) * (1 - t));
+      // Owner, 2026-11-14: a star hovers above a standing marker: the star secured by that defeat.
+      if (f.raised && t >= 1) show(`${f.uid}:star`, 'star-marker', f.x, f.y, f.z, { lift: GRAVE_RISE.starLift + bob, depth: this.standingDepth(f.x, f.y) + 0.01 });
+    }
+  }
+
+  /** Which of the gravestone looks this one wears: from its spot, but unlike any stone close by. */
+  private graveLook(f: PlayState['flags'][number]): string {
+    const looks = f.def.variants?.length ? f.def.variants : [f.def.sprite];
+    const near = new Set<string>();
+    for (const o of this.play.flags) {
+      const g = this.graves?.get(o.uid);
+      if (g && Math.hypot(o.x - f.x, o.y - f.y) < 1.5) near.add(g.look);
+    }
+    const own = tileVariant(f.x * 3, f.y * 3, looks.length);
+    return looks.map((_, k) => looks[(own + k) % looks.length]!).find((l) => !near.has(l)) ?? looks[own]!;
+  }
+
+  /** A gravestone breaking: a puff of dust and a few chips of its stone flying out. */
+  private crumble(x: number, y: number, z: number, look: string): void {
+    this.puffAt(x, y, z);
+    const p = project(x, y, z / STEP_HEIGHT);
+    const chip = manifest.sprites['grave-chip'];
+    const kind = look.replace('grave-', '');
+    for (let k = 0; k < 6; k++) {
+      const img = this.makeSprite('grave-chip', chip?.frames.includes(kind) ? kind : chip?.frames[0]);
+      const top = p.y - 8 - Math.random() * 8;
+      img.setPosition(Math.round(p.x), top).setDepth(this.standingDepth(x, y) + 0.2);
+      const dx = (k - 2.5) * 5 + (Math.random() - 0.5) * 4;
+      const peak = top - 6 - Math.random() * 8;
+      this.tweens.add({ targets: img, x: p.x + dx, angle: (Math.random() - 0.5) * 360, duration: 520 });
+      this.tweens.add({
+        targets: img,
+        y: peak,
+        duration: 180,
+        ease: 'Quad.Out',
+        onComplete: () => this.tweens.add({ targets: img, y: p.y + 2, duration: 340, ease: 'Quad.In', onComplete: () => this.tweens.add({ targets: img, alpha: 0, duration: 300, onComplete: () => img.destroy() }) }),
+      });
+    }
+  }
+
   /** Make the sprites for course objects match the simulation: new things appear, gone ones are hidden. */
   private syncObjects(): void {
     const play = this.play;
@@ -1507,11 +1591,7 @@ export class CourseScene extends Phaser.Scene {
     }
     for (const sd of play.seeds) show(sd.uid, 'seed', sd.shot.ball.x, sd.shot.ball.y, sd.shot.ball.z);
     this.drawMarks();
-    for (const f of play.flags) {
-      show(f.uid, 'flag-pole', f.x, f.y, f.z, { frame: f.raised ? 'raised' : 'lowered' });
-      // Owner, 2026-11-14: a star hovers above a raised flag: the star secured by that defeat.
-      if (f.raised) show(`${f.uid}:star`, 'star-marker', f.x, f.y, f.z, { lift: 30 + bob, depth: this.standingDepth(f.x, f.y) + 0.01 });
-    }
+    this.syncGraves(show, bob);
     for (const c of play.clouds) {
       const g = groundAt(play.course, c.x, c.y)?.h ?? 0;
       show(`${c.uid}:shadow`, 'ball-shadow', c.x, c.y, g, { depth: tileDepth(Math.floor(c.x), Math.floor(c.y), 'shadow'), alpha: 0.9 });
@@ -2031,10 +2111,10 @@ export class CourseScene extends Phaser.Scene {
           this.queueMessage(`${this.nameOf(e.enemy)} WAKES UP!`, GUIDE_WARN);
           break;
         case 'flagDown':
-          this.queueMessage('FLAG KNOCKED DOWN! -1 STAR', BAD);
+          this.queueMessage('GRAVESTONE SMASHED! -1 STAR', BAD);
           break;
         case 'flagUp':
-          this.queueMessage('FLAG RAISED! +1 STAR', STAR_FILL);
+          this.queueMessage('GRAVESTONE REBUILT! +1 STAR', STAR_FILL);
           break;
         case 'abilityGained':
           if (e.wild) this.wildUntil = this.time.now + 1000;

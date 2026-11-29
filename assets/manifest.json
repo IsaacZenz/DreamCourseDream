@@ -1472,17 +1472,57 @@
         8
       ]
     },
-    "flag-pole": {
-      "file": "sprites/flag-pole.png",
-      "frameWidth": 14,
-      "frameHeight": 30,
+    "grave-round": {
+      "file": "sprites/grave-round.png",
+      "frameWidth": 16,
+      "frameHeight": 24,
       "frames": [
         "raised",
         "lowered"
       ],
       "anchor": [
-        5,
-        28
+        8,
+        21
+      ]
+    },
+    "grave-cross": {
+      "file": "sprites/grave-cross.png",
+      "frameWidth": 16,
+      "frameHeight": 24,
+      "frames": [
+        "raised",
+        "lowered"
+      ],
+      "anchor": [
+        8,
+        21
+      ]
+    },
+    "grave-obelisk": {
+      "file": "sprites/grave-obelisk.png",
+      "frameWidth": 16,
+      "frameHeight": 24,
+      "frames": [
+        "raised",
+        "lowered"
+      ],
+      "anchor": [
+        8,
+        21
+      ]
+    },
+    "grave-chip": {
+      "file": "sprites/grave-chip.png",
+      "frameWidth": 4,
+      "frameHeight": 4,
+      "frames": [
+        "round",
+        "cross",
+        "obelisk"
+      ],
+      "anchor": [
+        2,
+        2
       ]
     },
     "star-marker": {

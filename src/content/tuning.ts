@@ -116,7 +116,7 @@ export interface Tuning {
   /** Fraction of speed the ball keeps when it defeats an enemy and carries on. */
   defeatSpeedKeep: number;
 
-  // Flag poles (owner, 2026-11-14)
+  // Flag poles, shown as gravestones since 2026-11-29 (owner, 2026-11-14)
   /** A ball hitting a flag pole at this speed or more pushes past it... */
   poleThroughSpeed: number;
   /** ...keeping this fraction of its speed. Slower, it bounces off. */
@@ -291,8 +291,8 @@ export const TUNING_CONTROLS: readonly TuningControl[] = [
   top('Hazards', 'exitRadius', 0.1, 0.5, 0.01),
   top('Hazards', 'exitMaxSpeed', 0, 20, 0.25),
   top('Hazards', 'defeatSpeedKeep', 0, 1, 0.01),
-  top('Flag pole', 'poleThroughSpeed', 0, 20, 0.25),
-  top('Flag pole', 'polePassKeep', 0, 1, 0.01),
+  top('Gravestone', 'poleThroughSpeed', 0, 20, 0.25),
+  top('Gravestone', 'polePassKeep', 0, 1, 0.01),
   top('Guard rail', 'railBounce', 0, 1.5, 0.01),
   top('Guard rail', 'railBoost', 0, 2, 0.01),
   top('Water', 'waterShotPower', 0.1, 1, 0.05),

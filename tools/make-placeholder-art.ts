@@ -945,28 +945,87 @@ function drawRailBar(vx: number, vy: number): Image {
   return img;
 }
 
-function drawFlag(raised: boolean): Image {
-  // 1.5 tiles tall = 24 px of pole, with a pennant; lowered, it is sunk into its hole.
-  const img = new Image(14, 30);
-  const pole = hex2('#e8e8e8');
-  const poleDark = hex2('#9898a0');
-  const cloth = ramp('#e83030');
-  const hole = hex2('#101018');
-  for (let x = 2; x < 8; x++) img.set(x, 28, hole);
-  for (let x = 3; x < 7; x++) img.set(x, 29, hole);
-  if (raised) {
-    for (let y = 3; y < 28; y++) {
-      img.set(4, y, pole);
-      img.set(5, y, poleDark);
-    }
-    for (let y = 3; y < 10; y++) for (let x = 6; x < 6 + Math.round((10 - y) * 1.1) + 1 && x < 14; x++) img.set(x, y, cloth[y < 6 ? 4 : 3]!);
-  } else {
-    for (let y = 22; y < 28; y++) {
-      img.set(4, y, pole);
-      img.set(5, y, poleDark);
-    }
-    for (let y = 22; y < 26; y++) for (let x = 6; x < 10; x++) img.set(x, y, cloth[1]!);
+type GraveLook = 'round' | 'cross' | 'obelisk';
+const GRAVE_LOOKS: readonly GraveLook[] = ['round', 'cross', 'obelisk'];
+const GRAVE_STONE: Record<GraveLook, string> = { round: '#9098a8', cross: '#b0a890', obelisk: '#8088a0' };
+
+/** Is (x, y) inside the front of a gravestone? Frame 16 x 24, standing on row 21. */
+function graveMask(look: GraveLook, x: number, y: number): boolean {
+  if (y > 21 || y < 0) return false;
+  if (look === 'round') {
+    // The classic headstone: a slab with a rounded top on a low plinth.
+    if (y >= 19) return x >= 3 && x <= 12;
+    if (x < 4 || x > 11) return false;
+    return y >= 11 || Math.hypot(x + 0.5 - 8, y + 0.5 - 11.5) <= 4.3;
   }
+  if (look === 'cross') {
+    // A stone cross on a stepped base.
+    if (y >= 19) return x >= 4 && x <= 11;
+    if (y >= 7 && y <= 9) return x >= 3 && x <= 12;
+    return y >= 3 && x >= 6 && x <= 9;
+  }
+  // A small obelisk: a tapering needle with a pointed cap on a wide plinth.
+  if (y >= 18) return x >= 3 && x <= 12;
+  if (y < 2) return false;
+  const half = y < 6 ? (y - 2) * 0.55 : 2.2 + (y - 6) * 0.1;
+  return Math.abs(x + 0.5 - 8) <= half + 0.01;
+}
+
+function drawGraveStone(img: Image, look: GraveLook, fromY: number, keep: (x: number, y: number) => boolean = () => true): void {
+  const shades = ramp(GRAVE_STONE[look]);
+  const edge = hex2('#282830');
+  const inside = (x: number, y: number) => y >= fromY && keep(x, y) && graveMask(look, x, y);
+  for (let y = 0; y < 24; y++) {
+    const row = [...Array(16).keys()].filter((x) => inside(x, y));
+    if (!row.length) continue;
+    const right = row[row.length - 1]!;
+    for (const x of row) {
+      const rim = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
+      // Lit from the upper left: a light left edge and top, a shadowed right side.
+      let c = x >= right - 1 ? 1 : !inside(x - 1, y) || !inside(x, y - 2) ? 4 : 3;
+      if (c === 3 && hash(x, y, 7) < 0.12) c = 2;
+      img.set(x, y, rim ? edge : shades[c]!);
+    }
+  }
+}
+
+function drawGrave(look: GraveLook, broken: boolean): Image {
+  const img = new Image(16, 24);
+  // A mound of fresh earth it stands in.
+  blob(img, 8, 21.5, 7, 2.5, '#6a4a2c', '#302018');
+  if (!broken) {
+    drawGraveStone(img, look, 0);
+    // An engraved line or two on the face.
+    const groove = ramp(GRAVE_STONE[look])[1]!;
+    if (look === 'round') for (const y of [13, 15]) for (let x = 6; x <= 9; x++) img.set(x, y, groove);
+    if (look === 'obelisk') for (let x = 7; x <= 8; x++) img.set(x, 13, groove);
+    return img;
+  }
+  // Crumbled: a jagged stub where it broke, and loose chunks lying round it.
+  const broke = [0, 2, 1, 3, 1, 0, 2, 1, 3, 0, 1, 2, 0, 1, 2, 0];
+  drawGraveStone(img, look, 0, (x, y) => y >= 18 - broke[x]!);
+  const shades = ramp(GRAVE_STONE[look]);
+  const edge = hex2('#282830');
+  for (const [cx, cy] of [[0, 19], [12, 18], [3, 21], [10, 21]] as const) {
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
+      if ((x === 0 || x === 3) && (y === 0 || y === 3)) continue;
+      const rim = x === 0 || x === 3 || y === 0 || y === 3;
+      img.set(cx + x, cy + y, rim ? edge : shades[y === 1 && x === 1 ? 4 : x === 2 && y === 2 ? 1 : 3]!);
+    }
+  }
+  return img;
+}
+
+/** A small flying chip of stone, for the crumble. */
+function drawGraveChip(look: GraveLook): Image {
+  const img = new Image(4, 4);
+  const shades = ramp(GRAVE_STONE[look]);
+  const edge = hex2('#282830');
+  for (const [x, y] of [[1, 0], [2, 0], [0, 1], [3, 1], [0, 2], [3, 2], [1, 3], [2, 3]] as const) img.set(x, y, edge);
+  img.set(1, 1, shades[4]!);
+  img.set(2, 1, shades[3]!);
+  img.set(1, 2, shades[3]!);
+  img.set(2, 2, shades[1]!);
   return img;
 }
 
@@ -1254,7 +1313,10 @@ emit('cracked-tile', drawCrackedTile(), 32, 16, ['idle'], [16, 8]);
 emit('rail-post', drawRailPost(), 3, 8, ['idle'], [1, 7]);
 // Bar pieces: along grid x, along grid y, and the two 45-degree directions (x+y and x-y).
 emit('rail-bar', sheet([drawRailBar(4, 2), drawRailBar(-4, 2), drawRailBar(0, 4), drawRailBar(8, 0)]), 16, 12, ['x', 'y', 'd1', 'd2'], [8, 8]);
-emit('flag-pole', sheet([drawFlag(true), drawFlag(false)]), 14, 30, ['raised', 'lowered'], [5, 28]);
+// Owner, 2026-11-29: a defeated enemy leaves a gravestone, not a flag pole. Three looks;
+// "lowered" is the same stone crumbled to a stub and rubble.
+for (const look of GRAVE_LOOKS) emit(`grave-${look}`, sheet([drawGrave(look, false), drawGrave(look, true)]), 16, 24, ['raised', 'lowered'], [8, 21]);
+emit('grave-chip', sheet(GRAVE_LOOKS.map(drawGraveChip)), 4, 4, [...GRAVE_LOOKS], [2, 2]);
 emit('star-marker', drawStar('#f8d030'), 11, 11, ['idle'], [5, 10]);
 emit('thunder-cloud', sheet([drawCloud(false), drawCloud(true)]), 30, 22, ['idle', 'flash'], [15, 21]);
 emit('zap-spark', drawSpark(), 12, 12, ['idle'], [6, 6]);
