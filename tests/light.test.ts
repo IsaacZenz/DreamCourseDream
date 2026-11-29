@@ -207,8 +207,14 @@ describe('the air (step B3)', () => {
     for (const theme of THEMES) {
       const a = AIR_B[theme];
       expect(a, theme).toBeDefined();
-      for (const k of ['fog', 'haze', 'clouds', 'shafts', 'glow', 'sparkle'] as const) expect(a![k]).toBeGreaterThanOrEqual(0), expect(a![k]).toBeLessThanOrEqual(1);
-      for (const c of [...a!.fogColour, ...a!.hazeColour, ...a!.shaftColour]) expect(c).toBeGreaterThanOrEqual(0), expect(c).toBeLessThanOrEqual(1);
+      for (const k of ['fog', 'haze', 'clouds', 'shafts', 'glow', 'sparkle'] as const) {
+        expect(a![k]).toBeGreaterThanOrEqual(0);
+        expect(a![k]).toBeLessThanOrEqual(1);
+      }
+      for (const c of [...a!.fogColour, ...a!.hazeColour, ...a!.shaftColour]) {
+        expect(c).toBeGreaterThanOrEqual(0);
+        expect(c).toBeLessThanOrEqual(1);
+      }
     }
   });
 
