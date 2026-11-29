@@ -118,6 +118,10 @@ export class TuningPanel {
   lightQuality: 'full' | 'light' | 'off' = lightQualityFromUrl();
   /** Step B3: fog, haze, cloud shadows, light shafts, glow and sparkle (option B; `?air=0` starts it off). */
   air = typeof window === 'undefined' || new URLSearchParams(window.location.search).get('air') !== '0';
+  /** Step B4: the camera's finish (colour grade, vignette; `?finish=0` starts it off), the tilt-shift trial, and the particles. */
+  finish = typeof window === 'undefined' || new URLSearchParams(window.location.search).get('finish') !== '0';
+  tiltShift = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tiltshift') === '1';
+  particles: 'full' | 'half' | 'off' = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('particles') === '0' ? 'off' : 'full';
   get lighting(): boolean {
     return this.lightQuality !== 'off';
   }
@@ -223,13 +227,27 @@ export class TuningPanel {
       air.textContent = `Air (fog, haze, shafts...): ${this.air ? 'ON' : 'off'}`;
       this.onLight?.(false);
     });
+    const finish = this.button(`Colour grade and vignette: ${this.finish ? 'ON' : 'off'}`, () => {
+      this.finish = !this.finish;
+      finish.textContent = `Colour grade and vignette: ${this.finish ? 'ON' : 'off'}`;
+    });
+    const tilt = this.button(`Tilt-shift blur (trial): ${this.tiltShift ? 'ON' : 'off'}`, () => {
+      this.tiltShift = !this.tiltShift;
+      tilt.textContent = `Tilt-shift blur (trial): ${this.tiltShift ? 'ON' : 'off'}`;
+    });
+    const particleOrder = ['full', 'half', 'off'] as const;
+    const particles = this.button(`Particles: ${this.particles}`, () => {
+      this.particles = particleOrder[(particleOrder.indexOf(this.particles) + 1) % particleOrder.length]!;
+      particles.textContent = `Particles: ${this.particles}`;
+      this.onTheme?.();
+    });
     // Owner, 2026-11-29: frames per second, to see whether a computer keeps up.
     const fps = document.createElement('p');
     setInterval(() => {
       const loop = (window as unknown as { __game?: { loop: { actualFps: number } } }).__game?.loop;
       if (loop && this.visible) fps.textContent = `Frames per second: ${Math.round(loop.actualFps)}`;
     }, 500);
-    head.append(copy, reset, scenery, theme, bot, mapScreen, bumps, walls, overhang, surround, whole, lighting, air, fps);
+    head.append(copy, reset, scenery, theme, bot, mapScreen, bumps, walls, overhang, surround, whole, lighting, air, finish, tilt, particles, fps);
     this.root.appendChild(head);
     const lab = buildLightLab(this.lightLab, () => this.lightTheme, (replace) => (replace ? this.onTheme?.() : this.onLight?.(false)), (text, onClick) => this.button(text, onClick));
     this.labRefresh = lab.refresh;

@@ -1269,6 +1269,32 @@ for (const def of SURFACES.values()) {
   faceIds.add(def.faceSprite);
 }
 emit('splash', sheet([0, 1, 2, 3].map(drawSplash)), 16, 12, ['0', '1', '2', '3'], [8, 9]);
+// Round 9L step B4: particles, drawn white so each theme tints them (src/content/atmosphere.ts PARTICLES_B).
+{
+  const white = c15(hex('#ffffff'));
+  const soft = c15(hex('#ffffff'), 120);
+  const dot = new Image(1, 1);
+  dot.set(0, 0, white);
+  emit('particle-dot', dot, 1, 1, ['idle'], [0, 0]);
+  const mote = new Image(3, 3);
+  mote.set(1, 1, white);
+  for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]] as const) mote.set(x, y, soft);
+  emit('particle-mote', mote, 3, 3, ['idle'], [1, 1]);
+  // A leaf tumbling: four turns of a small 3 x 3 leaf.
+  const shade = c15(hex('#c8c8c8'));
+  const leaf = (pts: readonly (readonly [number, number, boolean])[]) => {
+    const img = new Image(3, 3);
+    for (const [x, y, lit] of pts) img.set(x, y, lit ? white : shade);
+    return img;
+  };
+  const leaves = [
+    leaf([[0, 1, true], [1, 1, true], [2, 1, false]]),
+    leaf([[0, 2, true], [1, 1, true], [2, 0, false]]),
+    leaf([[1, 0, true], [1, 1, false], [1, 2, false]]),
+    leaf([[0, 0, false], [1, 1, true], [2, 2, true]]),
+  ];
+  emit('particle-leaf', sheet(leaves), 3, 3, ['0', '1', '2', '3'], [1, 1]);
+}
 for (const id of faceIds) {
   const base = FACE_LOOKS[id];
   if (!base) throw new Error(`No placeholder colour for face "${id}". Add one to FACE_LOOKS.`);
@@ -2314,7 +2340,7 @@ for (const f of drawnFiles) if (!f.includes('@') && !f.includes('~n') && !WALL_F
  * turning away towards the edge. A hand-made art/drawn/<id>~n.png wins.
  * Flat things (tiles, walls, scenery lying on the ground) and HUD pictures get none.
  */
-const NO_NORMALS = /^(surround-|tile-|face-|wall-|room-|font|icon-|upgrade-|perm-|node-|trait-|rank-|scenery-|arrow|splash|water-|cracked-|danger-|target-|facing-|alert|cursor|place-tee|ball-shadow)/;
+const NO_NORMALS = /^(particle-|surround-|tile-|face-|wall-|room-|font|icon-|upgrade-|perm-|node-|trait-|rank-|scenery-|arrow|splash|water-|cracked-|danger-|target-|facing-|alert|cursor|place-tee|ball-shadow)/;
 
 function normalMap(src: Image, fw: number, fh: number): Image {
   const out = new Image(src.width, src.height);

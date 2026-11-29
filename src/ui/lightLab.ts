@@ -7,7 +7,7 @@
  * The values start from src/content/atmosphere.ts and are not saved: reload
  * the page to go back to the file's numbers.
  */
-import { ATMOSPHERE, ENEMY_GLOW, LIGHT_MAP, SKY_B, airFor, presetFor, type AirB } from '../content/atmosphere';
+import { ATMOSPHERE, ENEMY_GLOW, LIGHT_MAP, SKY_B, airFor, gradeFor, presetFor, type AirB, type GradeB } from '../content/atmosphere';
 import { LIGHT_B } from '../render/config';
 
 /** The lab's live numbers: the light map's, and each theme's. */
@@ -29,6 +29,19 @@ export interface LabTheme {
   amount: number;
   /** Step B3: the theme's air amounts (src/content/atmosphere.ts AIR_B; the colours stay the file's). */
   air: AirAmounts;
+  /** Step B4: the theme's grade numbers (GRADE_B; gain and lift stay the file's), and how many particles (1 = the file's). */
+  grade: { saturation: number; contrast: number; vignette: number };
+  particles: number;
+}
+
+function gradeNumbers(theme: string): LabTheme['grade'] {
+  const g = gradeFor(theme);
+  return { saturation: g.saturation, contrast: g.contrast, vignette: g.vignette };
+}
+
+/** Step B4: a theme's grade as the lab has it now. */
+export function labGrade(lab: LightLabValues, theme: string): GradeB {
+  return { ...gradeFor(theme), ...labTheme(lab, theme).grade };
 }
 
 type AirAmounts = { -readonly [K in 'fog' | 'haze' | 'clouds' | 'shafts' | 'glow' | 'sparkle']: number };
@@ -50,13 +63,13 @@ export function defaultLightLab(): LightLabValues {
     falloff: LIGHT_MAP.falloff,
     glow: LIGHT_MAP.glow,
     enemyGlow: ENEMY_GLOW,
-    themes: Object.fromEntries(Object.entries(ATMOSPHERE).map(([t, p]) => [t, { ambient: p.ambient, sun: 1, lightStrength: p.lightStrength, amount: 1, air: airAmounts(t) }])),
+    themes: Object.fromEntries(Object.entries(ATMOSPHERE).map(([t, p]) => [t, { ambient: p.ambient, sun: 1, lightStrength: p.lightStrength, amount: 1, air: airAmounts(t), grade: gradeNumbers(t), particles: 1 }])),
   };
 }
 
 /** The lab's numbers for a theme (a theme the file doesn't list starts as day). */
 export function labTheme(lab: LightLabValues, theme: string): LabTheme {
-  return (lab.themes[theme] ??= { ambient: presetFor(theme).ambient, sun: 1, lightStrength: presetFor(theme).lightStrength, amount: 1, air: airAmounts(theme) });
+  return (lab.themes[theme] ??= { ambient: presetFor(theme).ambient, sun: 1, lightStrength: presetFor(theme).lightStrength, amount: 1, air: airAmounts(theme), grade: gradeNumbers(theme), particles: 1 });
 }
 
 interface Slider {
@@ -94,6 +107,11 @@ export function buildLightLab(lab: LightLabValues, theme: () => string, onChange
         ...(['fog', 'haze', 'clouds', 'shafts', 'glow', 'sparkle'] as const).map(
           (k): Slider => ({ label: `air: ${k === 'glow' ? 'glow round lights' : k === 'clouds' ? 'cloud shadows' : k === 'shafts' ? 'light shafts' : k} (this theme)`, min: 0, max: 1, step: 0.02, get: () => t().air[k], set: (v) => (t().air[k] = v) }),
         ),
+        // Step B4: the camera's finish and the particles (this theme).
+        { label: 'finish: saturation (this theme)', min: 0, max: 1.6, step: 0.02, get: () => t().grade.saturation, set: (v) => (t().grade.saturation = v) },
+        { label: 'finish: contrast (this theme)', min: 0.7, max: 1.4, step: 0.02, get: () => t().grade.contrast, set: (v) => (t().grade.contrast = v) },
+        { label: 'finish: vignette (this theme)', min: 0, max: 1, step: 0.02, get: () => t().grade.vignette, set: (v) => (t().grade.vignette = v) },
+        { label: 'particles: how many (this theme)', min: 0, max: 2, step: 0.1, get: () => t().particles, set: (v) => (t().particles = v), replace: true },
       ]
     : [
         { label: 'ambient (this theme)', min: 0.2, max: 2, step: 0.05, get: () => t().ambient, set: (v) => (t().ambient = v) },
@@ -140,7 +158,7 @@ export function buildLightLab(lab: LightLabValues, theme: () => string, onChange
     const sky = SKY_B[th];
     const text = [
       LIGHT_B && sky
-        ? `// SKY_B ${th}: ${JSON.stringify({ ambient: sky.ambient.map((c) => r2(c * v.ambient)), sun: sky.sun, sunColour: sky.sunColour.map((c) => r2(c * v.sun)) })}, ENEMY_GLOW ${lab.enemyGlow}\n// AIR_B ${th}: ${JSON.stringify(labAir(lab, th))},`
+        ? `// SKY_B ${th}: ${JSON.stringify({ ambient: sky.ambient.map((c) => r2(c * v.ambient)), sun: sky.sun, sunColour: sky.sunColour.map((c) => r2(c * v.sun)) })}, ENEMY_GLOW ${lab.enemyGlow}\n// AIR_B ${th}: ${JSON.stringify(labAir(lab, th))},\n// GRADE_B ${th}: ${JSON.stringify(labGrade(lab, th))}, particles x${t().particles}`
         : `// LIGHT_MAP: bands ${lab.bands}, dither ${lab.dither}, falloff ${lab.falloff}, glow ${lab.glow}`,
       `${th}: ${JSON.stringify({ ...p, ambient: v.ambient, lightStrength: v.lightStrength, lightsPer100, treeLanterns: Math.min(1, Math.round(p.treeLanterns * v.amount * 100) / 100) })},`,
     ].join('\n');

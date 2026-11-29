@@ -31,10 +31,12 @@ import { pixelText } from './pixelText';
 import { BOSS_FIGHTS, debugBossFight, persist, session } from './runSession';
 import { gearBoxes, getPanel, preloadAssets, shared } from './shared';
 import { LIGHT_B, RENDER_SCALE, VIEW_HEIGHT, VIEW_WIDTH, pixelCamera, snapPx } from './config';
-import { LightB, type PointLight, type StandingSprite } from './atmosphere/lightB';
+import { LIGHT_LAYER_NAME, LightB, type PointLight, type StandingSprite } from './atmosphere/lightB';
 import { pointLightOf } from './atmosphere/courseLights';
-import { BLOB, LIGHTS, SKY_B, presetFor } from '../content/atmosphere';
-import { labAir, labTheme } from '../ui/lightLab';
+import { BLOB, LIGHTS, SKY_B, particlesFor, presetFor } from '../content/atmosphere';
+import { labAir, labGrade, labTheme } from '../ui/lightLab';
+import { CameraFinish } from './atmosphere/finish';
+import { Particles } from './atmosphere/particles';
 
 const UI_TEXT = 0xf0f0f0;
 const UI_DIM = 0xa0a8c0;
@@ -169,6 +171,9 @@ export class PlaceScene extends Phaser.Scene {
   private static lightCount = 0;
   /** The light shader's soft shadow under the hero: off while the hero is down in the arrival hatch. */
   private heroBlob = true;
+  /** Step B4: the camera's finish and the theme's particles. */
+  private finish: CameraFinish | null = null;
+  private particles: Particles | null = null;
   /** Owner, 2026-11-29: the surface and sky around the place. */
   private surroundings!: Surroundings;
 
@@ -187,6 +192,9 @@ export class PlaceScene extends Phaser.Scene {
   create(): void {
     // Option B: a screen-sized canvas, the art scaled by a whole number (config.ts).
     pixelCamera(this.cameras.main);
+    // Step B4: the colour grade and vignette over the place (a second camera draws the HUD).
+    this.finish = LIGHT_B ? new CameraFinish(this, (o) => (o as unknown as { scrollFactorX?: number }).scrollFactorX === 0 && o.name !== LIGHT_LAYER_NAME) : null;
+    this.particles = null;
     preloadAssets(this);
     const run = session.run;
     if (!run) return void this.scene.start('burrow');
@@ -243,7 +251,24 @@ export class PlaceScene extends Phaser.Scene {
             lights: this.placeLights(0).filter((l) => l.fixed),
           })
         : null;
+    // Step B4: particles under the light (lit) or over it when they glow; one art pixel is the picture's scale.
+    const pmode = getPanel().particles;
+    this.particles =
+      LIGHT_B && pmode !== 'off'
+        ? new Particles(this, shared.manifest, particlesFor(this.theme), labTheme(getPanel().lightLab, this.theme).particles * (pmode === 'half' ? 0.5 : 1), LIGHT_DEPTH - 1, LIGHT_DEPTH + 1, this.canvas.scaleX)
+        : null;
     this.drawLight();
+    this.drawFinish();
+  }
+
+  /** Step B4, every frame: the finish, and the particles moved on (still during the overview). */
+  private drawFinish(): void {
+    const panel = getPanel();
+    this.finish?.update(panel.finish ? labGrade(panel.lightLab, this.theme) : null, panel.tiltShift);
+    if (!this.particles) return;
+    const cam = this.cameras.main;
+    this.particles.setVisible(!this.overview);
+    if (!this.overview) this.particles.update(this.game.loop.delta, { x: cam.scrollX, y: cam.scrollY, w: cam.width / cam.zoom, h: cam.height / cam.zoom });
   }
 
   /** The place's lights at time `t` (seconds): lamps and the hero's light in dark themes, fireflies always. */
@@ -685,6 +710,7 @@ export class PlaceScene extends Phaser.Scene {
     this.paint();
     this.updateCamera();
     this.drawLight();
+    this.drawFinish();
     this.updateNear();
   }
 

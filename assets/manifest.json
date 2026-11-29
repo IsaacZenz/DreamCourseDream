@@ -746,6 +746,45 @@
         9
       ]
     },
+    "particle-dot": {
+      "file": "sprites/particle-dot.png",
+      "frameWidth": 1,
+      "frameHeight": 1,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    "particle-mote": {
+      "file": "sprites/particle-mote.png",
+      "frameWidth": 3,
+      "frameHeight": 3,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        1,
+        1
+      ]
+    },
+    "particle-leaf": {
+      "file": "sprites/particle-leaf.png",
+      "frameWidth": 3,
+      "frameHeight": 3,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        1,
+        1
+      ]
+    },
     "face-earth-left": {
       "file": "sprites/face-earth-left.png",
       "frameWidth": 16,

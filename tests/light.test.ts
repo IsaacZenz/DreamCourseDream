@@ -237,3 +237,42 @@ describe('the air (step B3)', () => {
     expect(labAir(lab, 'a-theme-not-listed')).toEqual(AIR_B.day);
   });
 });
+
+describe('the camera finish and particles (step B4)', () => {
+  it('a neutral grade leaves colours as drawn', async () => {
+    const { gradeMatrix } = await import('../src/render/atmosphere/grade');
+    const m = gradeMatrix({ saturation: 1, contrast: 1, gain: [1, 1, 1], lift: [0, 0, 0] });
+    expect(m.map((v) => Math.round(v * 1e6) / 1e6)).toEqual([1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 255]);
+  });
+
+  it('saturation 0 turns colours grey; contrast keeps middle grey; lift adds to every colour', async () => {
+    const { gradeMatrix } = await import('../src/render/atmosphere/grade');
+    const apply = (m: number[], c: [number, number, number]) => [0, 1, 2].map((i) => m[i * 5]! * c[0] + m[i * 5 + 1]! * c[1] + m[i * 5 + 2]! * c[2] + m[i * 5 + 4]! / 255);
+    const grey = apply(gradeMatrix({ saturation: 0, contrast: 1, gain: [1, 1, 1], lift: [0, 0, 0] }), [1, 0, 0]);
+    expect(grey[0]).toBeCloseTo(grey[1]!, 6);
+    expect(grey[1]).toBeCloseTo(grey[2]!, 6);
+    const mid = apply(gradeMatrix({ saturation: 1, contrast: 1.3, gain: [1, 1, 1], lift: [0, 0, 0] }), [0.5, 0.5, 0.5]);
+    for (const v of mid) expect(v).toBeCloseTo(0.5, 6);
+    const lifted = apply(gradeMatrix({ saturation: 1, contrast: 1, gain: [1, 1, 1], lift: [0, 0, 0.1] }), [0, 0, 0]);
+    expect(lifted).toEqual([0, 0, expect.closeTo(0.1, 6)]);
+  });
+
+  it('every theme has a grade (subtle, tilt-shift off by default) and particles from the manifest', async () => {
+    const { GRADE_B, PARTICLES_B } = await import('../src/content/atmosphere');
+    for (const theme of THEMES) {
+      const g = GRADE_B[theme]!;
+      expect(g, theme).toBeDefined();
+      expect(g.tiltShift).toBe(false);
+      expect(g.vignette).toBeGreaterThanOrEqual(0);
+      expect(g.vignette).toBeLessThanOrEqual(0.4);
+      expect(Math.abs(g.saturation - 1)).toBeLessThanOrEqual(0.35);
+      const kinds = PARTICLES_B[theme]!;
+      expect(kinds.length, theme).toBeGreaterThan(0);
+      for (const k of kinds) {
+        expect(manifest.sprites[k.sprite], k.sprite).toBeDefined();
+        expect(k.count).toBeLessThanOrEqual(40);
+        for (const c of k.colours.flat()) expect(c).toBeGreaterThanOrEqual(0), expect(c).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+});

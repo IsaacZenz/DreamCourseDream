@@ -79,8 +79,10 @@ import { THEMES, biomeForRegion, themeForRegion } from '../content/biomes';
 import { pixelText } from './pixelText';
 import { LIGHT_B, VIEW_HEIGHT, VIEW_WIDTH, pixelCamera, snapPx } from './config';
 import { LIGHT_LAYER_NAME, LightB, type StandingSprite } from './atmosphere/lightB';
-import { BLOB, SKY_B } from '../content/atmosphere';
-import { labAir, labTheme } from '../ui/lightLab';
+import { CameraFinish } from './atmosphere/finish';
+import { Particles } from './atmosphere/particles';
+import { BLOB, SKY_B, particlesFor } from '../content/atmosphere';
+import { labAir, labGrade, labTheme } from '../ui/lightLab';
 import { COURSE_INTRO, HATCH } from '../content/places';
 import { goRun, walking } from './nav';
 import practiceGreen from '../content/courses/practice-green.json';
@@ -385,6 +387,9 @@ export class CourseScene extends Phaser.Scene {
   create(): void {
     // Option B: a screen-sized canvas, the art scaled by a whole number (config.ts).
     pixelCamera(this.cameras.main);
+    // Step B4: the colour grade and vignette over the game picture (a second camera draws the HUD).
+    this.finish = LIGHT_B ? new CameraFinish(this, isHud) : null;
+    this.particles = null;
     this.worldOf = new Map();
     this.lightB = null;
     this.prevObj = new Map();
@@ -535,6 +540,7 @@ export class CourseScene extends Phaser.Scene {
     this.drawRails(course);
     this.drawScenery(course);
     this.setupLights(course);
+    this.setupParticles();
     this.accumulator = 0;
     this.boostQueued = false;
     this.abilityQueued = false;
@@ -730,6 +736,31 @@ export class CourseScene extends Phaser.Scene {
   private lightB: LightB | null = null;
   private worldOf = new Map<Phaser.GameObjects.Image, { x: number; y: number; z: number }>();
   private static lightBCount = 0;
+  /** Step B4: the camera's finish and the theme's particles. */
+  private finish: CameraFinish | null = null;
+  private particles: Particles | null = null;
+
+  private setupParticles(): void {
+    this.particles?.destroy();
+    this.particles = null;
+    const mode = getPanel().particles;
+    if (!LIGHT_B || mode === 'off') return;
+    const amount = labTheme(getPanel().lightLab, this.theme).particles * (mode === 'half' ? 0.5 : 1);
+    // Under the light layer (lit like the world), or over the light and air when they glow.
+    this.particles = new Particles(this, manifest, particlesFor(this.theme), amount, OVERLAY_DEPTH - 41, OVERLAY_DEPTH - 39);
+  }
+
+  /** Step B4, every frame: the finish, and the particles moved on (hidden during the opening zoom and the overview). */
+  private drawFinish(): void {
+    const panel = getPanel();
+    this.finish?.update(panel.finish ? labGrade(panel.lightLab, this.theme) : null, panel.tiltShift);
+    if (!this.particles) return;
+    const cam = this.cameras.main;
+    const still = this.intro || this.overview;
+    this.particles.setVisible(!still);
+    if (!still) this.particles.update(this.game.loop.delta, { x: cam.scrollX, y: cam.scrollY, w: cam.width / cam.zoom, h: cam.height / cam.zoom });
+  }
+
   private setupLights(course: Course): void {
     this.atmo = null;
     this.lightB = null;
@@ -1153,6 +1184,7 @@ export class CourseScene extends Phaser.Scene {
     this.syncScenery();
     this.drawDarkness();
     this.drawLights();
+    this.drawFinish();
     // Owner, 2026-11-23: the round waits for the opening zoom.
     if (this.intro) {
       if (this.dropIn && this.course) this.drawDropIn();
