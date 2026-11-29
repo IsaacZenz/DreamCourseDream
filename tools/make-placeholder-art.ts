@@ -2212,15 +2212,16 @@ function emitSurroundings(): void {
   for (const theme of THEME_IDS) {
     const id = (base: string) => (theme === 'day' ? base : `${base}@${theme}`);
     emit(id(S.surface), sheet(fr(island.SURFACE_FRAMES).map((_, i) => island.SURFACES[theme]!(i))), island.SURFACE_W, island.SURFACE_H, fr(island.SURFACE_FRAMES), [0, 0]);
-    emit(id(S.sky), island.drawSky(theme), island.SKY_W, island.SKY_H, ['idle'], [0, 0]);
-    emit(id(S.skyDrift), sheet(fr(island.SKY_FRAMES).map((_, i) => island.drawSkyDrift(theme, i))), island.SKY_W, island.SKY_H, fr(island.SKY_FRAMES), [0, 0]);
-    emit(id(S.haze), island.drawHaze(theme), island.HAZE_W, island.HAZE_H, ['idle'], [0, 0]);
+    emit(id(S.sky), island.drawSky(theme), island.SKY_W, island.SKY_H, ['idle'], island.PEAK);
+    emit(id(S.skyDrift), sheet(fr(island.SKY_FRAMES).map((_, i) => island.drawSkyDrift(theme, i))), island.DRIFT_W, island.SKY_H, fr(island.SKY_FRAMES), [0, 0]);
+    emit(id(S.haze), island.drawHaze(theme), island.SKY_W, island.SKY_H, ['idle'], island.PEAK);
     // Edge frames: "left", "left~1", "right", "right~1" (animated like the water shimmer).
     const edges = (['left', 'right'] as const).flatMap((side) => [0, 1].map((f) => island.drawEdge(theme, side, f)));
     const edgeSheet = new Image(island.EDGE_W * 4, island.EDGE_H);
     edges.forEach((e, i) => edgeSheet.blit(e, i * island.EDGE_W, 0));
     emit(id(S.edge), edgeSheet, island.EDGE_W, island.EDGE_H, ['left', 'left~1', 'right', 'right~1'], [0, 0]);
   }
+  emit(S.cutout, island.drawCutout(), island.SKY_W, island.SKY_H, ['idle'], island.PEAK);
   emit(`${S.skyExtra}@starfall`, island.drawShootingStar(), 16, 6, ['idle'], [15, 5]);
 }
 emitSurroundings();

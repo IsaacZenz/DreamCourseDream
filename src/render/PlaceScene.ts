@@ -407,6 +407,7 @@ export class PlaceScene extends Phaser.Scene {
     // Owner, 2026-11-29: the place is an island in its theme's surface, under a sky.
     this.surroundings = new Surroundings(this, m, { theme: this.theme, animated: getPanel().animatedSurroundings });
     this.surroundings.setMapping(this.origin, ZOOM);
+    this.surroundings.setCentre((b.left + b.right) / 2);
   }
 
   /** Where the armadillo starts: the arrival spot, or outside the door it came out of. */

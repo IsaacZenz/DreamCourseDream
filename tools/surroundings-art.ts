@@ -17,11 +17,14 @@ import { Image, type RGBA } from './png.ts';
 export const SURFACE_W = 256;
 export const SURFACE_H = 128;
 export const SURFACE_FRAMES = 4;
-export const SKY_W = 384;
-export const SKY_H = 48;
+/** The sky, haze and cutout pictures: wide enough for the peak to move sideways, deep enough for the edges to reach the screen's sides. */
+export const SKY_W = 512;
+export const SKY_H = 176;
+/** The drifting sky layer repeats across every this many pixels (the screen's width). */
+export const DRIFT_W = 384;
 export const SKY_FRAMES = 2;
-export const HAZE_W = 4;
-export const HAZE_H = 18;
+/** How many rows under the horizon the haze reaches. */
+const HAZE_ROWS = 14;
 export const EDGE_W = 16;
 export const EDGE_H = 16;
 /** Where each edge frame's anchor sits: the start of the cliff's bottom line. */
@@ -270,26 +273,37 @@ export const SURFACES: Record<string, (frame: number) => Image> = {
 };
 
 // ---------------------------------------------------------------------------
-// Skies: a dithered gradient from the top down to the horizon colour, plus the sun or moon.
+// Skies (owner, 2026-11-29: an isometric horizon). The surface is one giant
+// isometric diamond and we see its far corner: two lines along the isometric
+// diagonals (2 across for 1 down) meeting in a peak. The sky picture is
+// see-through below those lines; its colour goes from the horizon colour along
+// the lines up to the top colour further away from them.
 
 interface SkyLook {
+  /** Colours from far above the horizon down to the horizon itself (the last stop; the haze fades the surface into it). */
   stops: string[];
-  /** The colour at the horizon (the last stop); the haze fades the surface into it. */
   disc?: { x: number; y: number; r: number; color: string; glow?: string; crescent?: boolean; craters?: string };
 }
 
 const SKIES: Record<string, SkyLook> = {
-  day: { stops: ['#3070c8', '#5a98dc', '#9cccf0', '#cfe8f8'], disc: { x: 300, y: 13, r: 6, color: '#fff8d8', glow: '#f8f0b0' } },
-  bog: { stops: ['#4a5848', '#6a7860', '#94a080', '#b4bc9c'], disc: { x: 90, y: 17, r: 8, color: '#d8dcb8', glow: '#bcc49c' } },
-  thornwood: { stops: ['#20122e', '#4a1e44', '#8a3448', '#d0684c'], disc: { x: 230, y: 38, r: 9, color: '#f0a060', glow: '#e07a50' } },
-  starfall: { stops: ['#080314', '#140a2a', '#24143e', '#3c2462'], disc: { x: 280, y: 16, r: 10, color: '#f0e8ff', craters: '#c8bce0', glow: '#5a4488' } },
-  night: { stops: ['#03041a', '#070c28', '#0e1638', '#1a2450'], disc: { x: 70, y: 13, r: 6, color: '#f0f0d8', crescent: true } },
+  day: { stops: ['#3070c8', '#5a98dc', '#9cccf0', '#cfe8f8'], disc: { x: 380, y: 30, r: 6, color: '#fff8d8', glow: '#f8f0b0' } },
+  bog: { stops: ['#4a5848', '#6a7860', '#94a080', '#b4bc9c'], disc: { x: 140, y: 40, r: 8, color: '#d8dcb8', glow: '#bcc49c' } },
+  thornwood: { stops: ['#20122e', '#4a1e44', '#8a3448', '#d0684c'], disc: { x: 360, y: 62, r: 9, color: '#f0a060', glow: '#e07a50' } },
+  starfall: { stops: ['#080314', '#140a2a', '#24143e', '#3c2462'], disc: { x: 370, y: 28, r: 10, color: '#f0e8ff', craters: '#c8bce0', glow: '#5a4488' } },
+  night: { stops: ['#03041a', '#070c28', '#0e1638', '#1a2450'], disc: { x: 130, y: 28, r: 6, color: '#f0f0d8', crescent: true } },
   underground: { stops: ['#1a140e', '#120e0a', '#0a0806', '#080605'] },
-  spooky: { stops: ['#1c1426', '#30243e', '#4c3e5a', '#6a5a7a'], disc: { x: 200, y: 18, r: 11, color: '#e8e4d0', craters: '#c8c4b0' } },
+  spooky: { stops: ['#1c1426', '#30243e', '#4c3e5a', '#6a5a7a'], disc: { x: 320, y: 28, r: 11, color: '#e8e4d0', craters: '#c8c4b0' } },
 };
 
 /** The horizon colour of a theme's sky, for the haze. */
 export const skyHorizon = (theme: string) => (SKIES[theme] ?? SKIES['day']!).stops.at(-1)!;
+
+/** The peak of the diamond in the sky, haze and cutout pictures (their anchor). */
+export const PEAK = [256, 16] as const;
+/** The first row below the horizon in column x: the diamond's two far edges. */
+export const horizonRow = (x: number) => PEAK[1] + Math.floor(Math.abs(x + 0.5 - PEAK[0]) / 2);
+/** How far above the horizon the sky reaches its top colour. */
+const SKY_FADE = 110;
 
 function gradient(stops: string[], t: number): RGB {
   const s = Math.min(stops.length - 1.0001, t * (stops.length - 1));
@@ -300,9 +314,11 @@ function gradient(stops: string[], t: number): RGB {
 export function drawSky(theme: string): Image {
   const look = SKIES[theme] ?? SKIES['day']!;
   const img = new Image(SKY_W, SKY_H);
-  // Banded like a 16-bit sky: 8 bands, dithered at each step.
+  // Banded like a 16-bit sky: 8 bands following the diamond's edges, dithered at each step.
   fill(img, (x, y) => {
-    const t = y / (SKY_H - 1);
+    const d = horizonRow(x) - y;
+    if (d <= 0) return null;
+    const t = 1 - Math.min(1, d / SKY_FADE);
     const band = Math.min(7, Math.floor(t * 8 + bayer(x, y) - 0.5));
     return c15(gradient(look.stops, Math.max(0, band) / 7));
   });
@@ -313,7 +329,7 @@ export function drawSky(theme: string): Image {
         const r = Math.hypot(x, y);
         const px = d.x + x;
         const py = d.y + y;
-        if (py < 0 || py >= SKY_H) continue;
+        if (py < 0 || py >= horizonRow(px)) continue;
         if (r <= d.r) {
           if (d.crescent && Math.hypot(x + 3, y - 1) <= d.r) continue;
           const crater = d.craters && hash(Math.floor((x + 20) / 3), Math.floor((y + 20) / 3), 151) < 0.25 && r < d.r - 1;
@@ -327,24 +343,31 @@ export function drawSky(theme: string): Image {
     for (let x = 0; x < SKY_W; x++) {
       const k = Math.floor(x / 6);
       const long = hash(k, 0, 161);
-      const tip = 2 + Math.floor((long < 0.3 ? 30 : 10) * hash(k, 1, 163));
+      const tip = 8 + Math.floor((long < 0.3 ? 30 : 10) * hash(k, 1, 163));
       const half = 3 - Math.abs((x % 6) - 2.5);
-      const len = Math.max(1, Math.floor(tip * (half / 3)));
-      for (let y = 0; y < Math.min(SKY_H, len + 2); y++) img.set(x, y, col(y < 2 ? '#2a2016' : x % 6 === 1 ? '#4a3c2c' : '#2e241a'));
+      const len = Math.max(8, Math.floor(tip * (half / 3)));
+      for (let y = 0; y < Math.min(horizonRow(x), len + 2); y++) img.set(x, y, col(y < 9 ? '#2a2016' : x % 6 === 1 ? '#4a3c2c' : '#2e241a'));
     }
   }
   return img;
 }
 
-/** The layer over the sky that drifts: clouds, haze streaks, birds, stars. Frame 1 twinkles or flaps. */
-export function drawSkyDrift(theme: string, frame: number): Image {
+/** Solid below the diamond's edges: the game cuts the drifting clouds off with it. */
+export function drawCutout(): Image {
   const img = new Image(SKY_W, SKY_H);
+  fill(img, (x, y) => (y >= horizonRow(x) ? [255, 255, 255, 255] : null));
+  return img;
+}
+
+/** The layer over the sky that drifts: clouds, haze streaks, birds, stars. Frame 1 twinkles or flaps. Repeats across. */
+export function drawSkyDrift(theme: string, frame: number): Image {
+  const img = new Image(DRIFT_W, SKY_H);
   const puff = (cx: number, cy: number, w: number, h: number, light: string, shade: string, alpha = 255) => {
     for (let y = -h; y <= 1; y++) {
       for (let x = -w; x <= w; x++) {
         const bump = Math.sin((x / w) * Math.PI * 1.5 + cx) * 1.5;
         if ((x * x) / (w * w) + (y * y) / (h * h) > 1 + bump * 0.08) continue;
-        const px = mod(cx + x, SKY_W);
+        const px = mod(cx + x, DRIFT_W);
         const py = cy + y;
         if (py >= 0 && py < SKY_H) img.set(px, py, col(y >= 0 ? shade : light, alpha));
       }
@@ -352,29 +375,29 @@ export function drawSkyDrift(theme: string, frame: number): Image {
   };
   const stars = (density: number, color: string) => {
     fill(img, (x, y) => {
-      if (y > SKY_H - 6 || hash(x, y, 171) > density) return null;
+      if (y < 8 || hash(x, y, 171) > density) return null;
       const on = (frame + Math.floor(hash(x, y, 173) * 2)) % 2 === 0 || hash(x, y, 177) < 0.5;
-      return on ? col(color, 255 - y * 3) : null;
+      return on ? col(color, Math.max(90, 255 - y * 2)) : null;
     });
   };
   if (theme === 'day') {
-    for (let k = 0; k < 5; k++) puff(20 + k * 80 + Math.floor(hash(k, 0, 181) * 30), 12 + Math.floor(hash(k, 1, 181) * 22), 10 + Math.floor(hash(k, 2, 181) * 8), 4, '#ffffff', '#d8e8f4');
+    for (let k = 0; k < 6; k++) puff(20 + k * 64 + Math.floor(hash(k, 0, 181) * 30), 22 + Math.floor(hash(k, 1, 181) * 50), 10 + Math.floor(hash(k, 2, 181) * 8), 4, '#ffffff', '#d8e8f4');
   } else if (theme === 'bog' || theme === 'spooky') {
-    for (let k = 0; k < 7; k++) {
-      const y = 6 + Math.floor(hash(k, 1, 191) * 34);
-      const x0 = Math.floor(hash(k, 0, 191) * SKY_W);
+    for (let k = 0; k < 10; k++) {
+      const y = 16 + Math.floor(hash(k, 1, 191) * 70);
+      const x0 = Math.floor(hash(k, 0, 191) * DRIFT_W);
       const len = 30 + Math.floor(hash(k, 2, 191) * 50);
       for (let i = 0; i < len; i++) {
         if (bayer(x0 + i, y) > 0.7) continue;
-        img.set(mod(x0 + i, SKY_W), y, col(theme === 'bog' ? '#c8d0b4' : '#241c30', 150));
-        if (i > 4 && i < len - 4 && bayer(x0 + i, y + 1) < 0.4) img.set(mod(x0 + i, SKY_W), y + 1, col(theme === 'bog' ? '#c8d0b4' : '#241c30', 110));
+        img.set(mod(x0 + i, DRIFT_W), y, col(theme === 'bog' ? '#c8d0b4' : '#241c30', 150));
+        if (i > 4 && i < len - 4 && bayer(x0 + i, y + 1) < 0.4) img.set(mod(x0 + i, DRIFT_W), y + 1, col(theme === 'bog' ? '#c8d0b4' : '#241c30', 110));
       }
     }
   } else if (theme === 'thornwood') {
     // Birds far off: small "v" shapes, wings up then down.
-    for (let k = 0; k < 4; k++) {
-      const x = 40 + k * 90 + Math.floor(hash(k, 0, 201) * 40);
-      const y = 8 + Math.floor(hash(k, 1, 201) * 18);
+    for (let k = 0; k < 5; k++) {
+      const x = 30 + k * 76 + Math.floor(hash(k, 0, 201) * 40);
+      const y = 18 + Math.floor(hash(k, 1, 201) * 40);
       const up = (frame + k) % 2 === 0;
       for (const [dx, dy] of up ? [[-2, -1], [-1, 0], [0, 0], [1, 0], [2, -1]] : [[-2, 1], [-1, 0], [0, 0], [1, 0], [2, 1]]) img.set(x + dx!, y + dy!, col('#140a1a'));
     }
@@ -382,16 +405,19 @@ export function drawSkyDrift(theme: string, frame: number): Image {
   else if (theme === 'night') stars(0.02, '#e0e8ff');
   else if (theme === 'underground') {
     // Glow-worms on the cave roof.
-    fill(img, (x, y) => (y < 10 && hash(x, y, 211) < 0.01 && (frame + Math.floor(hash(x, y, 213) * 2)) % 2 === 0 ? col('#60e0d0') : null));
+    fill(img, (x, y) => (y > 8 && y < 30 && hash(x, y, 211) < 0.01 && (frame + Math.floor(hash(x, y, 213) * 2)) % 2 === 0 ? col('#60e0d0') : null));
   }
   return img;
 }
 
-/** The haze strip under the horizon: the sky's horizon colour, solid at the top, fading out downwards. */
+/** The haze: a band under the diamond's edges in the sky's horizon colour, solid at the line and fading out downwards. */
 export function drawHaze(theme: string): Image {
-  const img = new Image(HAZE_W, HAZE_H);
+  const img = new Image(SKY_W, SKY_H);
   const c = hex(skyHorizon(theme));
-  fill(img, (_x, y) => c15(c, 255 * (1 - y / HAZE_H) ** 1.6));
+  fill(img, (x, y) => {
+    const k = y - horizonRow(x);
+    return k >= 0 && k < HAZE_ROWS ? c15(c, 255 * (1 - k / HAZE_ROWS) ** 1.6) : null;
+  });
   return img;
 }
 

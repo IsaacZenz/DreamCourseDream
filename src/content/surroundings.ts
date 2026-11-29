@@ -3,14 +3,15 @@
  *
  * Every course, boss arena and walkable place is an island sticking up out of
  * a surface (sea, swamp, brambles, clouds...) that fills the view up to a
- * horizon line, with a sky above it. Looks only: nothing here changes play.
+ * horizon, with a sky above it. Looks only: nothing here changes play.
  *
  * The art is in the asset manifest, themed like everything else
  * ("<id>@<theme>", falling back to the day version):
  * - SURROUND_SPRITES.surface: a seamless repeating picture of the surface (frames f0, f1, ...).
- * - SURROUND_SPRITES.sky: the sky picture, its bottom row on the horizon (one frame).
+ * - SURROUND_SPRITES.sky: the sky picture, see-through below the diamond's two edges; its anchor is the peak.
  * - SURROUND_SPRITES.skyDrift: a see-through layer over the sky that drifts (frames f0, f1, ...).
- * - SURROUND_SPRITES.haze: a strip that fades the surface into the sky at the horizon.
+ * - SURROUND_SPRITES.haze: a band under the diamond's edges that fades the surface into the sky (anchor: the peak).
+ * - SURROUND_SPRITES.cutout: solid below the diamond's edges (anchor: the peak); cuts the drifting clouds off there.
  * - SURROUND_SPRITES.edge: foam (mud, vines, wisps) where the cliffs meet the surface
  *   (frames left, left~1, right, right~1; the anchor is the start of the cliff's bottom line).
  */
@@ -20,21 +21,33 @@ export const SURROUND_SPRITES = {
   sky: 'surround-sky',
   skyDrift: 'surround-sky-drift',
   haze: 'surround-haze',
+  cutout: 'surround-cutout',
   edge: 'surround-edge',
   /** Optional, per theme only ("surround-sky-extra@starfall"): something that glides across the sky now and then. */
   skyExtra: 'surround-sky-extra',
 } as const;
 
-/** The horizon (owner, 2026-11-29: fixed near the top of the screen, a little parallax). */
+/**
+ * How far the island sticks up out of the surface, in height steps below
+ * ground level (height 0). Every outer cliff goes down to -ISLAND_DEPTH.
+ * Owner, 2026-11-29: doubled from 2 to 4.
+ */
+export const ISLAND_DEPTH = 4;
+
+/**
+ * The horizon (owner, 2026-11-29: an isometric horizon, "a giant diamond
+ * corner"). The whole surface is one huge isometric diamond and you see its
+ * far corner: two lines along the isometric diagonals (2 pixels across for 1
+ * down) meeting in a peak near the top middle of the screen, with sky on
+ * both sides. It stays on screen, moving a little as the camera moves.
+ */
 export const HORIZON = {
-  /** Where the horizon line sits, as a share of the screen height from the top. */
-  y: 0.2,
-  /** The sky moves this share of the camera's movement, so it feels far away. */
+  /** Where the peak sits, as a share of the screen height from the top. */
+  peak: 0.04,
+  /** The peak moves this share of the camera's movement away from the island's middle, so it feels far away. */
   parallax: 0.1,
-  /** The far strip of surface just under the horizon moves this share. */
-  farParallax: 0.35,
-  /** Height of that far strip and of the haze over it, as a share of the screen height. */
-  haze: 0.08,
+  /** ...but never more than this many screen pixels sideways. */
+  maxShift: 48,
 } as const;
 
 /** How each theme's surroundings move (display only; the clock is the display's, never the simulation's). */

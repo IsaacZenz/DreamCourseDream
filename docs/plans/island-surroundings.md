@@ -100,3 +100,12 @@ All answered by the owner on 2026-11-29 (see section 2): endless defaults yes; a
 - **Off switch:** "Animated surroundings" in the U panel (still picture when off).
 - **Changed while building:** the swamp was darkened so the bog's olive grass stands out against it; the bramble vines were made thinner and darker; the cloud wisps at the cliff base were thinned out.
 - **Tests:** `tests/surroundings.test.ts` (8): edge placement (outside, holes, never the back), every theme has all its art and motion, the sky reaches the horizon, and nothing under `src/sim/` or `src/gen/` mentions the surroundings. 584 tests pass.
+
+## 9. Changes after the build (owner, 2026-11-29)
+
+1. **The island sticks up twice as far:** 4 height steps (16 pixels) below ground level instead of 2. `ISLAND_DEPTH` in `src/content/surroundings.ts`; `FLOOR_HEIGHT` in `src/render/iso.ts` follows it. Every outer cliff and hole goes down to the new surface level.
+2. **An isometric horizon ("a giant diamond corner"),** replacing the flat line of section 3b. The whole surface is one huge isometric diamond, and the horizon is its far corner: two lines along the isometric diagonals (2 pixels across for 1 down) meeting in a peak at 0.04 of the screen height, in the middle of the screen. The peak sits over the island's middle and moves a tenth of the camera's movement away from it, never more than 48 pixels sideways (`HORIZON` in `src/content/surroundings.ts`).
+   - The sky picture (512 x 176, anchored at its peak) is see-through below the two lines; its colour runs from the horizon colour along the lines to the top colour 110 pixels away from them, so the sky is lightest right at the edge of the world in every direction.
+   - The haze is a band along both lines (14 rows), the same shape.
+   - The drifting clouds, birds and stars and Starfall's shooting star are drawn onto the sky and cut off at the lines with a new `surround-cutout` picture, so they never cover the surface. The sky is composed on one screen-sized picture every frame.
+   - The slower far strip of section 3b is gone: with the diagonal edges it is not needed.

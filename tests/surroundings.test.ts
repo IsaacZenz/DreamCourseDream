@@ -7,7 +7,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { THEMES } from '../src/content/biomes';
-import { HORIZON, SURROUND_MOTION, SURROUND_SPRITES, surroundMotion } from '../src/content/surroundings';
+import { HORIZON, ISLAND_DEPTH, SURROUND_MOTION, SURROUND_SPRITES, surroundMotion } from '../src/content/surroundings';
+import { VIEW_WIDTH } from '../src/render/config';
 import { parseCourse, type Course } from '../src/sim/course';
 import { FLOOR_HEIGHT, islandEdges, project } from '../src/render/iso';
 import { themedSprite, type Manifest } from '../src/render/manifest';
@@ -63,9 +64,20 @@ describe('surroundings art and numbers', () => {
     }
   });
 
-  it('the sky picture is tall enough to reach the horizon', () => {
+  it('the sky picture covers the screen wherever the peak moves (isometric horizon, owner 2026-11-29)', () => {
     const sky = manifest.sprites[SURROUND_SPRITES.sky]!;
-    expect(sky.frameHeight).toBeGreaterThanOrEqual(Math.round(216 * HORIZON.y));
+    const [px, py] = sky.anchor;
+    const reach = VIEW_WIDTH / 2 + HORIZON.maxShift;
+    // Wide enough on both sides of the peak, and deep enough for the diamond's edges to reach the screen's sides.
+    expect(px).toBeGreaterThanOrEqual(reach);
+    expect(sky.frameWidth - px).toBeGreaterThanOrEqual(reach);
+    expect(sky.frameHeight - py).toBeGreaterThanOrEqual(reach / 2);
+    for (const id of [SURROUND_SPRITES.haze, SURROUND_SPRITES.cutout]) expect(manifest.sprites[id]!.anchor).toEqual(sky.anchor);
+  });
+
+  it('the island sticks up 4 steps out of the surface (owner, 2026-11-29)', () => {
+    expect(ISLAND_DEPTH).toBe(4);
+    expect(FLOOR_HEIGHT).toBe(-4);
   });
 
   it('an unknown theme falls back to the day motion', () => {

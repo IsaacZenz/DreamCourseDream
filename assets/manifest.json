@@ -3635,20 +3635,20 @@
     },
     "surround-sky": {
       "file": "sprites/surround-sky.png",
-      "frameWidth": 384,
-      "frameHeight": 48,
+      "frameWidth": 512,
+      "frameHeight": 176,
       "frames": [
         "idle"
       ],
       "anchor": [
-        0,
-        0
+        256,
+        16
       ]
     },
     "surround-sky-drift": {
       "file": "sprites/surround-sky-drift.png",
       "frameWidth": 384,
-      "frameHeight": 48,
+      "frameHeight": 176,
       "frames": [
         "f0",
         "f1"
@@ -3660,14 +3660,14 @@
     },
     "surround-haze": {
       "file": "sprites/surround-haze.png",
-      "frameWidth": 4,
-      "frameHeight": 18,
+      "frameWidth": 512,
+      "frameHeight": 176,
       "frames": [
         "idle"
       ],
       "anchor": [
-        0,
-        0
+        256,
+        16
       ]
     },
     "surround-edge": {
@@ -3702,20 +3702,20 @@
     },
     "surround-sky@bog": {
       "file": "sprites/surround-sky@bog.png",
-      "frameWidth": 384,
-      "frameHeight": 48,
+      "frameWidth": 512,
+      "frameHeight": 176,
       "frames": [
         "idle"
       ],
       "anchor": [
-        0,
-        0
+        256,
+        16
       ]
     },
     "surround-sky-drift@bog": {
       "file": "sprites/surround-sky-drift@bog.png",
       "frameWidth": 384,
-      "frameHeight": 48,
+      "frameHeight": 176,
       "frames": [
         "f0",
         "f1"
@@ -3727,14 +3727,14 @@
     },
     "surround-haze@bog": {
       "file": "sprites/surround-haze@bog.png",
-      "frameWidth": 4,
-      "frameHeight": 18,
+      "frameWidth": 512,
+      "frameHeight": 176,
       "frames": [
         "idle"
       ],
       "anchor": [
-        0,
-        0
+        256,
+        16
       ]
     },
     "surround-edge@bog": {
@@ -3769,20 +3769,20 @@
     },
     "surround-sky@thornwood": {
       "file": "sprites/surround-sky@thornwood.png",
-      "frameWidth": 384,
-      "frameHeight": 48,
+      "frameWidth": 512,
+      "frameHeight": 176,
       "frames": [
         "idle"
       ],
       "anchor": [
-        0,
-        0
+        256,
+        16
       ]
     },
     "surround-sky-drift@thornwood": {
       "file": "sprites/surround-sky-drift@thornwood.png",
       "frameWidth": 384,
-      "frameHeight": 48,
+      "frameHeight": 176,
       "frames": [
         "f0",
         "f1"
@@ -3794,14 +3794,14 @@
     },
     "surround-haze@thornwood": {
       "file": "sprites/surround-haze@thornwood.png",
-      "frameWidth": 4,
-      "frameHeight": 18,
+      "frameWidth": 512,
+      "frameHeight": 176,
       "frames": [
         "idle"
       ],
       "anchor": [
-        0,
-        0
+        256,
+        16
       ]
     },
     "surround-edge@thornwood": {
@@ -3836,20 +3836,20 @@
     },
     "surround-sky@starfall": {
       "file": "sprites/surround-sky@starfall.png",
-      "frameWidth": 384,
-      "frameHeight": 48,
+      "frameWidth": 512,
+      "frameHeight": 176,
       "frames": [
         "idle"
       ],
       "anchor": [
-        0,
-        0
+        256,
+        16
       ]
     },
     "surround-sky-drift@starfall": {
       "file": "sprites/surround-sky-drift@starfall.png",
       "frameWidth": 384,
-      "frameHeight": 48,
+      "frameHeight": 176,
       "frames": [
         "f0",
         "f1"
@@ -3861,14 +3861,14 @@
     },
     "surround-haze@starfall": {
       "file": "sprites/surround-haze@starfall.png",
-      "frameWidth": 4,
-      "frameHeight": 18,
+      "frameWidth": 512,
+      "frameHeight": 176,
       "frames": [
         "idle"
       ],
       "anchor": [
-        0,
-        0
+        256,
+        16
       ]
     },
     "surround-edge@starfall": {
@@ -3903,20 +3903,20 @@
     },
     "surround-sky@night": {
       "file": "sprites/surround-sky@night.png",
-      "frameWidth": 384,
-      "frameHeight": 48,
+      "frameWidth": 512,
+      "frameHeight": 176,
       "frames": [
         "idle"
       ],
       "anchor": [
-        0,
-        0
+        256,
+        16
       ]
     },
     "surround-sky-drift@night": {
       "file": "sprites/surround-sky-drift@night.png",
       "frameWidth": 384,
-      "frameHeight": 48,
+      "frameHeight": 176,
       "frames": [
         "f0",
         "f1"
@@ -3928,14 +3928,14 @@
     },
     "surround-haze@night": {
       "file": "sprites/surround-haze@night.png",
-      "frameWidth": 4,
-      "frameHeight": 18,
+      "frameWidth": 512,
+      "frameHeight": 176,
       "frames": [
         "idle"
       ],
       "anchor": [
-        0,
-        0
+        256,
+        16
       ]
     },
     "surround-edge@night": {
@@ -3970,20 +3970,20 @@
     },
     "surround-sky@underground": {
       "file": "sprites/surround-sky@underground.png",
-      "frameWidth": 384,
-      "frameHeight": 48,
+      "frameWidth": 512,
+      "frameHeight": 176,
       "frames": [
         "idle"
       ],
       "anchor": [
-        0,
-        0
+        256,
+        16
       ]
     },
     "surround-sky-drift@underground": {
       "file": "sprites/surround-sky-drift@underground.png",
       "frameWidth": 384,
-      "frameHeight": 48,
+      "frameHeight": 176,
       "frames": [
         "f0",
         "f1"
@@ -3995,14 +3995,14 @@
     },
     "surround-haze@underground": {
       "file": "sprites/surround-haze@underground.png",
-      "frameWidth": 4,
-      "frameHeight": 18,
+      "frameWidth": 512,
+      "frameHeight": 176,
       "frames": [
         "idle"
       ],
       "anchor": [
-        0,
-        0
+        256,
+        16
       ]
     },
     "surround-edge@underground": {
@@ -4037,20 +4037,20 @@
     },
     "surround-sky@spooky": {
       "file": "sprites/surround-sky@spooky.png",
-      "frameWidth": 384,
-      "frameHeight": 48,
+      "frameWidth": 512,
+      "frameHeight": 176,
       "frames": [
         "idle"
       ],
       "anchor": [
-        0,
-        0
+        256,
+        16
       ]
     },
     "surround-sky-drift@spooky": {
       "file": "sprites/surround-sky-drift@spooky.png",
       "frameWidth": 384,
-      "frameHeight": 48,
+      "frameHeight": 176,
       "frames": [
         "f0",
         "f1"
@@ -4062,14 +4062,14 @@
     },
     "surround-haze@spooky": {
       "file": "sprites/surround-haze@spooky.png",
-      "frameWidth": 4,
-      "frameHeight": 18,
+      "frameWidth": 512,
+      "frameHeight": 176,
       "frames": [
         "idle"
       ],
       "anchor": [
-        0,
-        0
+        256,
+        16
       ]
     },
     "surround-edge@spooky": {
@@ -4085,6 +4085,18 @@
       "anchor": [
         0,
         0
+      ]
+    },
+    "surround-cutout": {
+      "file": "sprites/surround-cutout.png",
+      "frameWidth": 512,
+      "frameHeight": 176,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        256,
+        16
       ]
     },
     "surround-sky-extra@starfall": {

@@ -17,12 +17,16 @@ import { tileAt, type Course, type Tile } from '../sim/course.ts';
 import { heightAt } from '../sim/tileShape.ts';
 import { ARROW_SPRITE, SURFACES } from '../content/surfaces.ts';
 import { GROUND_BUMPS } from '../content/scenery.ts';
+import { ISLAND_DEPTH } from '../content/surroundings.ts';
 
 export const HALF_W = 16;
 export const HALF_H = 8;
 export const STEP_PX = 4;
-/** Faces at the outside of the course, or next to an empty spot, go down to this height. */
-export const FLOOR_HEIGHT = -2;
+/**
+ * Faces at the outside of the course, or next to an empty spot, go down to this height:
+ * the level of the surface around the island (owner, 2026-11-29: 4 steps down, was 2).
+ */
+export const FLOOR_HEIGHT = -ISLAND_DEPTH;
 
 export interface ScreenPoint {
   x: number;
