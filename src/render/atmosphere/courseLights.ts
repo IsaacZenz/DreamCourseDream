@@ -93,11 +93,8 @@ export class CourseLights {
     const tune = labTheme(this.lab, this.theme);
     const out: PointLight[] = [];
     const add = (id: string, x: number, y: number, z: number, salt: number, over?: { radius?: number; strength?: number }) => {
-      const def = LIGHTS.get(id);
-      if (!def) return;
-      const k = (over?.strength ?? def.strength) * tune.lightStrength * lightLevel(def, t, salt) * B_LIGHT_GAIN;
-      const [r, g, b] = rgb(this.colour(id));
-      out.push({ x, y, z, radius: (over?.radius ?? def.radius) * B_RADIUS_GAIN, r: r * k, g: g * k, b: b * k });
+      const l = pointLightOf(this.host.manifest, id, x, y, z, t, salt, tune.lightStrength, over);
+      if (l) out.push(l);
     };
     for (const p of this.placed) {
       const def = LIGHTS.get(p.light.id);
@@ -154,6 +151,29 @@ export class CourseLights {
       : scaleColour(this.host.manifest.themes?.[this.theme]?.ambient ?? '#ffffff', tune.ambient);
     this.layer.draw(ambient, spots, { bands: this.lab.bands, dither: this.lab.dither, falloff: this.lab.falloff, glow: this.lab.glow });
   }
+}
+
+/**
+ * Option B: one light of kind `id` (src/content/atmosphere.ts) at a world spot
+ * (grid x, y; height in tiles), at time `tSec`, for the shader. Also used by
+ * the walking places.
+ */
+export function pointLightOf(
+  manifest: Manifest,
+  id: string,
+  x: number,
+  y: number,
+  z: number,
+  tSec: number,
+  salt: number,
+  strength = 1,
+  over?: { radius?: number; strength?: number },
+): PointLight | null {
+  const def = LIGHTS.get(id);
+  if (!def) return null;
+  const k = (over?.strength ?? def.strength) * strength * lightLevel(def, tSec, salt) * B_LIGHT_GAIN;
+  const [r, g, b] = rgb(manifest.lights?.[id] ?? '#ffffff');
+  return { x, y, z, radius: (over?.radius ?? def.radius) * B_RADIUS_GAIN, r: r * k, g: g * k, b: b * k };
 }
 
 /** A "#rrggbb" colour as three 0 to 1 numbers. */

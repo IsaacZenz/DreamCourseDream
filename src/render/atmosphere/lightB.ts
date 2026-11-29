@@ -306,6 +306,8 @@ export interface StandingSprite {
   readonly occludes: boolean;
   /** Never lit darker than this share of how it is drawn (enemies' faint glow); 0 = no glow. */
   readonly glow?: number;
+  /** Its shadow's radius in tiles (big buildings); by default from the sprite's width. */
+  readonly radius?: number;
 }
 
 /** A light, in grid coordinates and tiles; colour already times its strength. */
@@ -442,16 +444,22 @@ export class LightB {
   }
 
   /** Update for this frame: what stands where, the lights, and the sun. */
-  update(sprites: readonly StandingSprite[], lights: readonly PointLight[], sun: SunLight): void {
+  /**
+   * Update for this frame: what stands where, the lights, and the sun.
+   * `view` is the part of the course on screen, in the course's own pixels:
+   * by default what the camera shows (the course screen); a screen that draws
+   * its world scaled onto a picture (the walking places) passes its own.
+   */
+  update(sprites: readonly StandingSprite[], lights: readonly PointLight[], sun: SunLight, view?: { x: number; y: number; w: number; h: number }): void {
     const cam = this.scene.cameras.main;
-    const sx = cam.scrollX;
-    const sy = cam.scrollY;
     const st = this.state;
     // The camera's own zoom (the opening zoom, the overview): the screen shows 384 x 216 divided by it.
     const zoom = cam.zoom / RENDER_SCALE;
-    const vw = VIEW_WIDTH / zoom;
-    const vh = VIEW_HEIGHT / zoom;
-    this.shader.setSize(vw, vh);
+    this.shader.setSize(VIEW_WIDTH / zoom, VIEW_HEIGHT / zoom);
+    const sx = view?.x ?? cam.scrollX;
+    const sy = view?.y ?? cam.scrollY;
+    const vw = view?.w ?? VIEW_WIDTH / zoom;
+    const vh = view?.h ?? VIEW_HEIGHT / zoom;
     st.scroll = [sx, sy];
     st.view = [vw, vh];
     const mx = Math.round(sx);
@@ -492,7 +500,7 @@ export class LightB {
     const casters = shown.map((s, i) => ({ s, i })).filter(({ s }) => s.occludes).slice(0, MAX_OCCLUDERS);
     casters.forEach(({ s, i }, k) => {
       const h = s.img.displayOriginY / 16;
-      const r = Math.max(0.08, (s.img.width * 0.32) / 22.6);
+      const r = s.radius ?? Math.max(0.08, (s.img.width * 0.32) / 22.6);
       st.occ.set([s.x, s.y, s.z, r], k * 4);
       st.occ2.set([h, i + 1, 0, 0], k * 4);
     });

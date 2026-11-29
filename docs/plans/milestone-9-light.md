@@ -248,6 +248,8 @@ What it does: ray-marched terrain, sun or moon shadows, up to 16 lamps with shad
 
 **Owner, 2026-11-29: enemies glow faintly.** Not a light of their own (that would light the ground and wash out the shadow a lamp casts from them), but a floor on their brightness: an enemy (and a centipede's body) is never lit darker than `ENEMY_GLOW` = 0.45 of how it is drawn. In daylight they are brighter than that anyway, so nothing changes there.
 
+**Owner, 2026-11-29: the crossroads, towns and caches get the shadows too.** Built the same day: the walking places use the same shader (`PlaceScene.drawLight`), mapped onto their picture (drawn at 1.25, or smaller in the overview). Casters: the hero, buildings (by their footprint), signposts, lamp posts, the chest, the gate, rocks, stumps, trees. Lights: lamp posts and the hero's light in dark themes only (lamps don't shine in daylight), fireflies always.
+
 ### 9.5 Questions for the owner
 
 **Owner, 2026-11-28: signed off; all four take their Defaults** (full screen size; dark themes drawn with the day art and made dark by the light; a simplified option B as the light setting; steps B1 to B4 in order).
