@@ -138,6 +138,48 @@ export const SKY_B: Readonly<Record<string, SkyB>> = {
 };
 
 /**
+ * Step B3 (round 9L sheet section 2.4, option B): the air over each theme.
+ * Display only. All amounts 0 to 1 (0 = none); colours are 0 to 1 per channel.
+ * - fog: mist lying in the course's LOWEST ground (thickest in hollows, a thin
+ *   film on high ground), drifting slowly; `fogColour` its colour.
+ * - haze: the far part of the view (the top of the screen) pushed towards `hazeColour`.
+ * - clouds: soft cloud shadows drifting over the ground, taking this much of the sun away.
+ * - shafts: angled, see-through strips of light that sway and fade (`shaftColour`).
+ * - glow: a small halo round every light (lamps, the exit, fireflies, the hero's light).
+ * - sparkle: twinkling points on water and ice.
+ * Starting values from the sheet's table 2.1; tune them in the light lab.
+ */
+export interface AirB {
+  readonly fog: number;
+  readonly fogColour: readonly [number, number, number];
+  readonly haze: number;
+  readonly hazeColour: readonly [number, number, number];
+  readonly clouds: number;
+  readonly shafts: number;
+  readonly shaftColour: readonly [number, number, number];
+  readonly glow: number;
+  readonly sparkle: number;
+}
+
+export const AIR_B: Readonly<Record<string, AirB>> = {
+  day: { fog: 0, fogColour: [0.9, 0.93, 0.96], haze: 0.16, hazeColour: [0.78, 0.88, 0.98], clouds: 0.3, shafts: 0.1, shaftColour: [1, 0.95, 0.8], glow: 0.35, sparkle: 0.8 },
+  bog: { fog: 0.55, fogColour: [0.62, 0.7, 0.6], haze: 0.24, hazeColour: [0.6, 0.68, 0.58], clouds: 0, shafts: 0, shaftColour: [1, 1, 0.9], glow: 0.45, sparkle: 0.4 },
+  thornwood: { fog: 0.18, fogColour: [0.66, 0.66, 0.56], haze: 0.14, hazeColour: [0.7, 0.66, 0.5], clouds: 0.4, shafts: 0.18, shaftColour: [1, 0.88, 0.6], glow: 0.45, sparkle: 0.5 },
+  night: { fog: 0.16, fogColour: [0.16, 0.2, 0.36], haze: 0.2, hazeColour: [0.1, 0.13, 0.28], clouds: 0, shafts: 0.06, shaftColour: [0.6, 0.7, 1], glow: 0.7, sparkle: 0.5 },
+  starfall: { fog: 0.15, fogColour: [0.38, 0.3, 0.56], haze: 0.2, hazeColour: [0.3, 0.22, 0.48], clouds: 0, shafts: 0, shaftColour: [0.8, 0.7, 1], glow: 0.7, sparkle: 0.6 },
+  underground: { fog: 0.15, fogColour: [0.3, 0.29, 0.28], haze: 0.22, hazeColour: [0.16, 0.14, 0.12], clouds: 0, shafts: 0, shaftColour: [1, 0.9, 0.7], glow: 0.7, sparkle: 0.4 },
+  spooky: { fog: 0.5, fogColour: [0.42, 0.5, 0.46], haze: 0.2, hazeColour: [0.28, 0.32, 0.34], clouds: 0, shafts: 0, shaftColour: [0.8, 1, 0.9], glow: 0.6, sparkle: 0.3 },
+};
+
+/** A theme's air (a theme the list doesn't name gets day's). */
+export function airFor(theme: string): AirB {
+  return AIR_B[theme] ?? AIR_B.day!;
+}
+
+/** Surfaces that sparkle (step B3). */
+export const SPARKLE_SURFACES: readonly string[] = ['water', 'ice'];
+
+/**
  * Owner, 2026-11-29 (option B): the small dark patch straight under the ball
  * and the walking hero, drawn by the light shader. Radius in tiles; `dark` is
  * how much light it takes away at its middle (0 to 1).

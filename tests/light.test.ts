@@ -200,3 +200,40 @@ describe('sprite normal maps (step B2)', () => {
     for (const id of ['armadillo', 'armadillo-left', 'ball']) expect(manifest.sprites[`${id}~n`], id).toBeDefined();
   });
 });
+
+describe('the air (step B3)', () => {
+  it('every theme has its air, with amounts and colours between 0 and 1', async () => {
+    const { AIR_B } = await import('../src/content/atmosphere');
+    for (const theme of THEMES) {
+      const a = AIR_B[theme];
+      expect(a, theme).toBeDefined();
+      for (const k of ['fog', 'haze', 'clouds', 'shafts', 'glow', 'sparkle'] as const) expect(a![k]).toBeGreaterThanOrEqual(0), expect(a![k]).toBeLessThanOrEqual(1);
+      for (const c of [...a!.fogColour, ...a!.hazeColour, ...a!.shaftColour]) expect(c).toBeGreaterThanOrEqual(0), expect(c).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('follows the sheet: fog thick in the bog and spooky, none in the day; cloud shadows only where the sun shines', async () => {
+    const { AIR_B, SKY_B } = await import('../src/content/atmosphere');
+    expect(AIR_B.day!.fog).toBe(0);
+    expect(AIR_B.bog!.fog).toBeGreaterThan(0.4);
+    expect(AIR_B.spooky!.fog).toBeGreaterThan(0.4);
+    for (const theme of THEMES) if (AIR_B[theme]!.clouds > 0) expect(Math.max(...SKY_B[theme]!.sunColour), theme).toBeGreaterThan(0.3);
+  });
+
+  it('sparkles only on surfaces that exist', async () => {
+    const { SPARKLE_SURFACES } = await import('../src/content/atmosphere');
+    const { SURFACES } = await import('../src/content/surfaces');
+    for (const id of SPARKLE_SURFACES) expect(SURFACES.has(id), id).toBe(true);
+  });
+
+  it('the light lab starts from the file and changes only the amounts', async () => {
+    const { AIR_B } = await import('../src/content/atmosphere');
+    const { defaultLightLab, labAir, labTheme } = await import('../src/ui/lightLab');
+    const lab = defaultLightLab();
+    expect(labAir(lab, 'bog')).toEqual(AIR_B.bog);
+    labTheme(lab, 'bog').air.fog = 0.1;
+    expect(labAir(lab, 'bog').fog).toBe(0.1);
+    expect(labAir(lab, 'bog').fogColour).toEqual(AIR_B.bog!.fogColour);
+    expect(labAir(lab, 'a-theme-not-listed')).toEqual(AIR_B.day);
+  });
+});

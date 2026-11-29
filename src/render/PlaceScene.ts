@@ -34,7 +34,7 @@ import { LIGHT_B, RENDER_SCALE, VIEW_HEIGHT, VIEW_WIDTH, pixelCamera, snapPx } f
 import { LightB, type PointLight, type StandingSprite } from './atmosphere/lightB';
 import { pointLightOf } from './atmosphere/courseLights';
 import { BLOB, LIGHTS, SKY_B, presetFor } from '../content/atmosphere';
-import { labTheme } from '../ui/lightLab';
+import { labAir, labTheme } from '../ui/lightLab';
 
 const UI_TEXT = 0xf0f0f0;
 const UI_DIM = 0xa0a8c0;
@@ -287,7 +287,7 @@ export class PlaceScene extends Phaser.Scene {
       y: cam.scrollY / scale - this.origin.y,
       w: VIEW_WIDTH / zoom / scale,
       h: VIEW_HEIGHT / zoom / scale,
-    }, this.heroBlob ? [{ x: w.x, y: w.y, r: BLOB.walker, dark: BLOB.dark }] : []);
+    }, this.heroBlob ? [{ x: w.x, y: w.y, r: BLOB.walker, dark: BLOB.dark }] : [], getPanel().air ? labAir(getPanel().lightLab, theme) : null);
   }
 
   // -------------------------------------------------------------------------

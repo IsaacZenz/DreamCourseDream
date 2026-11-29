@@ -116,6 +116,8 @@ export class TuningPanel {
    * normal brightness, no lights. `?lighting=0` or `?lighting=light` in the address.
    */
   lightQuality: 'full' | 'light' | 'off' = lightQualityFromUrl();
+  /** Step B3: fog, haze, cloud shadows, light shafts, glow and sparkle (option B; `?air=0` starts it off). */
+  air = typeof window === 'undefined' || new URLSearchParams(window.location.search).get('air') !== '0';
   get lighting(): boolean {
     return this.lightQuality !== 'off';
   }
@@ -216,13 +218,18 @@ export class TuningPanel {
       lighting.textContent = `Lighting: ${this.lightQuality}`;
       this.onTheme?.();
     });
+    const air = this.button(`Air (fog, haze, shafts...): ${this.air ? 'ON' : 'off'}`, () => {
+      this.air = !this.air;
+      air.textContent = `Air (fog, haze, shafts...): ${this.air ? 'ON' : 'off'}`;
+      this.onLight?.(false);
+    });
     // Owner, 2026-11-29: frames per second, to see whether a computer keeps up.
     const fps = document.createElement('p');
     setInterval(() => {
       const loop = (window as unknown as { __game?: { loop: { actualFps: number } } }).__game?.loop;
       if (loop && this.visible) fps.textContent = `Frames per second: ${Math.round(loop.actualFps)}`;
     }, 500);
-    head.append(copy, reset, scenery, theme, bot, mapScreen, bumps, walls, overhang, surround, whole, lighting, fps);
+    head.append(copy, reset, scenery, theme, bot, mapScreen, bumps, walls, overhang, surround, whole, lighting, air, fps);
     this.root.appendChild(head);
     const lab = buildLightLab(this.lightLab, () => this.lightTheme, (replace) => (replace ? this.onTheme?.() : this.onLight?.(false)), (text, onClick) => this.button(text, onClick));
     this.labRefresh = lab.refresh;

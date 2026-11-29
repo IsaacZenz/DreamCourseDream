@@ -7,7 +7,7 @@
  * The values start from src/content/atmosphere.ts and are not saved: reload
  * the page to go back to the file's numbers.
  */
-import { ATMOSPHERE, ENEMY_GLOW, LIGHT_MAP, SKY_B, presetFor } from '../content/atmosphere';
+import { ATMOSPHERE, ENEMY_GLOW, LIGHT_MAP, SKY_B, airFor, presetFor, type AirB } from '../content/atmosphere';
 import { LIGHT_B } from '../render/config';
 
 /** The lab's live numbers: the light map's, and each theme's. */
@@ -27,6 +27,20 @@ export interface LabTheme {
   sun: number;
   lightStrength: number;
   amount: number;
+  /** Step B3: the theme's air amounts (src/content/atmosphere.ts AIR_B; the colours stay the file's). */
+  air: AirAmounts;
+}
+
+type AirAmounts = { -readonly [K in 'fog' | 'haze' | 'clouds' | 'shafts' | 'glow' | 'sparkle']: number };
+
+function airAmounts(theme: string): AirAmounts {
+  const a = airFor(theme);
+  return { fog: a.fog, haze: a.haze, clouds: a.clouds, shafts: a.shafts, glow: a.glow, sparkle: a.sparkle };
+}
+
+/** Step B3: a theme's air as the lab has it now. */
+export function labAir(lab: LightLabValues, theme: string): AirB {
+  return { ...airFor(theme), ...labTheme(lab, theme).air };
 }
 
 export function defaultLightLab(): LightLabValues {
@@ -36,13 +50,13 @@ export function defaultLightLab(): LightLabValues {
     falloff: LIGHT_MAP.falloff,
     glow: LIGHT_MAP.glow,
     enemyGlow: ENEMY_GLOW,
-    themes: Object.fromEntries(Object.entries(ATMOSPHERE).map(([t, p]) => [t, { ambient: p.ambient, sun: 1, lightStrength: p.lightStrength, amount: 1 }])),
+    themes: Object.fromEntries(Object.entries(ATMOSPHERE).map(([t, p]) => [t, { ambient: p.ambient, sun: 1, lightStrength: p.lightStrength, amount: 1, air: airAmounts(t) }])),
   };
 }
 
 /** The lab's numbers for a theme (a theme the file doesn't list starts as day). */
 export function labTheme(lab: LightLabValues, theme: string): LabTheme {
-  return (lab.themes[theme] ??= { ambient: presetFor(theme).ambient, sun: 1, lightStrength: presetFor(theme).lightStrength, amount: 1 });
+  return (lab.themes[theme] ??= { ambient: presetFor(theme).ambient, sun: 1, lightStrength: presetFor(theme).lightStrength, amount: 1, air: airAmounts(theme) });
 }
 
 interface Slider {
@@ -76,6 +90,10 @@ export function buildLightLab(lab: LightLabValues, theme: () => string, onChange
         { label: 'lamp strength (this theme)', min: 0, max: 2, step: 0.05, get: () => t().lightStrength, set: (v) => (t().lightStrength = v) },
         { label: 'how many lamps (this theme)', min: 0, max: 3, step: 0.25, get: () => t().amount, set: (v) => (t().amount = v), replace: true },
         { label: 'enemy glow (all)', min: 0, max: 1, step: 0.05, get: () => lab.enemyGlow, set: (v) => (lab.enemyGlow = v) },
+        // Step B3: the air (this theme).
+        ...(['fog', 'haze', 'clouds', 'shafts', 'glow', 'sparkle'] as const).map(
+          (k): Slider => ({ label: `air: ${k === 'glow' ? 'glow round lights' : k === 'clouds' ? 'cloud shadows' : k === 'shafts' ? 'light shafts' : k} (this theme)`, min: 0, max: 1, step: 0.02, get: () => t().air[k], set: (v) => (t().air[k] = v) }),
+        ),
       ]
     : [
         { label: 'ambient (this theme)', min: 0.2, max: 2, step: 0.05, get: () => t().ambient, set: (v) => (t().ambient = v) },
@@ -122,7 +140,7 @@ export function buildLightLab(lab: LightLabValues, theme: () => string, onChange
     const sky = SKY_B[th];
     const text = [
       LIGHT_B && sky
-        ? `// SKY_B ${th}: ${JSON.stringify({ ambient: sky.ambient.map((c) => r2(c * v.ambient)), sun: sky.sun, sunColour: sky.sunColour.map((c) => r2(c * v.sun)) })}, ENEMY_GLOW ${lab.enemyGlow}`
+        ? `// SKY_B ${th}: ${JSON.stringify({ ambient: sky.ambient.map((c) => r2(c * v.ambient)), sun: sky.sun, sunColour: sky.sunColour.map((c) => r2(c * v.sun)) })}, ENEMY_GLOW ${lab.enemyGlow}\n// AIR_B ${th}: ${JSON.stringify(labAir(lab, th))},`
         : `// LIGHT_MAP: bands ${lab.bands}, dither ${lab.dither}, falloff ${lab.falloff}, glow ${lab.glow}`,
       `${th}: ${JSON.stringify({ ...p, ambient: v.ambient, lightStrength: v.lightStrength, lightsPer100, treeLanterns: Math.min(1, Math.round(p.treeLanterns * v.amount * 100) / 100) })},`,
     ].join('\n');

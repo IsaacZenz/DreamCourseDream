@@ -275,6 +275,21 @@ Built in four parts; Defaults used where the plan left a choice (as CLAUDE.md as
 
 **Owner, 2026-11-29: "in crossroads, shadow clips on every tile".** The small dark patch under the hero (and under the ball) was a sprite drawn among the ground tiles, so tiles drawn after it cut it along their edges. With option B lighting on, the light shader draws it instead, on the finished picture (`BLOB` in `src/content/atmosphere.ts`); it can't be cut, and on courses it still sits straight under the ball in the air, showing its height. With lighting off, the old sprite is used.
 
+### 9.4c Step B3: the air (owner: "proceed", 2026-11-29)
+
+Built to the sheet's section 2.4 with its starting numbers; Defaults used where it left a choice:
+
+- **A second layer, "the air"**, drawn over the light. The light layer can only darken or brighten the art; fog and haze have to cover it with a colour, so they need a see-through layer of their own (colour plus the picture behind it). It uses the same course heights, sprite mask and lights as the light shader, and the same full / light setting.
+- **Fog** lies in the course's lowest ground: thickest in hollows (up to 1.25 tiles above the lowest ground), a thin film higher up, drifting in two layers. Over standing things (the hero, enemies, pickups) it is half as thick, so they stay easy to read (Default, for play). No fog over the sea or sky.
+- **Haze:** the top of the screen (the far part of the view) fades towards the theme's haze colour.
+- **Cloud shadows:** soft blotches drift over the ground and take some of the sun away (in the light shader: clouds only block sunlight). Day and Thornwood only, as the sheet says.
+- **Light shafts:** angled see-through strips fixed to the world, swaying a little and fading in and out. Day and Thornwood; faint moonbeams at night.
+- **Glow:** a small halo round every light (lamps, lanterns, mushrooms, fireflies, the exit, the hero's light). Worked out per light instead of from the finished picture, which is much cheaper; it is the "small halo" the sheet asked for.
+- **Water sparkle:** a few art pixels on water and ice twinkle (`SPARKLE_SURFACES`).
+- **Data:** `AIR_B` in `src/content/atmosphere.ts` (amounts 0 to 1 and colours per theme). **Light lab:** six new sliders per theme (fog, haze, cloud shadows, light shafts, glow round lights, sparkle); "Copy light numbers" now also gives the theme's `AIR_B` line. **U panel:** "Air (fog, haze, shafts...)" switch (`?air=0` starts it off). The air needs lighting on (full or light).
+- **Speed** (test browser, software graphics, `?course=1`): *light* 148 ms a frame with the air, 149 without (no measurable cost); *full* 657 ms with, 531 without (about a quarter more). The owner's laptop is the real test.
+- Display only: nothing in `src/sim/` or `src/gen/` changed. 4 new tests (615 in total).
+
 ### 9.5 Questions for the owner
 
 **Owner, 2026-11-28: signed off; all four take their Defaults** (full screen size; dark themes drawn with the day art and made dark by the light; a simplified option B as the light setting; steps B1 to B4 in order).

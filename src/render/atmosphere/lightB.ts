@@ -26,6 +26,7 @@ import { tileAt } from '../../sim/course';
 import { triangles } from '../../sim/tileShape';
 import { groundBump } from '../iso';
 import { RENDER_SCALE, VIEW_HEIGHT, VIEW_WIDTH } from '../config';
+import { SPARKLE_SURFACES, type AirB } from '../../content/atmosphere';
 
 /** The sprite mask, in art pixels: big enough for the view zoomed out to about 0.38 (the overview). */
 const MASK_W = 1024;
@@ -43,6 +44,7 @@ const MAX_SPRITES = 254;
 
 /** The blend mode index of "double multiply" (result = 2 x light x art), registered once. */
 let blend2x = -1;
+let blendAir = -1;
 export function registerLightBlend(game: Phaser.Game): void {
   const r = game.renderer as Phaser.Renderer.WebGL.WebGLRenderer;
   if (blend2x >= 0 || !r.gl) return;
@@ -50,6 +52,9 @@ export function registerLightBlend(game: Phaser.Game): void {
   r.addBlendMode([gl.DST_COLOR, gl.SRC_COLOR], gl.FUNC_ADD);
   // Phaser 4.2.1's addBlendMode returns one less than the new mode's index, so read it from the list.
   blend2x = r.blendModes.length - 1;
+  // Step B3: the air layer is drawn premultiplied: its colour + the picture x (1 - its alpha).
+  r.addBlendMode([gl.ONE, gl.ONE_MINUS_SRC_ALPHA], gl.FUNC_ADD);
+  blendAir = r.blendModes.length - 1;
 }
 
 /** The ground's heights, shared by the frame shader and the bake shader. Needs uGrid, uHeight. */
@@ -149,7 +154,7 @@ void main () {
 }
 `;
 
-const FRAG = `
+const FRAG_COMMON = `
 #define MAXL ${MAX_LIGHTS}
 #define MAXO ${MAX_OCCLUDERS}
 #ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -185,6 +190,8 @@ uniform float uOccCount;
 uniform vec4 uBlob[4];
 uniform float uBlobCount;
 uniform float uDebug;
+uniform float uTime;
+uniform float uClouds;
 
 ${GROUND_GLSL}
 // The grid point under screen point s at height z (tiles).
@@ -326,6 +333,29 @@ float bakedBit(vec2 g, float k) {
   return sum;
 }
 
+// Step B3: smooth value noise (0 to 1) and two octaves of it, for clouds, fog and shafts.
+float hash2(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = hash2(i);
+  float b = hash2(i + vec2(1.0, 0.0));
+  float c = hash2(i + vec2(0.0, 1.0));
+  float d = hash2(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+float fbm2(vec2 p) {
+  return vnoise(p) * 0.65 + vnoise(p * 2.13 + 17.0) * 0.35;
+}
+// Step B3: how much a drifting cloud shades ground point g (0 = clear, 1 = full cloud).
+float cloudShade(vec2 g) {
+  float n = fbm2(g * 0.16 + vec2(uTime * 0.05, uTime * 0.02));
+  return smoothstep(0.45, 0.68, n);
+}
+
 float maskIndex(vec2 sc) {
   vec2 uv = (floor(sc - uMaskOrigin) + 0.5) / uMaskSize;
   if (uMaskFlip > 0.5) uv.y = 1.0 - uv.y;
@@ -334,6 +364,9 @@ float maskIndex(vec2 sc) {
   return floor(m.r * 255.0 + 0.5);
 }
 
+`;
+
+const FRAG = FRAG_COMMON + `
 void main () {
   // uView: the part of the world on screen (384 x 216 divided by the camera's own zoom).
   vec2 s = vec2(outTexCoord.x, 1.0 - outTexCoord.y) * uView + uScroll;
@@ -421,6 +454,8 @@ void main () {
     if (nd > 0.0) {
       float v = baked ? bakedBit(P.xy, 0.0) : groundVisible(start, uSunDir, 16.0);
       if (v > 0.0) v *= thingsVisible(start, uSunDir, 16.0, self, vec2(0.0), 0.0);
+      // Step B3: drifting cloud shadows take some of the sun away.
+      if (uClouds > 0.001) v *= 1.0 - uClouds * cloudShade(P.xy);
       L += uSunCol * nd * v;
     }
   }
@@ -454,6 +489,103 @@ void main () {
   // A glowing sprite (enemies) is never lit darker than its glow.
   L = max(L, vec3(glow));
   gl_FragColor = vec4(clamp(L * 0.5, 0.0, 1.0), 1.0);
+}
+`;
+
+/**
+ * Step B3: the air, drawn over the lit picture (premultiplied: colour + picture x (1 - alpha)).
+ * Fog lies in the low ground (and over things standing there), haze covers the far (top) part
+ * of the view, light shafts, halos round the lights and sparkles on water add light.
+ */
+const FRAG_AIR = FRAG_COMMON + `
+uniform float uFog;
+uniform vec3 uFogCol;
+uniform float uHaze;
+uniform vec3 uHazeCol;
+uniform float uShafts;
+uniform vec3 uShaftCol;
+uniform float uGlow;
+uniform float uSparkle;
+uniform float uZMin;
+
+void main () {
+  vec2 s = vec2(outTexCoord.x, 1.0 - outTexCoord.y) * uView + uScroll;
+  float sy01 = (s.y - uScroll.y) / uView.y;
+  vec3 P = vec3(0.0);
+  bool hit = castTerrain(floor(s) + 0.5, P);
+  bool solid = hit;
+  bool sprite = false;
+  float idx = maskIndex(s);
+  if (idx > 0.5) {
+    vec3 a = texture2D(uSprites, vec2((idx + 0.5) / 256.0, 1.0 - 0.5 / 3.0)).rgb * 255.0;
+    vec3 b = texture2D(uSprites, vec2((idx + 0.5) / 256.0, 1.0 - 1.5 / 3.0)).rgb * 255.0;
+    vec3 c = texture2D(uSprites, vec2((idx + 0.5) / 256.0, 1.0 - 2.5 / 3.0)).rgb * 255.0;
+    float gx = (a.r * 256.0 + a.g) / 256.0;
+    float gy = (a.b * 256.0 + b.r) / 256.0;
+    float zf = (b.g * 256.0 + b.b) / 256.0 - 32.0;
+    float fy = (c.r * 256.0 + c.g) / 4.0 - 8192.0;
+    if (!hit || P.x + P.y <= gx + gy + 0.35) {
+      solid = true;
+      sprite = true;
+      P = vec3(gx, gy, zf + max(0.0, fy - s.y) / 16.0);
+    }
+  }
+  vec3 col = vec3(0.0);
+  float alpha = 0.0;
+  // Fog: thickest in the course's lowest ground, a thin film higher up, drifting in two layers.
+  if (solid && uFog > 0.001) {
+    float low = 1.0 - smoothstep(uZMin, uZMin + 1.25, P.z);
+    float n = fbm2(P.xy * 0.45 + vec2(uTime * 0.12, uTime * 0.05));
+    float n2 = vnoise(P.xy * 1.3 - vec2(uTime * 0.21, uTime * 0.07));
+    float d = clamp(uFog * (0.22 + 0.78 * low) * (0.4 + 0.6 * n) * (0.8 + 0.4 * n2), 0.0, 0.85);
+    // Standing things (the hero, enemies, pickups) stay easy to read: half as much fog over them.
+    if (sprite) d *= 0.5;
+    col = uFogCol * d;
+    alpha = d;
+  }
+  // Haze: the far part of the view (the top of the screen) fades towards the haze colour.
+  float hz = uHaze * (1.0 - smoothstep(0.0, 0.65, sy01));
+  col = uHazeCol * hz + col * (1.0 - hz);
+  alpha = hz + alpha * (1.0 - hz);
+  vec3 add = vec3(0.0);
+  // Light shafts: angled strips fixed to the world, swaying a little and fading in and out.
+  if (uShafts > 0.001) {
+    float u = (s.x - s.y * 0.55) / 40.0;
+    float k = floor(u);
+    float on = step(0.55, hash2(vec2(k, 3.0)));
+    float w = 0.12 + 0.14 * hash2(vec2(k, 7.0));
+    float dist = abs(fract(u) - 0.5 - 0.12 * sin(uTime * 0.3 + k * 1.7));
+    float shape = 1.0 - smoothstep(w * 0.4, w, dist);
+    float fade = 0.5 + 0.5 * sin(uTime * 0.22 + hash2(vec2(k, 11.0)) * 6.283);
+    add += uShaftCol * uShafts * on * shape * fade * (1.0 - 0.7 * sy01);
+  }
+  // Glow: a small halo round each light, on screen.
+  if (uGlow > 0.001) {
+    for (int i = 0; i < MAXL; i++) {
+      if (float(i) >= uLightCount) break;
+      vec4 lp = uLightPos[i];
+      vec2 at = vec2((lp.x - lp.y) * 16.0, (lp.x + lp.y) * 8.0 - lp.z * 16.0);
+      float r = 5.0 + min(lp.w, 4.0) * 2.0;
+      float d = length(s - at) / r;
+      if (d > 2.0) continue;
+      vec3 lc = uLightCol[i].rgb;
+      lc /= max(max(lc.r, max(lc.g, lc.b)), 0.001);
+      add += lc * uGlow * 0.3 * exp(-d * d * 2.5);
+    }
+  }
+  // Sparkle: a few art pixels on water and ice twinkle.
+  if (hit && !sprite && uSparkle > 0.001) {
+    vec2 t = floor(P.xy);
+    vec2 uv = vec2((t.x + 0.5) / uGrid.x, 1.0 - (t.y + 0.5) / uGrid.y);
+    if (texture2D(uInfo, uv).r > 0.5 && terrainH(P.xy) - P.z < 0.03) {
+      float h = hash2(floor(s));
+      if (h > 0.965) {
+        float tw = pow(max(0.0, sin(uTime * 2.2 + h * 90.0)), 14.0);
+        add += vec3(1.0) * uSparkle * tw * 0.8;
+      }
+    }
+  }
+  gl_FragColor = vec4(col + add, alpha);
 }
 `;
 
@@ -514,6 +646,11 @@ export class LightB {
    * over the screen; about 9 to 16 times less work than one per screen pixel.
    */
   private readonly lowRes: Phaser.GameObjects.Image | null = null;
+  /** Step B3: the air layer (fog, haze, shafts, glow, sparkle), and its small picture in the light setting. */
+  private readonly air: Phaser.GameObjects.Shader;
+  private readonly airLowRes: Phaser.GameObjects.Image | null = null;
+  private airOn = true;
+  private visible = true;
   private readonly bake: Phaser.GameObjects.Shader | null = null;
   private baked = false;
   private state = {
@@ -530,6 +667,16 @@ export class LightB {
     occCount: 0,
     blobs: new Float32Array(16),
     blobCount: 0,
+    time: 0,
+    clouds: 0,
+    fog: 0,
+    fogCol: [0, 0, 0],
+    haze: 0,
+    hazeCol: [0, 0, 0],
+    shafts: 0,
+    shaftCol: [0, 0, 0],
+    glow: 0,
+    sparkle: 0,
   };
 
   /** Step B2: each fixed light's slot in the baked picture. */
@@ -570,6 +717,23 @@ export class LightB {
     heights.getContext().putImageData(hd, 0, 0);
     heights.refresh();
     this.zMax = top + 0.5;
+    // Step B3: per tile, red = a surface that sparkles (water, ice); and the lowest ground, where fog lies.
+    const info = scene.textures.createCanvas(`${key}-i`, course.width, course.height)!;
+    const id = info.getContext().createImageData(course.width, course.height);
+    let low = Infinity;
+    for (let y = 0; y < course.height; y++) {
+      for (let x = 0; x < course.width; x++) {
+        const t = tileAt(course, x, y);
+        const i = (y * course.width + x) * 4;
+        id.data[i + 3] = 255;
+        if (!t) continue;
+        if (SPARKLE_SURFACES.includes(t.surface)) id.data[i] = 255;
+        low = Math.min(low, Math.min(...t.corners) / 4);
+      }
+    }
+    info.getContext().putImageData(id, 0, 0);
+    info.refresh();
+    const zMin = Number.isFinite(low) ? low : 0;
 
     // Big enough for the overview's zoomed-out view (down to MASK_SCALE of the normal zoom).
     this.mask = scene.add.renderTexture(0, 0, MASK_W, MASK_H).setVisible(false);
@@ -656,13 +820,15 @@ export class LightB {
             set('uBlob[0]', st.blobs);
             set('uBlobCount', st.blobCount);
             set('uDebug', DEBUG);
+            set('uTime', st.time);
+            set('uClouds', st.clouds);
           },
         } as unknown as Phaser.Types.GameObjects.Shader.ShaderQuadConfig,
         0,
         0,
         VIEW_WIDTH,
         VIEW_HEIGHT,
-        [`${key}-h`, `${key}-h`, this.mask.texture.key, `${key}-s`, this.normals.texture.key, fixed ? `${key}-bake` : `${key}-h`],
+        [`${key}-h`, `${key}-i`, this.mask.texture.key, `${key}-s`, this.normals.texture.key, fixed ? `${key}-bake` : `${key}-h`],
       )
       .setOrigin(0, 0)
       .setScrollFactor(0)
@@ -681,6 +847,61 @@ export class LightB {
         .setName(LIGHT_LAYER_NAME);
       if (blend2x >= 0) this.lowRes.setBlendMode(blend2x);
     } else if (blend2x >= 0) this.shader.setBlendMode(blend2x);
+
+    // Step B3: the air, over the light. Same view, textures and lights; its own numbers.
+    this.air = scene.add
+      .shader(
+        {
+          name: 'air-b',
+          fragmentSource: FRAG_AIR,
+          setupUniforms: (set: (name: string, value: unknown) => void) => {
+            set('uHeight', 0);
+            set('uInfo', 1);
+            set('uMask', 2);
+            set('uSprites', 3);
+            set('uMaskFlip', 1);
+            set('uView', st.view);
+            set('uMaskOrigin', st.maskOrigin);
+            set('uMaskSize', [MASK_W, MASK_H]);
+            set('uGrid', [gridW, gridH]);
+            set('uZMax', zMax);
+            set('uZMin', zMin);
+            set('uScroll', st.scroll);
+            set('uLightPos[0]', st.lightPos);
+            set('uLightCol[0]', st.lightCol);
+            set('uLightCount', st.lightCount);
+            set('uTime', st.time);
+            set('uFog', st.fog);
+            set('uFogCol', st.fogCol);
+            set('uHaze', st.haze);
+            set('uHazeCol', st.hazeCol);
+            set('uShafts', st.shafts);
+            set('uShaftCol', st.shaftCol);
+            set('uGlow', st.glow);
+            set('uSparkle', st.sparkle);
+          },
+        } as unknown as Phaser.Types.GameObjects.Shader.ShaderQuadConfig,
+        0,
+        0,
+        VIEW_WIDTH,
+        VIEW_HEIGHT,
+        [`${key}-h`, `${key}-i`, this.mask.texture.key, `${key}-s`],
+      )
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setDepth(depth + 0.6)
+      .setName(LIGHT_LAYER_NAME);
+    if (quality === 'light') {
+      this.air.setRenderToTexture(`${key}-alo`);
+      scene.textures.get(`${key}-alo`).setFilter(Phaser.Textures.FilterMode.NEAREST);
+      this.airLowRes = scene.add
+        .image(0, 0, `${key}-alo`)
+        .setOrigin(0, 0)
+        .setScrollFactor(0)
+        .setDepth(depth + 0.7)
+        .setName(LIGHT_LAYER_NAME);
+      if (blendAir >= 0) this.airLowRes.setBlendMode(blendAir);
+    } else if (blendAir >= 0) this.air.setBlendMode(blendAir);
   }
 
   destroy(): void {
@@ -689,11 +910,16 @@ export class LightB {
     this.normals.destroy();
     this.lowRes?.destroy();
     this.bake?.destroy();
+    this.air.destroy();
+    this.airLowRes?.destroy();
   }
 
   setVisible(on: boolean): void {
+    this.visible = on;
     this.shader.setVisible(on);
     this.lowRes?.setVisible(on);
+    this.air.setVisible(on && this.airOn);
+    this.airLowRes?.setVisible(on && this.airOn);
   }
 
   /** Update for this frame: what stands where, the lights, and the sun. */
@@ -713,7 +939,23 @@ export class LightB {
     sun: SunLight,
     view?: { x: number; y: number; w: number; h: number },
     blobs: readonly { x: number; y: number; r: number; dark: number }[] = [],
+    air: AirB | null = null,
   ): void {
+    // Step B3: the air's numbers (null: the air switched off).
+    this.airOn = !!air;
+    this.air.setVisible(this.visible && this.airOn);
+    this.airLowRes?.setVisible(this.visible && this.airOn);
+    const sa = this.state;
+    sa.time = (this.scene.time.now / 1000) % 3600;
+    sa.clouds = air?.clouds ?? 0;
+    sa.fog = air?.fog ?? 0;
+    sa.fogCol = [...(air?.fogColour ?? [0, 0, 0])];
+    sa.haze = air?.haze ?? 0;
+    sa.hazeCol = [...(air?.hazeColour ?? [0, 0, 0])];
+    sa.shafts = air?.shafts ?? 0;
+    sa.shaftCol = [...(air?.shaftColour ?? [0, 0, 0])];
+    sa.glow = air?.glow ?? 0;
+    sa.sparkle = air?.sparkle ?? 0;
     this.state.blobs.fill(0);
     blobs.slice(0, 4).forEach((b, k) => this.state.blobs.set([b.x, b.y, b.r, b.dark], k * 4));
     this.state.blobCount = Math.min(4, blobs.length);
@@ -742,7 +984,12 @@ export class LightB {
       vh = Math.ceil(vh) + 1;
       this.shader.setSize(vw, vh);
       this.lowRes.setPosition(-fx * k, -fy * k).setDisplaySize(vw * k, vh * k);
-    } else this.shader.setSize(VIEW_WIDTH / zoom, VIEW_HEIGHT / zoom);
+      this.air.setSize(vw, vh);
+      this.airLowRes?.setPosition(-fx * k, -fy * k).setDisplaySize(vw * k, vh * k);
+    } else {
+      this.shader.setSize(VIEW_WIDTH / zoom, VIEW_HEIGHT / zoom);
+      this.air.setSize(VIEW_WIDTH / zoom, VIEW_HEIGHT / zoom);
+    }
     st.scroll = [sx, sy];
     st.view = [vw, vh];
     const mx = Math.round(sx);

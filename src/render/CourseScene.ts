@@ -80,7 +80,7 @@ import { pixelText } from './pixelText';
 import { LIGHT_B, VIEW_HEIGHT, VIEW_WIDTH, pixelCamera, snapPx } from './config';
 import { LIGHT_LAYER_NAME, LightB, type StandingSprite } from './atmosphere/lightB';
 import { BLOB, SKY_B } from '../content/atmosphere';
-import { labTheme } from '../ui/lightLab';
+import { labAir, labTheme } from '../ui/lightLab';
 import { COURSE_INTRO, HATCH } from '../content/places';
 import { goRun, walking } from './nav';
 import practiceGreen from '../content/courses/practice-green.json';
@@ -791,7 +791,7 @@ export class CourseScene extends Phaser.Scene {
     const ambient = (dark ?? sky.ambient).map((c) => c * tune.ambient) as [number, number, number];
     const size = this.ballBlob?.size ?? 1;
     const blobs = this.ballBlob ? [{ x: this.ballBlob.x, y: this.ballBlob.y, r: BLOB.ball * size, dark: BLOB.dark * size }] : [];
-    this.lightB.update(sprites, lights, { ambient, dir: sky.sun, colour: dark ? [0, 0, 0] : (sky.sunColour.map((c) => c * tune.sun) as [number, number, number]) }, undefined, blobs);
+    this.lightB.update(sprites, lights, { ambient, dir: sky.sun, colour: dark ? [0, 0, 0] : (sky.sunColour.map((c) => c * tune.sun) as [number, number, number]) }, undefined, blobs, getPanel().air ? labAir(getPanel().lightLab, this.theme) : null);
   }
   private drawLights(): void {
     if (this.lightB) return this.drawLightB();
