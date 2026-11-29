@@ -1,0 +1,7 @@
+Test the Ember Scout in the existing game prototype in Claude Artifacts. Use the ten supplied PNGs and the frame durations in animations.json. Each strip runs left to right. Draw at native or integer scale with nearest-neighbor sampling and align all states to the same ground contact point.
+ 
+Use the existing patrol path, speed, collision footprint, damage rules and knockback strength. Face right when traveling screen-right, including northeast, and left when traveling screen-left. Hold the last facing during a pause. The idle uses a single held frame.
+ 
+Demonstrate a round-trip patrol and both contact outcomes. When the scout hits the hero, show the swinging bite and synchronize one knockback with its second frame (zero-based index 1). When the hero damages the scout, show the red hurt strip through the full recoil and restore its usual palette when it resumes idle or movement. On a lethal hit, play defeat once from its first frame and remove the scout after its final hold. The defeat strip already includes the red impact. Use the colors baked into the PNGs.
+ 
+Show the sequence on a meadow tile beside the armadillo. Check left/right facing, contact timing, a full red recoil, and a clean removal on defeat. Report any differences between the prototype's existing collision behavior and this animation mapping.

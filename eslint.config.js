@@ -10,7 +10,7 @@ import tseslint from 'typescript-eslint';
 export const PURE_FOLDERS = ['src/sim/**/*.ts', 'src/gen/**/*.ts'];
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'node_modules/**', 'coverage/**'] },
+  { ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'tools/out/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

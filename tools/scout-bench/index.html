@@ -1,0 +1,80 @@
+<title>Ember Scout Bench</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+  /* Layout: the meadow canvas is the hero; a control column beside it (stacks under it on phones). */
+  :root {
+    --bg: #eef1e8; --panel: #ffffff; --fg: #1d241a; --muted: #5d6a57; --line: #cdd6c4;
+    --accent: #c2531c; --accent-fg: #ffffff; --stage: #2b3a2a; --ok: #2f7d32; --bad: #b3261e;
+    --display: 'Space Grotesk', system-ui, sans-serif; --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg: #141a13; --panel: #1d251c; --fg: #e5ebdf; --muted: #9aa893; --line: #33402f;
+    --accent: #f08a4b; --accent-fg: #1a0f08; --stage: #0d120c; --ok: #7fcf82; --bad: #ff8a80; color-scheme: dark } }
+  :root[data-theme="dark"] {
+    --bg: #141a13; --panel: #1d251c; --fg: #e5ebdf; --muted: #9aa893; --line: #33402f;
+    --accent: #f08a4b; --accent-fg: #1a0f08; --stage: #0d120c; --ok: #7fcf82; --bad: #ff8a80; color-scheme: dark }
+  body { background: var(--bg); color: var(--fg); font-family: var(--mono); font-size: 13px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px; }
+  h1 { font-family: var(--display); font-size: 1.6rem; margin: 0; text-wrap: balance; }
+  h2 { font-family: var(--display); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 4px 0 14px; max-width: 70ch; line-height: 1.5; }
+  .wrap { display: grid; gap: 12px; max-width: 1200px; }
+  .stage { background: var(--stage); border-radius: 6px; padding: 8px; overflow-x: auto; }
+  canvas { display: block; margin: 0 auto; image-rendering: pixelated; image-rendering: crisp-edges; max-width: none; }
+  .col { display: grid; gap: 12px; min-width: 0; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); align-items: start; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px; display: grid; gap: 6px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { font: inherit; font-weight: 600; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 4px; padding: 6px 9px; cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  button[aria-pressed="true"] { outline: 2px solid var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; font-variant-numeric: tabular-nums; }
+  dt { color: var(--muted); }
+  dd { margin: 0; }
+  ol { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 3px; max-height: 220px; overflow-y: auto; }
+  li { line-height: 1.4; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); } .t { color: var(--muted); font-variant-numeric: tabular-nums; }
+  label { display: flex; gap: 6px; align-items: center; }
+</style>
+
+<h1>Ember Scout Bench</h1>
+<p class="sub">The game's real simulation on a meadow course. The scout uses the Mudroller's patrol, speed, footprint, damage and knock-back unchanged; only the art is new. Slow it down or step it to check contact timing.</p>
+<div class="wrap">
+  <div class="stage"><canvas id="view" width="10" height="10" aria-label="Isometric meadow with the Ember Scout and the armadillo"></canvas></div>
+  <div class="col">
+    <div class="box">
+      <h2>Try</h2>
+      <div class="row">
+        <button id="bite" class="primary">Scout bites armadillo</button>
+        <button id="hit" class="primary">Armadillo hits scout</button>
+      </div>
+      <div class="row">
+        <button id="stun">Stun scout (idle)</button>
+        <button id="reset">Reset</button>
+      </div>
+    </div>
+    <div class="box">
+      <h2>Speed</h2>
+      <div class="row" id="speeds">
+        <button data-speed="1" aria-pressed="true">1×</button>
+        <button data-speed="0.25">¼×</button>
+        <button data-speed="0.1">⅒×</button>
+        <button data-speed="0">Pause</button>
+        <button id="step">Step 1/120 s</button>
+      </div>
+      <label><input type="checkbox" id="footprint"> Show collision footprint</label>
+    </div>
+    <div class="box">
+      <h2>Now</h2>
+      <dl id="state"></dl>
+    </div>
+    <div class="box">
+      <h2>Events</h2>
+      <ol id="notes"></ol>
+    </div>
+  </div>
+</div>
+<script type="module" src="./main.ts"></script>

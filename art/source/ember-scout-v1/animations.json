@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "frameWidth": 22,
+  "frameHeight": 22,
+  "frameOrder": "left-to-right",
+  "animations": {
+    "idle": {
+      "playback": "hold",
+      "frames": 1,
+      "files": {
+        "right": "sprites/ember-scout-idle-se.png",
+        "left": "sprites/ember-scout-idle-sw.png"
+      }
+    },
+    "move": {
+      "playback": "loop",
+      "frames": 4,
+      "files": {
+        "right": "sprites/ember-scout-scuttle-se.png",
+        "left": "sprites/ember-scout-scuttle-sw.png"
+      },
+      "durationsMs": [
+        100,
+        100,
+        100,
+        100
+      ]
+    },
+    "attack": {
+      "playback": "once",
+      "frames": 3,
+      "files": {
+        "right": "sprites/ember-scout-bite-se.png",
+        "left": "sprites/ember-scout-bite-sw.png"
+      },
+      "durationsMs": [
+        120,
+        80,
+        100
+      ],
+      "contactFrameIndex": 1
+    },
+    "hurt": {
+      "playback": "once",
+      "frames": 2,
+      "files": {
+        "right": "sprites/ember-scout-red-recoil-se.png",
+        "left": "sprites/ember-scout-red-recoil-sw.png"
+      },
+      "durationsMs": [
+        90,
+        130
+      ]
+    },
+    "defeat": {
+      "playback": "once",
+      "frames": 4,
+      "files": {
+        "right": "sprites/ember-scout-defeat-se.png",
+        "left": "sprites/ember-scout-defeat-sw.png"
+      },
+      "durationsMs": [
+        90,
+        130,
+        110,
+        230
+      ]
+    }
+  }
+}
