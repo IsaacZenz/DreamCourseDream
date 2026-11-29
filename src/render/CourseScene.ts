@@ -679,7 +679,12 @@ export class CourseScene extends Phaser.Scene {
       getPanel().lightLab,
       !LIGHT_B,
     );
-    if (LIGHT_B) this.lightB = new LightB(this, course, OVERLAY_DEPTH - 40, `lightb-${++CourseScene.lightBCount}`, getPanel().lightQuality === 'light' ? 'light' : 'full');
+    if (LIGHT_B) {
+      // Step B2: the sun and the lights that never move have their shadows from the ground baked once, here.
+      const sky = SKY_B[this.theme] ?? SKY_B.day!;
+      const fixed = { sunDir: sky.sun, lights: this.atmo.fixedLights((x, y) => this.groundZ(x, y)) };
+      this.lightB = new LightB(this, course, OVERLAY_DEPTH - 40, `lightb-${++CourseScene.lightBCount}`, getPanel().lightQuality === 'light' ? 'light' : 'full', fixed);
+    }
   }
 
 

@@ -92,24 +92,29 @@ export class CourseLights {
     const t = nowMs / 1000;
     const tune = labTheme(this.lab, this.theme);
     const out: PointLight[] = [];
-    const add = (id: string, x: number, y: number, z: number, salt: number, over?: { radius?: number; strength?: number }) => {
+    const add = (id: string, x: number, y: number, z: number, salt: number, over?: { radius?: number; strength?: number }, fixed = false) => {
       const l = pointLightOf(this.host.manifest, id, x, y, z, t, salt, tune.lightStrength, over);
-      if (l) out.push(l);
+      if (l) out.push(fixed ? { ...l, fixed } : l);
     };
     for (const p of this.placed) {
       const def = LIGHTS.get(p.light.id);
-      add(p.light.id, p.light.x, p.light.y, groundZ(p.light.x, p.light.y) + (def?.headPx ? def.headPx / 16 : 0.3), p.salt);
+      add(p.light.id, p.light.x, p.light.y, groundZ(p.light.x, p.light.y) + (def?.headPx ? def.headPx / 16 : 0.3), p.salt, undefined, true);
     }
-    for (const f of this.fireflies) add('fireflies', f.x, f.y, groundZ(f.x, f.y) + 0.6, f.salt);
+    for (const f of this.fireflies) add('fireflies', f.x, f.y, groundZ(f.x, f.y) + 0.6, f.salt, undefined, true);
     for (const g of glowing) {
       const id = GLOWING_SPRITES[g.sprite];
       if (id) add(id, g.x, g.y, g.z + 0.4, g.x * 3.1);
     }
     if (this.preset.dark || this.darkness) {
-      add('exit', this.exitGrid.x, this.exitGrid.y, groundZ(this.exitGrid.x, this.exitGrid.y) + 0.3, 0);
+      add('exit', this.exitGrid.x, this.exitGrid.y, groundZ(this.exitGrid.x, this.exitGrid.y) + 0.3, 0, undefined, true);
       add('hero', ball.x, ball.y, ball.z + 0.7, 0, this.darkness ? { radius: DARKNESS_MOD.heroRadius, strength: DARKNESS_MOD.heroStrength } : undefined);
     }
     return out;
+  }
+
+  /** Step B2: the lights that never move, for the bake (their shadows from the ground are worked out once). */
+  fixedLights(groundZ: (x: number, y: number) => number): PointLight[] {
+    return this.pointLights(0, { x: -100, y: -100, z: 0 }, [], groundZ).filter((l) => l.fixed);
   }
 
   /** Option B prototype: the Darkness modifier's ambient light, or null when it is off. */

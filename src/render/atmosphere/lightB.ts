@@ -36,7 +36,7 @@ export const LIGHT_LAYER_NAME = 'light-layer';
 
 const MAX_LIGHTS = 16;
 const NO_OCC = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('noocc') === '1';
-/** `?lightdebug=1` position, `2` normal, `3` sun shadow, instead of light (for checking the shader). */
+/** `?lightdebug=1` position, `2` normal, `3` sun shadow, `4` baked sun shadow, instead of light (for checking the shader). */
 const DEBUG = typeof window !== 'undefined' ? Number(new URLSearchParams(window.location.search).get('lightdebug') ?? 0) : 0;
 const MAX_OCCLUDERS = 32;
 const MAX_SPRITES = 254;
@@ -52,38 +52,8 @@ export function registerLightBlend(game: Phaser.Game): void {
   blend2x = r.blendModes.length - 1;
 }
 
-const FRAG = `
-#define MAXL ${MAX_LIGHTS}
-#define MAXO ${MAX_OCCLUDERS}
-#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
-precision mediump float;
-#endif
-varying vec2 outTexCoord;
-uniform vec2 uScroll;
-uniform vec2 uView;
-uniform vec2 uMaskOrigin;
-uniform vec2 uMaskSize;
-uniform vec2 uGrid;
-uniform sampler2D uHeight;
-uniform sampler2D uInfo;
-uniform sampler2D uMask;
-uniform sampler2D uSprites;
-uniform sampler2D uNormals;
-uniform float uMaskFlip;
-uniform float uZMax;
-uniform vec3 uAmbient;
-uniform vec3 uSunDir;
-uniform vec3 uSunCol;
-uniform vec4 uLightPos[MAXL];
-uniform vec4 uLightCol[MAXL];
-uniform float uLightCount;
-uniform vec4 uOcc[MAXO];
-uniform vec4 uOcc2[MAXO];
-uniform float uOccCount;
-uniform float uDebug;
-
+/** The ground's heights, shared by the frame shader and the bake shader. Needs uGrid, uHeight. */
+const GROUND_GLSL = `
 // Ground height (tiles) at grid point g, and the tile's ground-bump lift (tiles); far below when there is no ground.
 vec2 terrainHL(vec2 g) {
   if (g.x < 0.0 || g.y < 0.0 || g.x >= uGrid.x || g.y >= uGrid.y) return vec2(-100.0, 0.0);
@@ -114,6 +84,107 @@ float shadowH(vec2 g) {
   return hl.x - hl.y;
 }
 
+`;
+
+/**
+ * Step B2 (owner, 2026-11-29): which way a point on the ground can see, worked out
+ * once per course. For a fine grid over the course (uT points per tile edge), on the
+ * ground's top: can it see the sun, and each of up to 23 fixed lights (lamps,
+ * mushrooms, fireflies, the exit)? Only the ground blocks here; moving things are
+ * checked each frame. One yes/no bit each: red = sun and lights 0-6, green = lights
+ * 7-14, blue = lights 15-22.
+ */
+const BAKE_SLOTS = 23;
+const FRAG_BAKE = `
+#define MAXB ${BAKE_SLOTS}
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 outTexCoord;
+uniform vec2 uGrid;
+uniform sampler2D uHeight;
+uniform float uZMax;
+uniform vec3 uSunDir;
+uniform float uSunOn;
+uniform vec4 uBake[MAXB];
+uniform float uBakeCount;
+${GROUND_GLSL}
+float seesAlong(vec3 P, vec3 dir, float maxT) {
+  float t = 0.04;
+  for (int i = 0; i < 400; i++) {
+    if (t > maxT) break;
+    vec3 q = P + dir * t;
+    if (q.z > uZMax + 0.1) break;
+    if (shadowH(q.xy) > q.z + 0.01) return 0.0;
+    t += 0.05;
+  }
+  return 1.0;
+}
+void main () {
+  // outTexCoord's y runs bottom to top; the frame shader reads this picture the same way.
+  vec2 g = vec2(outTexCoord.x, 1.0 - outTexCoord.y) * uGrid;
+  float h = terrainH(g);
+  if (h < -50.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
+  vec3 P = vec3(g, h + 0.03);
+  float bits[3];
+  bits[0] = uSunOn > 0.5 ? seesAlong(P, uSunDir, 16.0) : 0.0;
+  bits[1] = 0.0;
+  bits[2] = 0.0;
+  for (int k = 0; k < MAXB; k++) {
+    if (float(k) >= uBakeCount) break;
+    vec4 l = uBake[k];
+    vec3 d = l.xyz - P;
+    float dist = length(d);
+    if (dist >= l.w) continue;
+    float v = seesAlong(P, d / max(dist, 0.001), dist - 0.08);
+    if (v < 0.5) continue;
+    float slot = float(k) + 1.0;
+    float ch = floor(slot / 8.0);
+    float bit = pow(2.0, mod(slot, 8.0));
+    if (ch < 0.5) bits[0] += bit; else if (ch < 1.5) bits[1] += bit; else bits[2] += bit;
+  }
+  gl_FragColor = vec4(bits[0] / 255.0, bits[1] / 255.0, bits[2] / 255.0, 1.0);
+}
+`;
+
+const FRAG = `
+#define MAXL ${MAX_LIGHTS}
+#define MAXO ${MAX_OCCLUDERS}
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 outTexCoord;
+uniform vec2 uScroll;
+uniform vec2 uView;
+uniform vec2 uMaskOrigin;
+uniform vec2 uMaskSize;
+uniform vec2 uGrid;
+uniform sampler2D uHeight;
+uniform sampler2D uInfo;
+uniform sampler2D uMask;
+uniform sampler2D uSprites;
+uniform sampler2D uNormals;
+uniform sampler2D uBakeTex;
+uniform float uBakeT;
+uniform float uLightSlot[MAXL];
+uniform float uMaskFlip;
+uniform float uZMax;
+uniform vec3 uAmbient;
+uniform vec3 uSunDir;
+uniform vec3 uSunCol;
+uniform vec4 uLightPos[MAXL];
+uniform vec4 uLightCol[MAXL];
+uniform float uLightCount;
+uniform vec4 uOcc[MAXO];
+uniform vec4 uOcc2[MAXO];
+uniform float uOccCount;
+uniform float uDebug;
+
+${GROUND_GLSL}
 // The grid point under screen point s at height z (tiles).
 vec2 gridAt(vec2 s, float z) {
   float u = s.x / 16.0;
@@ -121,12 +192,23 @@ vec2 gridAt(vec2 s, float z) {
   return vec2((u + v) * 0.5, (v - u) * 0.5);
 }
 
+// How close (in height, tiles) the last castTerrain's line of sight came to the ground.
+float castNearest = 100.0;
+
 bool castTerrain(vec2 s, out vec3 P) {
   float z = uZMax;
   float prev = z;
+  castNearest = 100.0;
   for (int i = 0; i < 400; i++) {
     if (z < -0.75) break;
-    if (terrainH(gridAt(s, z)) >= z) {
+    vec2 g = gridAt(s, z);
+    float h = terrainH(g);
+    // Over no ground, ground just beside counts as near (the sides of the course); off the course
+    // these lookups return at once, so open sky stays cheap.
+    float hn = h;
+    if (h < -50.0 && g.x > -0.1 && g.y > -0.1 && g.x < uGrid.x + 0.1 && g.y < uGrid.y + 0.1) hn = max(max(terrainH(g + vec2(0.06, 0.0)), terrainH(g - vec2(0.06, 0.0))), max(terrainH(g + vec2(0.0, 0.06)), terrainH(g - vec2(0.0, 0.06))));
+    castNearest = min(castNearest, z - hn);
+    if (h >= z) {
       float lo = z;
       float hi = prev;
       for (int k = 0; k < 7; k++) {
@@ -174,8 +256,8 @@ vec3 onPlane(vec2 s, vec3 P, vec3 N) {
   return vec3(gridAt(s, z), z);
 }
 
-// 1 if nothing blocks the way from P along dir for maxT tiles, else 0.
-float visible(vec3 P, vec3 dir, float maxT, float self, vec2 lightXY, float isPoint) {
+// 1 if the ground doesn't block the way from P along dir for maxT tiles, else 0.
+float groundVisible(vec3 P, vec3 dir, float maxT) {
   float t = 0.04;
   for (int i = 0; i < 300; i++) {
     if (t > maxT) break;
@@ -184,6 +266,11 @@ float visible(vec3 P, vec3 dir, float maxT, float self, vec2 lightXY, float isPo
     if (shadowH(q.xy) > q.z + 0.01) return 0.0;
     t += 0.05;
   }
+  return 1.0;
+}
+
+// 1 if no standing thing (an upright cylinder) blocks the way, else 0.
+float thingsVisible(vec3 P, vec3 dir, float maxT, float self, vec2 lightXY, float isPoint) {
   for (int j = 0; j < MAXO; j++) {
     if (float(j) >= uOccCount) break;
     vec4 o = uOcc[j];
@@ -209,6 +296,34 @@ float visible(vec3 P, vec3 dir, float maxT, float self, vec2 lightXY, float isPo
   return 1.0;
 }
 
+float visible(vec3 P, vec3 dir, float maxT, float self, vec2 lightXY, float isPoint) {
+  if (groundVisible(P, dir, maxT) < 0.5) return 0.0;
+  return thingsVisible(P, dir, maxT, self, lightXY, isPoint);
+}
+
+// Step B2: the baked answer for slot k (0 = sun, 1.. = fixed lights) at ground point g:
+// the four nearest grid points blended, so shadow edges stay smooth on screen.
+float bakedBit(vec2 g, float k) {
+  vec2 size = uGrid * uBakeT;
+  vec2 f = g * uBakeT - 0.5;
+  vec2 i0 = floor(f);
+  vec2 w = f - i0;
+  float ch = floor(k / 8.0);
+  float div = pow(2.0, mod(k, 8.0));
+  float sum = 0.0;
+  for (int n = 0; n < 4; n++) {
+    vec2 o = vec2(mod(float(n), 2.0), n < 2 ? 0.0 : 1.0);
+    vec2 uv = (clamp(i0 + o, vec2(0.0), size - 1.0) + 0.5) / size;
+    uv.y = 1.0 - uv.y;
+    vec3 c = texture2D(uBakeTex, uv).rgb * 255.0;
+    float v = ch < 0.5 ? c.r : ch < 1.5 ? c.g : c.b;
+    float bit = mod(floor(v / div + 0.001), 2.0);
+    float wt = (o.x > 0.5 ? w.x : 1.0 - w.x) * (o.y > 0.5 ? w.y : 1.0 - w.y);
+    sum += bit * wt;
+  }
+  return sum;
+}
+
 float maskIndex(vec2 sc) {
   vec2 uv = (floor(sc - uMaskOrigin) + 0.5) / uMaskSize;
   if (uMaskFlip > 0.5) uv.y = 1.0 - uv.y;
@@ -232,8 +347,10 @@ void main () {
   bool hit = castTerrain(sMid, P);
   // An art pixel on the very edge of the ground is drawn even when its middle is just
   // off it (owner, 2026-11-29: a bright 1-pixel line up every edge): try its corners.
+  // Only near the ground: open sky far from any edge skips this (step B2, speed).
+  bool nearGround = castNearest < 0.4;
   for (int k = 0; k < 4; k++) {
-    if (hit) break;
+    if (hit || !nearGround) break;
     vec2 off = vec2(mod(float(k), 2.0) < 0.5 ? -0.45 : 0.45, k < 2 ? -0.45 : 0.45);
     hit = castTerrain(sMid + off, P);
   }
@@ -289,14 +406,21 @@ void main () {
   }
   if (uDebug > 0.5 && uDebug < 1.5) { gl_FragColor = vec4(fract(P.x), fract(P.y), P.z / 4.0, 1.0); return; }
   if (uDebug > 1.5 && uDebug < 2.5) { gl_FragColor = vec4(N * 0.5 + 0.5, 1.0); return; }
-  if (uDebug > 2.5) { float v = visible(P + N * 0.03, uSunDir, 16.0, self, vec2(0.0), 0.0); gl_FragColor = vec4(v, v, v, 1.0); return; }
+  if (uDebug > 2.5 && uDebug < 3.5) { float v = visible(P + N * 0.03, uSunDir, 16.0, self, vec2(0.0), 0.0); gl_FragColor = vec4(v, v, v, 1.0); return; }
+  if (uDebug > 3.5) { float v = bakedBit(P.xy, 0.0); gl_FragColor = vec4(v, v, v, 1.0); return; }
   // Sprites are drawn with their own shading already, so light wraps round them
   // (half the sun reaches even the far side) instead of darkening them fully.
   vec3 L = sprite ? uAmbient * 1.15 : uAmbient * (0.85 + 0.15 * max(N.z, 0.0));
   vec3 start = P + N * 0.03;
+  // The ground's tops use the baked answers for the ground; side walls and sprites trace live.
+  bool baked = uBakeT > 0.5 && !sprite && N.z > 0.3;
   if (uSunCol.r + uSunCol.g + uSunCol.b > 0.001) {
     float nd = sprite ? 0.55 + 0.45 * dot(N, uSunDir) : max(dot(N, uSunDir), 0.0);
-    if (nd > 0.0) L += uSunCol * nd * visible(start, uSunDir, 16.0, self, vec2(0.0), 0.0);
+    if (nd > 0.0) {
+      float v = baked ? bakedBit(P.xy, 0.0) : groundVisible(start, uSunDir, 16.0);
+      if (v > 0.0) v *= thingsVisible(start, uSunDir, 16.0, self, vec2(0.0), 0.0);
+      L += uSunCol * nd * v;
+    }
   }
   for (int i = 0; i < MAXL; i++) {
     if (float(i) >= uLightCount) break;
@@ -309,7 +433,10 @@ void main () {
     float edge = clamp(1.0 - pow(dist / lp.w, 4.0), 0.0, 1.0);
     float att = edge * edge / (1.0 + dist * dist * 0.35);
     if (att <= 0.002) continue;
-    L += uLightCol[i].rgb * nd * att * visible(start, dir, dist - 0.08, self, lp.xy, 1.0);
+    float slot = uLightSlot[i];
+    float v = baked && slot > -0.5 ? bakedBit(P.xy, slot + 1.0) : groundVisible(start, dir, dist - 0.08);
+    if (v > 0.0) v *= thingsVisible(start, dir, dist - 0.08, self, lp.xy, 1.0);
+    L += uLightCol[i].rgb * nd * att * v;
   }
   // A glowing sprite (enemies) is never lit darker than its glow.
   L = max(L, vec3(glow));
@@ -341,6 +468,13 @@ export interface PointLight {
   readonly r: number;
   readonly g: number;
   readonly b: number;
+  /** It never moves (lamps, mushrooms, fireflies, the exit): its shadows from the ground are baked (step B2). */
+  readonly fixed?: boolean;
+}
+
+/** A fixed light's bake slot is found by where it is. */
+function lightKey(l: { x: number; y: number; z: number }): string {
+  return `${l.x.toFixed(3)},${l.y.toFixed(3)},${l.z.toFixed(3)}`;
 }
 
 export interface SunLight {
@@ -367,6 +501,8 @@ export class LightB {
    * over the screen; about 9 to 16 times less work than one per screen pixel.
    */
   private readonly lowRes: Phaser.GameObjects.Image | null = null;
+  private readonly bake: Phaser.GameObjects.Shader | null = null;
+  private baked = false;
   private state = {
     scroll: [0, 0],
     view: [VIEW_WIDTH, VIEW_HEIGHT],
@@ -374,13 +510,21 @@ export class LightB {
     sun: { ambient: [1, 1, 1], dir: [0, 0, 1], colour: [0, 0, 0] } as SunLight,
     lightPos: new Float32Array(MAX_LIGHTS * 4),
     lightCol: new Float32Array(MAX_LIGHTS * 4),
+    lightSlot: new Float32Array(MAX_LIGHTS).fill(-1),
     lightCount: 0,
     occ: new Float32Array(MAX_OCCLUDERS * 4),
     occ2: new Float32Array(MAX_OCCLUDERS * 4),
     occCount: 0,
   };
 
-  constructor(scene: Phaser.Scene, course: Course, depth: number, key: string, quality: 'full' | 'light' = 'full') {
+  /** Step B2: each fixed light's slot in the baked picture. */
+  private readonly slotOf = new Map<string, number>();
+
+  /**
+   * `fixed`: the sun's direction and the lights that never move, for the bake
+   * (step B2): their shadows from the ground are worked out once, here.
+   */
+  constructor(scene: Phaser.Scene, course: Course, depth: number, key: string, quality: 'full' | 'light' = 'full', fixed?: { sunDir: readonly [number, number, number]; lights: readonly PointLight[] }) {
     this.scene = scene;
     this.gridW = course.width;
     this.gridH = course.height;
@@ -419,6 +563,47 @@ export class LightB {
     this.spriteTex = scene.textures.createCanvas(`${key}-s`, 256, 3)!;
     this.spriteData = this.spriteTex.getContext().createImageData(256, 3);
 
+    // Step B2: the bake. Up to 32 grid points per tile edge, as many as the graphics card allows.
+    const maxTex = Math.min(4096, (scene.renderer as unknown as { getMaxTextureSize?: () => number }).getMaxTextureSize?.() ?? 4096);
+    const T = fixed ? Math.max(4, Math.min(32, Math.floor(maxTex / Math.max(course.width, course.height)))) : 0;
+    if (fixed) {
+      const lights = fixed.lights.slice(0, BAKE_SLOTS);
+      lights.forEach((l, k) => this.slotOf.set(lightKey(l), k));
+      const arr = new Float32Array(BAKE_SLOTS * 4);
+      lights.forEach((l, k) => arr.set([l.x, l.y, l.z, l.radius], k * 4));
+      const len = Math.hypot(...fixed.sunDir) || 1;
+      const dir = fixed.sunDir.map((c) => c / len);
+      const gw = course.width;
+      const gh = course.height;
+      const zm = this.zMax;
+      const bake = new Phaser.GameObjects.Shader(
+        scene,
+        {
+          name: 'light-bake',
+          fragmentSource: FRAG_BAKE,
+          setupUniforms: (set: (name: string, value: unknown) => void) => {
+            set('uHeight', 0);
+            set('uGrid', [gw, gh]);
+            set('uZMax', zm);
+            set('uSunDir', dir);
+            set('uSunOn', 1);
+            set('uBake[0]', arr);
+            set('uBakeCount', lights.length);
+          },
+        } as unknown as Phaser.Types.GameObjects.Shader.ShaderQuadConfig,
+        0,
+        0,
+        gw * T,
+        gh * T,
+        [`${key}-h`],
+      );
+      // Renders into its own picture; it is never on the display list. Rendered (again) on the
+      // first update, once the height texture is on the graphics card (see update()).
+      bake.setRenderToTexture(`${key}-bake`);
+      scene.textures.get(`${key}-bake`).setFilter(Phaser.Textures.FilterMode.NEAREST);
+      this.bake = bake;
+    }
+
     const st = this.state;
     const gridW = this.gridW;
     const gridH = this.gridH;
@@ -434,6 +619,9 @@ export class LightB {
             set('uMask', 2);
             set('uSprites', 3);
             set('uNormals', 4);
+            set('uBakeTex', 5);
+            set('uBakeT', T);
+            set('uLightSlot[0]', st.lightSlot);
             set('uMaskFlip', 1);
             set('uView', st.view);
             set('uMaskOrigin', st.maskOrigin);
@@ -457,7 +645,7 @@ export class LightB {
         0,
         VIEW_WIDTH,
         VIEW_HEIGHT,
-        [`${key}-h`, `${key}-h`, this.mask.texture.key, `${key}-s`, this.normals.texture.key],
+        [`${key}-h`, `${key}-h`, this.mask.texture.key, `${key}-s`, this.normals.texture.key, fixed ? `${key}-bake` : `${key}-h`],
       )
       .setOrigin(0, 0)
       .setScrollFactor(0)
@@ -483,6 +671,7 @@ export class LightB {
     this.mask.destroy();
     this.normals.destroy();
     this.lowRes?.destroy();
+    this.bake?.destroy();
   }
 
   setVisible(on: boolean): void {
@@ -500,6 +689,10 @@ export class LightB {
   update(sprites: readonly StandingSprite[], lights: readonly PointLight[], sun: SunLight, view?: { x: number; y: number; w: number; h: number }): void {
     const cam = this.scene.cameras.main;
     const st = this.state;
+    if (this.bake && !this.baked) {
+      this.bake.renderImmediate();
+      this.baked = true;
+    }
     // The camera's own zoom (the opening zoom, the overview): the screen shows 384 x 216 divided by it.
     const zoom = cam.zoom / RENDER_SCALE;
     let sx = view?.x ?? cam.scrollX;
@@ -592,9 +785,11 @@ export class LightB {
       .slice(0, MAX_LIGHTS);
     st.lightPos.fill(0);
     st.lightCol.fill(0);
+    st.lightSlot.fill(-1);
     near.forEach(({ l }, k) => {
       st.lightPos.set([l.x, l.y, l.z, l.radius], k * 4);
       st.lightCol.set([l.r, l.g, l.b, 0], k * 4);
+      if (l.fixed) st.lightSlot[k] = this.slotOf.get(lightKey(l)) ?? -1;
     });
     st.lightCount = near.length;
   }

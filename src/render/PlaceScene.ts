@@ -218,29 +218,43 @@ export class PlaceScene extends Phaser.Scene {
     if (kind === 'crossroads') prefetch(this.options.map((n) => courseJobFor(run, n)).filter((j): j is CourseJob => j !== null));
     this.paint();
     this.updateCamera(true);
-    this.lightB = LIGHT_B && getPanel().lighting ? new LightB(this, this.place.ground, LIGHT_DEPTH, `place-light-${++PlaceScene.lightCount}`, getPanel().lightQuality === 'light' ? 'light' : 'full') : null;
+    // Step B2: the sun and the lights that never move (lit lamps, fireflies) have their ground shadows baked once.
+    this.lightB =
+      LIGHT_B && getPanel().lighting
+        ? new LightB(this, this.place.ground, LIGHT_DEPTH, `place-light-${++PlaceScene.lightCount}`, getPanel().lightQuality === 'light' ? 'light' : 'full', {
+            sunDir: (SKY_B[this.theme] ?? SKY_B.day!).sun,
+            lights: this.placeLights(0).filter((l) => l.fixed),
+          })
+        : null;
     this.drawLight();
+  }
+
+  /** The place's lights at time `t` (seconds): lamps and the hero's light in dark themes, fireflies always. */
+  private placeLights(t: number): PointLight[] {
+    const theme = this.theme;
+    const strength = labTheme(getPanel().lightLab, theme).lightStrength;
+    const m = shared.manifest;
+    const tiles = (x: number, y: number) => this.groundZ(x, y) / 4;
+    const lights: PointLight[] = [];
+    const add = (l: PointLight | null, fixed = false) => l && lights.push(fixed ? { ...l, fixed } : l);
+    const lampHead = (LIGHTS.get('lamp-post')?.headPx ?? 0) / 16;
+    const w = this.walker;
+    // Lamps are lit, and the hero carries a light, only in the dark themes (as on courses).
+    if (presetFor(theme).dark) {
+      this.lamps.forEach((l, i) => add(pointLightOf(m, 'lamp-post', l.x, l.y, tiles(l.x, l.y) + lampHead, t, i * 1.7, strength), true));
+      if (w) add(pointLightOf(m, 'hero', w.x, w.y, tiles(w.x, w.y) + 0.7, t, 0, strength));
+    }
+    this.fireflies.forEach((f, i) => add(pointLightOf(m, 'fireflies', f.x, f.y, tiles(f.x, f.y) + 0.6, t, 40 + i * 2.3, strength), true));
+    return lights;
   }
 
   /** Option B (owner, 2026-11-29): this frame's light and shadow over the place. */
   private drawLight(): void {
     if (!this.lightB) return;
     const theme = this.theme;
-    const lampTheme = theme;
-    const t = this.time.now / 1000;
-    const strength = labTheme(getPanel().lightLab, lampTheme).lightStrength;
-    const m = shared.manifest;
     const tiles = (x: number, y: number) => this.groundZ(x, y) / 4;
-    const lights: PointLight[] = [];
-    const add = (l: PointLight | null) => l && lights.push(l);
-    const lampHead = (LIGHTS.get('lamp-post')?.headPx ?? 0) / 16;
+    const lights = this.placeLights(this.time.now / 1000);
     const w = this.walker;
-    // Lamps are lit, and the hero carries a light, only in the dark themes (as on courses).
-    if (presetFor(lampTheme).dark) {
-      this.lamps.forEach((l, i) => add(pointLightOf(m, 'lamp-post', l.x, l.y, tiles(l.x, l.y) + lampHead, t, i * 1.7, strength)));
-      add(pointLightOf(m, 'hero', w.x, w.y, tiles(w.x, w.y) + 0.7, t, 0, strength));
-    }
-    this.fireflies.forEach((f, i) => add(pointLightOf(m, 'fireflies', f.x, f.y, tiles(f.x, f.y) + 0.6, t, 40 + i * 2.3, strength)));
     const sprites: StandingSprite[] = this.standing.map((s) => ({ img: s.img, x: s.x, y: s.y, z: tiles(s.x, s.y), occludes: true, ...(s.radius !== undefined && { radius: s.radius }) }));
     sprites.push({ img: this.hero, x: w.x, y: w.y, z: tiles(w.x, w.y), occludes: true });
     const sky = SKY_B[theme] ?? SKY_B.day!;
