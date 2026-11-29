@@ -338,3 +338,4 @@ Controller support; desktop packaging; open-world mode; daily seed. (Endless mod
 - 2026-11-29 — Owner: a bright 1-pixel line up every course edge. Fixed (edge art pixels now find the ground from their corners). Also fixed: the opening zoom and the overview were unlit (they hid the light layer with the HUD). Test build updated.
 - 2026-11-29 — Owner: shadows should already be there when a course opens, before the zoom out. The opening zoom was unlit (fixed earlier today); now the light is also drawn on the very first frame. Test build updated.
 - 2026-11-29 — Owner: movement looked jittery. Fixed: the camera and moving things move in screen pixels (at rest on the art grid); drawing interpolates from the state before the last physics step (ball, enemies, movers); the hero's light and shadow follow the drawn ball. Measured jitter roughly halved or better. Test build updated.
+- 2026-11-29 — Owner approved the smooth-movement changes ("good. approved").
