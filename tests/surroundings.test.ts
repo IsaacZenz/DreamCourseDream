@@ -7,10 +7,10 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { THEMES } from '../src/content/biomes';
-import { EDGE_VARIANTS, ISLAND_DEPTH, SURROUND_MOTION, SURROUND_SPRITES, surroundMotion } from '../src/content/surroundings';
-import { VIEW_WIDTH } from '../src/render/config';
+import { EDGE_VARIANTS, HORIZON, ISLAND_DEPTH, SURROUND_MOTION, SURROUND_SPRITES, surroundMotion } from '../src/content/surroundings';
 import { parseCourse, type Course } from '../src/sim/course';
-import { FLOOR_HEIGHT, islandEdges, project } from '../src/render/iso';
+import { FLOOR_HEIGHT, courseBounds, horizonPeak, islandEdges, project } from '../src/render/iso';
+import * as island from '../tools/surroundings-art';
 import { themedSprite, type Manifest } from '../src/render/manifest';
 
 const manifest = JSON.parse(readFileSync('assets/manifest.json', 'utf8')) as Manifest;
@@ -71,15 +71,47 @@ describe('surroundings art and numbers', () => {
     }
   });
 
-  it('the sky picture covers the screen with the peak fixed in the middle (isometric horizon, owner 2026-11-29)', () => {
+  it('the sky and haze pictures repeat seamlessly along the diagonals (horizon locked to the island, owner 2026-11-29)', () => {
+    // The game repeats each picture's outer HORIZON.strip columns, every copy S across and S/2 down,
+    // so each outer strip must match the strip next to it moved the same way (no sun or moon in it).
+    const S = HORIZON.strip;
+    for (const theme of THEMES) {
+      const plain = island.drawSky(theme, false);
+      const full = island.drawSky(theme);
+      for (const img of [plain, island.drawHaze(theme)]) {
+        const px = (x: number, y: number) => img.data.subarray((y * img.width + x) * 4, (y * img.width + x) * 4 + 4).join();
+        for (let y = S / 2; y < img.height; y++) {
+          for (let i = 0; i < S; i++) {
+            expect(px(img.width - S + i, y), `${theme} right x=${img.width - S + i} y=${y}`).toBe(px(img.width - 2 * S + i, y - S / 2));
+            expect(px(i, y), `${theme} left x=${i} y=${y}`).toBe(px(S + i, y - S / 2));
+          }
+        }
+      }
+      // The sun or moon stays out of the outer strips.
+      for (let y = 0; y < full.height; y++) {
+        for (const x of [...Array(S).keys()].flatMap((i) => [i, full.width - S + i])) {
+          const at = (y * full.width + x) * 4;
+          expect(full.data.subarray(at, at + 4).join(), `${theme} disc in strip x=${x} y=${y}`).toBe(plain.data.subarray(at, at + 4).join());
+        }
+      }
+    }
     const sky = manifest.sprites[SURROUND_SPRITES.sky]!;
-    const [px, py] = sky.anchor;
-    const reach = VIEW_WIDTH / 2;
-    // Wide enough on both sides of the peak, and deep enough for the diamond's edges to reach the screen's sides.
-    expect(px).toBeGreaterThanOrEqual(reach);
-    expect(sky.frameWidth - px).toBeGreaterThanOrEqual(reach);
-    expect(sky.frameHeight - py).toBeGreaterThanOrEqual(reach / 2);
-    for (const id of [SURROUND_SPRITES.haze, SURROUND_SPRITES.cutout]) expect(manifest.sprites[id]!.anchor).toEqual(sky.anchor);
+    expect(sky.frameWidth).toBeGreaterThanOrEqual(3 * S);
+    expect(manifest.sprites[SURROUND_SPRITES.haze]!.anchor).toEqual(sky.anchor);
+  });
+
+  it('puts the horizon above every tile of the island, over its middle', () => {
+    const c = course(['g0 g0 g0 g0', 'g0 g0 g0 g0']);
+    const peak = horizonPeak(c, HORIZON.gap);
+    const b = courseBounds(c);
+    expect(peak.x).toBe(Math.round((b.left + b.right) / 2));
+    for (const t of c.tiles) {
+      if (!t) continue;
+      for (const [gx, gy] of [[t.x, t.y], [t.x + 1, t.y], [t.x + 1, t.y + 1], [t.x, t.y + 1]] as const) {
+        const p = project(gx, gy, 0);
+        expect(p.y - (peak.y + Math.abs(p.x - peak.x) / 2)).toBeGreaterThanOrEqual(HORIZON.gap - 1);
+      }
+    }
   });
 
   it('the island sticks up 4 steps out of the surface (owner, 2026-11-29)', () => {

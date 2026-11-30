@@ -17,7 +17,11 @@ import { Image, type RGBA } from './png.ts';
 export const SURFACE_W = 256;
 export const SURFACE_H = 128;
 export const SURFACE_FRAMES = 4;
-/** The sky, haze and cutout pictures: wide enough for the peak to move sideways, deep enough for the edges to reach the screen's sides. */
+/**
+ * The sky and haze pictures. The game makes them longer along the diagonals by
+ * repeating HORIZON.strip columns from each side, so those outer columns hold
+ * only the plain bands (no sun or moon).
+ */
 export const SKY_W = 512;
 export const SKY_H = 176;
 /** The drifting sky layer repeats across every this many pixels (the screen's width). */
@@ -430,7 +434,7 @@ const SKIES: Record<string, SkyLook> = {
 /** The horizon colour of a theme's sky, for the haze. */
 export const skyHorizon = (theme: string) => (SKIES[theme] ?? SKIES['day']!).stops.at(-1)!;
 
-/** The peak of the diamond in the sky, haze and cutout pictures (their anchor). */
+/** The peak of the diamond in the sky and haze pictures (their anchor). */
 export const PEAK = [256, 16] as const;
 /** The first row below the horizon in column x: the diamond's two far edges. */
 export const horizonRow = (x: number) => PEAK[1] + Math.floor(Math.abs(x + 0.5 - PEAK[0]) / 2);
@@ -443,7 +447,8 @@ function gradient(stops: string[], t: number): RGB {
   return mix(stops[i]!, stops[i + 1]!, s - i);
 }
 
-export function drawSky(theme: string): Image {
+/** `withDisc` false leaves out the sun or moon (the tests use it to check the plain bands repeat). */
+export function drawSky(theme: string, withDisc = true): Image {
   const look = SKIES[theme] ?? SKIES['day']!;
   const img = new Image(SKY_W, SKY_H);
   // Banded like a 16-bit sky: 8 bands following the diamond's edges, dithered at each step.
@@ -454,7 +459,7 @@ export function drawSky(theme: string): Image {
     const band = Math.min(7, Math.floor(t * 8 + bayer(x, y) - 0.5));
     return c15(gradient(look.stops, Math.max(0, band) / 7));
   });
-  const d = look.disc;
+  const d = withDisc ? look.disc : undefined;
   if (d) {
     for (let y = -d.r - 3; y <= d.r + 3; y++) {
       for (let x = -d.r - 3; x <= d.r + 3; x++) {
@@ -470,24 +475,6 @@ export function drawSky(theme: string): Image {
       }
     }
   }
-  if (theme === 'underground') {
-    // A cave roof: stalactites hanging from dark rock.
-    for (let x = 0; x < SKY_W; x++) {
-      const k = Math.floor(x / 6);
-      const long = hash(k, 0, 161);
-      const tip = 8 + Math.floor((long < 0.3 ? 30 : 10) * hash(k, 1, 163));
-      const half = 3 - Math.abs((x % 6) - 2.5);
-      const len = Math.max(8, Math.floor(tip * (half / 3)));
-      for (let y = 0; y < Math.min(horizonRow(x), len + 2); y++) img.set(x, y, col(y < 9 ? '#2a2016' : x % 6 === 1 ? '#4a3c2c' : '#2e241a'));
-    }
-  }
-  return img;
-}
-
-/** Solid below the diamond's edges: the game cuts the drifting clouds off with it. */
-export function drawCutout(): Image {
-  const img = new Image(SKY_W, SKY_H);
-  fill(img, (x, y) => (y >= horizonRow(x) ? [255, 255, 255, 255] : null));
   return img;
 }
 
@@ -536,6 +523,16 @@ export function drawSkyDrift(theme: string, frame: number): Image {
   } else if (theme === 'starfall') stars(0.03, '#f0e8ff');
   else if (theme === 'night') stars(0.02, '#e0e8ff');
   else if (theme === 'underground') {
+    // A cave roof: stalactites hanging from dark rock (here, not in the sky picture, so it stays a flat roof
+    // when the game repeats the sky along the diagonals; repeats every DRIFT_W across).
+    for (let x = 0; x < DRIFT_W; x++) {
+      const k = Math.floor(x / 6);
+      const long = hash(k, 0, 161);
+      const tip = 8 + Math.floor((long < 0.3 ? 30 : 10) * hash(k, 1, 163));
+      const half = 3 - Math.abs((x % 6) - 2.5);
+      const len = Math.max(8, Math.floor(tip * (half / 3)));
+      for (let y = 0; y < len + 2; y++) img.set(x, y, col(y < 9 ? '#2a2016' : x % 6 === 1 ? '#4a3c2c' : '#2e241a'));
+    }
     // Glow-worms on the cave roof.
     fill(img, (x, y) => (y > 8 && y < 30 && hash(x, y, 211) < 0.01 && (frame + Math.floor(hash(x, y, 213) * 2)) % 2 === 0 ? col('#60e0d0') : null));
   }
