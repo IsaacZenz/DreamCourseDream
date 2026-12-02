@@ -101,7 +101,7 @@ export type GearEffect =
   /** Once: when health would drop to 0, stay at this much instead. The item is then lost. */
   | { readonly kind: 'phoenix'; readonly health: number }
   /** These causes of damage cannot hurt the ball. */
-  | { readonly kind: 'immune'; readonly causes: readonly ('zap' | 'spikes')[] }
+  | { readonly kind: 'immune'; readonly causes: readonly ('grab' | 'spikes')[] }
   /** Owner, 2026-11-17 (Fortune's Mail): the first `count` failed success rolls each course spin again. */
   | { readonly kind: 'respin'; readonly count: number }
   // Baubles: always on.
@@ -216,7 +216,7 @@ const entries: readonly Entry[] = [
   // Owner, 2026-11-17: slice perks.
   { name: "Gambler's Vest", category: 'armour', rarity: 'specialRare', modifiers: [add('rollSlices', 3), add('maxHealth', -1)], desc: 'Every wheel +3 slices, max health -1' },
   { name: "Fortune's Mail", category: 'armour', rarity: 'legendary', modifiers: [add('maxHealth', 2)], effects: [{ kind: 'respin', count: 1 }], desc: 'Max health +2, first failed roll spins again' },
-  { name: 'Storm Cloak', category: 'armour', rarity: 'legendary', modifiers: [add('maxHealth', 1)], effects: [{ kind: 'immune', causes: ['zap', 'spikes'] }], desc: 'Clouds and spikes cannot hurt you, max health +1' },
+  { name: 'Storm Cloak', category: 'armour', rarity: 'legendary', modifiers: [add('maxHealth', 1)], effects: [{ kind: 'immune', causes: ['grab', 'spikes'] }], desc: 'Snatchwings and spikes cannot hurt you, max health +1' },
 
   // --- Baubles -------------------------------------------------------------
   // Magnet family: star reach.

@@ -116,7 +116,7 @@ export function generateAttempt(seed: string, budget: number, attempt: number, s
   const areaIdx = terrain.regions.map((r, i) => ({ r, i })).filter((a) => a.r.kind === 'area').map((a) => a.i);
   const pocketIdx = terrain.regions.map((r, i) => ({ r, i })).filter((a) => a.r.kind === 'pocket').map((a) => a.i);
 
-  /** Straight runs of 3 to 5 free tiles inside one area, crossing no rail: lanes for Trundlers, sliding blocks and drifting clouds. */
+  /** Straight runs of 3 to 5 free tiles inside one area, crossing no rail: lanes for Trundlers, sliding blocks and drifting Snatchwings. */
   const lanes = (ri: number): Point[][] => {
     const out: Point[][] = [];
     for (const p of tilesOf(ri)) {
@@ -259,9 +259,9 @@ export function generateAttempt(seed: string, budget: number, attempt: number, s
     const d = OBJECTS.get(id);
     return d && 'cost' in d ? d.cost : 99;
   };
-  const cloud = OBJECTS.get('thunder-cloud');
-  const cloudCost = cloud?.kind === 'cloud' ? cloud.cost : 2;
-  const driftCost = cloud?.kind === 'cloud' ? cloud.driftCost : 3;
+  const snatcher = OBJECTS.get('snatchwing');
+  const snatchCost = snatcher?.kind === 'snatcher' ? snatcher.cost : 2;
+  const driftCost = snatcher?.kind === 'snatcher' ? snatcher.driftCost : 3;
   const allArea = areaIdx.flatMap(tilesOf);
   for (let guard = 0; guard < 40 && left > 0; guard++) {
     const free = allArea.filter((p) => ok(p));
@@ -284,12 +284,12 @@ export function generateAttempt(seed: string, budget: number, attempt: number, s
         },
       });
     }
-    if (cloudCost <= left) options.push({ weight: W.cloud!, item: () => { objects.push({ id: 'thunder-cloud', at: p }); spend.obstacles += cloudCost; used.add(key(p)); } });
+    if (snatchCost <= left) options.push({ weight: W.snatcher!, item: () => { objects.push({ id: 'snatchwing', at: p }); spend.obstacles += snatchCost; used.add(key(p)); } });
     const ri = regionAt(p);
     const ls = lanes(ri).filter((l) => key(l[0]!) === key(p));
     if (ls.length) {
       const lane = ls[0]!;
-      if (driftCost <= left) options.push({ weight: W.cloud!, item: () => { objects.push({ id: 'thunder-cloud', at: p, path: [lane[lane.length - 1]!], phase: place.float(0, 1) }); spend.obstacles += driftCost; for (const q of lane) used.add(key(q)); } });
+      if (driftCost <= left) options.push({ weight: W.snatcher!, item: () => { objects.push({ id: 'snatchwing', at: p, path: [lane[lane.length - 1]!], phase: place.float(0, 1) }); spend.obstacles += driftCost; for (const q of lane) used.add(key(q)); } });
       if (costOf('sliding-block') <= left) options.push({ weight: W.slider!, item: () => { objects.push({ id: 'sliding-block', at: p, path: [lane[lane.length - 1]!], phase: place.float(0, 1) }); spend.obstacles += costOf('sliding-block'); for (const q of lane) used.add(key(q)); } });
     }
     if (carrier === 'leadgrub' && costOf('cracked-tile') <= left) options.push({ weight: W.crack!, item: () => { objects.push({ id: 'cracked-tile', at: p }); spend.obstacles += costOf('cracked-tile'); used.add(key(p)); } });

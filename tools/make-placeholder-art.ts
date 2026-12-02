@@ -676,7 +676,7 @@ function drawMossback(): Image {
 }
 
 // ---------------------------------------------------------------------------
-// Milestone 4: enemies, obstacles, flags, clouds, abilities.
+// Milestone 4: enemies, obstacles, flags, Snatchwings, abilities.
 
 /** Draw a list of row strings: digits are shades of `base`, 'o' the outline, letters from `extra`. */
 function rows(img: Image, ox: number, oy: number, lines: readonly string[], base: string, extra: Record<string, string> = {}, outline = '#202030'): void {
@@ -1063,14 +1063,35 @@ function drawGraveChip(look: GraveLook): Image {
   return img;
 }
 
-function drawCloud(flash: boolean): Image {
-  const img = new Image(30, 22);
-  const base = flash ? '#d8d8f0' : '#707488';
-  blob(img, 10, 8, 8, 6, base, '#202030');
-  blob(img, 19, 7, 9, 7, base, '#202030');
-  blob(img, 15, 11, 10, 5, base, '#202030');
-  const bolt = hex2('#f8f040');
-  for (const [x, y] of [[14, 15], [13, 16], [14, 17], [15, 17], [14, 18], [13, 19], [13, 20], [18, 16], [17, 17], [18, 18], [17, 19]] as const) img.set(x, y, bolt);
+/**
+ * The Snatchwing (owner, 2026-12-02): a huge hovering bug that cannot be
+ * beaten. Wings up or down while it hovers; on the grab frame its legs close
+ * into a hook. Much bigger than the enemies and with no health bar.
+ */
+function drawSnatchwing(wings: 'up' | 'down', grab: boolean): Image {
+  const img = new Image(30, 24);
+  const wing = '#b8d8e8';
+  const edge = '#405068';
+  // Wings behind the body: tall when up, wide and low when down.
+  if (wings === 'up') {
+    blob(img, 9, 5, 5, 5, wing, edge);
+    blob(img, 21, 5, 5, 5, wing, edge);
+  } else {
+    blob(img, 6, 10, 6, 3, wing, edge);
+    blob(img, 24, 10, 6, 3, wing, edge);
+  }
+  // Long body with a striped tail, and a head with big eyes.
+  blob(img, 13, 12, 8, 4, '#5a3c8c');
+  for (const x of [8, 11, 14]) for (let y = 10; y < 14; y++) img.set(x, y, hex2('#f0b030'));
+  blob(img, 23, 11, 4, 4, '#5a3c8c');
+  for (const [x, y] of [[23, 9], [24, 9], [25, 10], [24, 10]] as const) img.set(x, y, hex2('#e83838'));
+  img.set(24, 9, hex2('#ffffff'));
+  // Legs: spread and hooked while hunting, pulled together while carrying.
+  const leg = hex2('#202030');
+  const legs: (readonly [number, number])[] = grab
+    ? [[12, 16], [13, 17], [14, 18], [15, 19], [18, 16], [17, 17], [16, 18], [15, 20], [14, 20], [16, 20]]
+    : [[10, 16], [9, 17], [8, 18], [8, 19], [9, 20], [15, 16], [15, 17], [15, 18], [15, 19], [16, 20], [20, 15], [21, 16], [22, 17], [22, 18], [21, 19]];
+  for (const [x, y] of legs) img.set(x, y, leg);
   return img;
 }
 
@@ -1387,7 +1408,7 @@ emit('rail-bar', sheet([drawRailBar(4, 2), drawRailBar(-4, 2), drawRailBar(0, 4)
 for (const look of GRAVE_LOOKS) emit(`grave-${look}`, sheet([drawGrave(look, false), drawGrave(look, true)]), 16, 24, ['raised', 'lowered'], [8, 21]);
 emit('grave-chip', sheet(GRAVE_LOOKS.map(drawGraveChip)), 4, 4, [...GRAVE_LOOKS], [2, 2]);
 emit('star-marker', drawStar('#f8d030'), 11, 11, ['idle'], [5, 10]);
-emit('thunder-cloud', sheet([drawCloud(false), drawCloud(true)]), 30, 22, ['idle', 'flash'], [15, 21]);
+emit('snatchwing', sheet([drawSnatchwing('up', false), drawSnatchwing('down', false), drawSnatchwing('down', true)]), 30, 24, ['idle-a', 'idle-b', 'grab'], [15, 23]);
 emit('zap-spark', drawSpark(), 12, 12, ['idle'], [6, 6]);
 emit('wild', drawIcon('wild'), 10, 10, ['idle'], [5, 9]);
 for (const k of ['anchor', 'burner', 'hop', 'tornado', 'stunned']) emit(`icon-${k}`, drawIcon(k), 10, 10, ['idle'], [5, 5]);

@@ -1,6 +1,6 @@
 /**
  * Things placed on a course tile (FEATURES.md sections 4, 6 and 13): pickups,
- * static blockers, moving obstacles, breakables, thunder clouds and enemies.
+ * static blockers, moving obstacles, breakables, Snatchwings and enemies.
  * A course file lists them under "objects" by id; see src/sim/course.ts.
  *
  * Adding a new blocker, pickup, obstacle or enemy that reuses an existing
@@ -145,20 +145,27 @@ export interface BreakableDef {
   readonly cost: number;
 }
 
-/** The thunder cloud (FEATURES.md section 6, owner decisions 2026-11-14). */
-export interface CloudDef {
-  readonly kind: 'cloud';
+/**
+ * The Snatchwing (FEATURES.md section 6): a huge hovering bug that cannot be
+ * beaten. It replaced the thunder cloud (owner, 2026-12-02) and works the same
+ * way, except that it grabs: it lifts what it caught, then flings it.
+ */
+export interface SnatcherDef {
+  readonly kind: 'snatcher';
   readonly id: string;
   readonly name: string;
   readonly sprite: string;
   /** Half the size of the square it covers, in tiles. */
   readonly half: number;
-  /** The danger zone reaches this high above the ground, in tiles. */
-  readonly zapHeight: number;
+  /** Its legs reach this high above the ground, in tiles: anything lower is grabbed. */
+  readonly grabHeight: number;
   readonly damage: number;
-  /** A zapped ball (or rolling enemy) is thrown this fast in a random direction, with this upward speed. */
+  /** A grabbed ball (or rolling enemy) is lifted this high above the ground under it, over this many seconds. */
+  readonly liftHeight: number;
+  readonly liftTime: number;
+  /** Then it is flung this fast in a random direction, with this upward speed (tiles per second). */
   readonly throwSpeed: number;
-  readonly throwHop: number;
+  readonly throwUp: number;
   /** Speed along its path when it drifts. */
   readonly driftSpeed: number;
   readonly cost: number;
@@ -325,7 +332,7 @@ export interface DrawbridgeDef {
   readonly surface: string;
 }
 
-export type ObjectDef = PickupDef | BlockerDef | MoverDef | BreakableDef | CloudDef | FlagDef | EnemyDef | GearObjectDef | SwitchDef | DrawbridgeDef;
+export type ObjectDef = PickupDef | BlockerDef | MoverDef | BreakableDef | SnatcherDef | FlagDef | EnemyDef | GearObjectDef | SwitchDef | DrawbridgeDef;
 
 /** Template fields that are mostly unused until Milestone 8. */
 const PLAIN = {
@@ -471,8 +478,8 @@ const defs: readonly ObjectDef[] = [
   },
   { kind: 'breakable', id: 'cracked-tile', name: 'Cracked tile', sprite: 'cracked-tile', health: 1, breakBy: 'anchor', drops: ['yellow-star', 'yellow-star'], wildChance: 0, blueStarChance: 0.05, acornChance: 0, shape: null, height: 0, bounce: 0, cost: 1 },
 
-  // Thunder cloud (section 6, owner decisions 2026-11-14).
-  { kind: 'cloud', id: 'thunder-cloud', name: 'Thunder cloud', sprite: 'thunder-cloud', half: 0.5, zapHeight: 0.5, damage: 1, throwSpeed: 6, throwHop: 2, driftSpeed: 1, cost: 2, driftCost: 3 },
+  // Snatchwing (section 6; owner, 2026-12-02: replaces the thunder cloud of 2026-11-14).
+  { kind: 'snatcher', id: 'snatchwing', name: 'Snatchwing', sprite: 'snatchwing', half: 0.5, grabHeight: 0.5, damage: 1, liftHeight: 1, liftTime: 0.5, throwSpeed: 6, throwUp: 6, driftSpeed: 1, cost: 2, driftCost: 3 },
 
   // The marker a defeated enemy leaves (owner, 2026-11-14). As tall as the tree stump.
   // Owner, 2026-11-29: shown as a gravestone in one of three looks; the rules are unchanged.

@@ -1573,17 +1573,18 @@
         10
       ]
     },
-    "thunder-cloud": {
-      "file": "sprites/thunder-cloud.png",
+    "snatchwing": {
+      "file": "sprites/snatchwing.png",
       "frameWidth": 30,
-      "frameHeight": 22,
+      "frameHeight": 24,
       "frames": [
-        "idle",
-        "flash"
+        "idle-a",
+        "idle-b",
+        "grab"
       ],
       "anchor": [
         15,
-        21
+        23
       ]
     },
     "zap-spark": {
@@ -4980,17 +4981,18 @@
         10
       ]
     },
-    "thunder-cloud~n": {
-      "file": "sprites/thunder-cloud~n.png",
+    "snatchwing~n": {
+      "file": "sprites/snatchwing~n.png",
       "frameWidth": 30,
-      "frameHeight": 22,
+      "frameHeight": 24,
       "frames": [
-        "idle",
-        "flash"
+        "idle-a",
+        "idle-b",
+        "grab"
       ],
       "anchor": [
         15,
-        21
+        23
       ]
     },
     "zap-spark~n": {

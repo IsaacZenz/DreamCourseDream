@@ -238,12 +238,27 @@ export interface ShotState {
   /** Tornado: the ball hovers at no lower than `floor` and ignores surfaces; the rules set its speed. */
   hover: { floor: number } | null;
   /**
+   * A Snatchwing is carrying it (owner, 2026-12-02): physics is paused and the
+   * course rules (src/sim/play.ts) move it. `by` is the Snatchwing's uid.
+   */
+  held: HeldState | null;
+  /**
    * Milestone 8: water tiles frozen by the Frost ability ("x,y" -> turns left),
    * shared with the course rules. Frozen water is ice for everything here.
    */
   frozen: Readonly<Record<string, number>> | null;
   /** Milestone 8: the ball is Chilled and rolls as if on ice (grass, rough and sand use ice's friction). */
   iceRoll: boolean;
+}
+
+/** A ball (or rolling enemy) being lifted by a Snatchwing: where it was caught, and the steps of the lift. */
+export interface HeldState {
+  readonly by: string;
+  readonly fromX: number;
+  readonly fromY: number;
+  readonly fromZ: number;
+  readonly total: number;
+  stepsLeft: number;
 }
 
 /** Surfaces a Chilled ball slides on as if they were ice (Milestone 8 sheet section 2). */
@@ -367,6 +382,7 @@ export function startShot(tuning: Tuning, from: BallState, cmd: ShotCommand, sca
     burnSteps: 0,
     burnMin: 0,
     hover: null,
+    held: null,
     frozen: scales.frozen ?? null,
     iceRoll: scales.iceRoll ?? false,
   };
@@ -397,7 +413,8 @@ export function startBody(tuning: Tuning, from: BallState, v: { vx: number; vy: 
 
 /** Advance the shot by one step (1/120 s). Does nothing once the shot is over. */
 export function stepShot(course: Course, tuning: Tuning, s: ShotState, input: StepInput = {}, world?: ShotWorld): void {
-  if (s.outcome) return;
+  // Held by a Snatchwing: the course rules move it until it is flung.
+  if (s.outcome || s.held) return;
   const b = s.ball;
   // A safety limit on speed (Milestone 8): bumpers give back more than they get, so something wedged between them could speed up forever.
   const cap = tuning.maxSpeed ?? 40;

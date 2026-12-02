@@ -11,7 +11,7 @@
  * World clock (Milestone 4 design sheet, section 1.1): `tick` advances the
  * whole course by one fixed step of 1/120 s. The display calls it all the time,
  * also while the player aims, so patrollers, moving obstacles and drifting
- * clouds keep moving. Every moving thing's position comes from the clock and the
+ * Snatchwings keep moving. Every moving thing's position comes from the clock and the
  * seed alone, so replaying the same shots at the same steps gives the same game.
  *
  * Turn order (DESIGN.md section 8): aim, shot (until the ball and anything it
@@ -35,7 +35,7 @@ import {
   type Element,
   type Side,
   type BreakableDef,
-  type CloudDef,
+  type SnatcherDef,
   type EnemyDef,
   type FlagDef,
   type MoverDef,
@@ -92,7 +92,7 @@ export interface StatusState {
   turnsLeft: number;
 }
 
-/** A route walked there and back (patrollers, sliding blocks, drifting clouds). */
+/** A route walked there and back (patrollers, sliding blocks, drifting Snatchwings). */
 export interface PathRun {
   /** Points in grid coordinates (tile centres). */
   readonly pts: readonly { x: number; y: number }[];
@@ -125,7 +125,7 @@ export interface EnemyState {
   /** Rolling (Lunger, Mole): its own physics while it moves. */
   body: ShotState | null;
   bodySpiked: boolean;
-  bodyZapped: string[];
+  bodyGrabbed: string[];
   /** Patroller route and how far along it (there and back) it has gone. */
   path: PathRun | null;
   pathDist: number;
@@ -311,9 +311,9 @@ export interface BreakableState {
   lastHitClock: number;
 }
 
-export interface CloudState {
+export interface SnatcherState {
   readonly uid: string;
-  readonly def: CloudDef;
+  readonly def: SnatcherDef;
   x: number;
   y: number;
   readonly path: PathRun | null;
@@ -360,7 +360,7 @@ export type PlayEvent =
   | { kind: 'shotOrb' }
   | { kind: 'hit'; enemy: string; damage: number; blocked: boolean }
   | { kind: 'defeat'; enemy: string; stars: number }
-  | { kind: 'damage'; amount: number; cause: 'spikes' | 'sunk' | 'out' | 'enemy' | 'seed' | 'zap' | 'slam' | 'burn' | 'blast' | 'charge' | 'bite' | 'ring' | 'quill' | 'sweep' | 'burst' }
+  | { kind: 'damage'; amount: number; cause: 'spikes' | 'sunk' | 'out' | 'enemy' | 'seed' | 'grab' | 'slam' | 'burn' | 'blast' | 'charge' | 'bite' | 'ring' | 'quill' | 'sweep' | 'burst' }
   | { kind: 'exitOpen' }
   | { kind: 'recover' }
   | { kind: 'enemyTurn' }
@@ -383,7 +383,9 @@ export type PlayEvent =
   | { kind: 'abilityUsed'; ability: string }
   | { kind: 'crateHit'; uid: string }
   | { kind: 'break'; uid: string; wild: boolean }
-  | { kind: 'zap'; target: string }
+  /** A Snatchwing grabbed the ball or a rolling enemy; `fling`: it let go and threw it. */
+  | { kind: 'grab'; target: string }
+  | { kind: 'fling'; target: string }
   | { kind: 'knocked' }
   /** The ball came to rest in water and stays there (owner, 2026-11-15). */
   | { kind: 'underwater' }
@@ -534,7 +536,7 @@ export interface PlayState {
   /** Links whose switch has been pressed this course ("a" -> true). */
   readonly linksOn: Record<string, boolean>;
   readonly breakables: BreakableState[];
-  readonly clouds: CloudState[];
+  readonly snatchers: SnatcherState[];
   readonly flags: FlagState[];
   seeds: SeedState[];
   /** Milestone 8: Explosive blasts waiting for their fuse. */
@@ -607,8 +609,8 @@ export interface PlayState {
   readonly enemyModifiers: readonly Modifier[];
   /** Minions summoned so far (for their ids). */
   summoned: number;
-  /** Clouds that already zapped the ball in this motion. */
-  zapped: string[];
+  /** Snatchwings that already grabbed the ball in this motion. */
+  grabbed: string[];
   /** Ball and rolling things touching right now, so each meeting counts once. */
   touching: string[];
   /** Enemy turns still to run, the one running, its actions left, and the wait before the next action. */
@@ -786,7 +788,7 @@ export function createPlay(course: Course, tuning: Tuning, opts: PlayOptions): P
     drawbridges: [],
     linksOn: {},
     breakables: [],
-    clouds: [],
+    snatchers: [],
     flags: [],
     seeds: [],
     blasts: [],
@@ -827,7 +829,7 @@ export function createPlay(course: Course, tuning: Tuning, opts: PlayOptions): P
     rarityWeights: lo.rarityWeights ?? RARITY_ODDS[0]!.weights,
     enemyModifiers: opts.enemyModifiers ?? [],
     summoned: 0,
-    zapped: [],
+    grabbed: [],
     touching: [],
     turnQueue: [],
     turn: null,
@@ -871,15 +873,15 @@ export function createPlay(course: Course, tuning: Tuning, opts: PlayOptions): P
       play.breakables.push({ uid, def, x: cx, y: cy, z, tx: o.x, ty: o.y, health: def.health, broken: false, drops: o.drops ?? def.drops, lastHitClock: -Infinity });
     } else if (def.kind === 'gear') {
       play.gearItems.push({ uid, item: def.item, x: cx, y: cy, z, taken: false, lockUntil: 0 });
-    } else if (def.kind === 'cloud') {
+    } else if (def.kind === 'snatcher') {
       const path = makePath(o.path);
-      const c: CloudState = { uid, def, x: cx, y: cy, path, pathDist: path ? o.phase * path.total * 2 : 0 };
+      const c: SnatcherState = { uid, def, x: cx, y: cy, path, pathDist: path ? o.phase * path.total * 2 : 0 };
       if (path) {
         const p = pathAt(path, c.pathDist);
         c.x = p.x;
         c.y = p.y;
       }
-      play.clouds.push(c);
+      play.snatchers.push(c);
     }
   });
   play.world.obstacles = obstaclesOf(play);
@@ -952,7 +954,7 @@ function newEnemy(play: PlayState, opts: PlayOptions, def: EnemyDef, o: CourseOb
     insideInner: false,
     body: null,
     bodySpiked: false,
-    bodyZapped: [],
+    bodyGrabbed: [],
     path,
     pathDist: path ? o.phase * path.total * 2 : 0,
     vx: 0,
@@ -1253,7 +1255,7 @@ function newMotion(play: PlayState, s: ShotState): void {
   s.iceRoll = ballIceRoll(play);
   play.shot = s;
   play.motion++;
-  play.zapped = [];
+  play.grabbed = [];
 }
 
 export function takeShot(play: PlayState, cmd: ShotCommand): ShotState {
@@ -1297,7 +1299,7 @@ export function tick(play: PlayState, input: TickInput = {}): void {
   pressSwitches(play);
   stepBodies(play);
   meetBodies(play);
-  zapClouds(play);
+  grabSnatchers(play);
   passByTriggers(play);
   updateFlags(play);
   collectPickups(play);
@@ -1356,7 +1358,7 @@ export function wait(play: PlayState, n: number): void {
 }
 
 // ---------------------------------------------------------------------------
-// Moving things: patrollers, sliding blocks, gates, drifting clouds
+// Moving things: patrollers, sliding blocks, gates, drifting Snatchwings
 
 function moveThings(play: PlayState): void {
   for (const e of play.enemies) {
@@ -1396,7 +1398,7 @@ function moveThings(play: PlayState): void {
       }
     }
   }
-  for (const c of play.clouds) {
+  for (const c of play.snatchers) {
     if (!c.path) continue;
     c.pathDist += c.def.driftSpeed * DT;
     const p = pathAt(c.path, c.pathDist);
@@ -3022,7 +3024,7 @@ function launchEnemy(play: PlayState, e: EnemyState, vx: number, vy: number, vz 
   e.body.frozen = play.frozen;
   e.launchedAt = play.clock;
   e.bodySpiked = false;
-  e.bodyZapped = [];
+  e.bodyGrabbed = [];
   play.world.obstacles = obstaclesOf(play);
 }
 
@@ -3227,43 +3229,86 @@ function meetBodies(play: PlayState): void {
   play.touching = still;
 }
 
-/** Thunder clouds zap the ball (and rolling enemies) under them (owner, 2026-11-14). */
-function zapClouds(play: PlayState): void {
-  for (const c of play.clouds) {
+/**
+ * Snatchwings (owner, 2026-12-02; they replaced the thunder clouds of
+ * 2026-11-14 and work the same way). A ball or rolling enemy that passes
+ * under one is grabbed (the ball takes damage), lifted up to its legs over
+ * `liftTime` while it follows a drifting Snatchwing, then flung in a random
+ * direction with an upward arc. Each Snatchwing grabs the ball at most once
+ * per motion, so it cannot be caught in a loop.
+ */
+function grabSnatchers(play: PlayState): void {
+  for (const c of play.snatchers) {
     const under = (b: BallState) => {
       if (Math.abs(b.x - c.x) >= c.def.half || Math.abs(b.y - c.y) >= c.def.half) return false;
       const g = groundAt(play.course, b.x, b.y);
-      return !!g && b.z < g.h + c.def.zapHeight;
+      return !!g && b.z < g.h + c.def.grabHeight;
     };
-    const throwIt = (s: ShotState) => {
-      const a = play.rng.float(0, Math.PI * 2);
-      s.ball.vx = Math.cos(a) * c.def.throwSpeed;
-      s.ball.vy = Math.sin(a) * c.def.throwSpeed;
-      s.ball.vz = c.def.throwHop;
-      s.ball.grounded = false;
-      s.ball.z += 0.001;
+    const grab = (s: ShotState) => {
+      const b = s.ball;
+      s.held = { by: c.uid, fromX: b.x, fromY: b.y, fromZ: b.z, total: Math.max(1, steps(c.def.liftTime)), stepsLeft: Math.max(1, steps(c.def.liftTime)) };
+      b.vx = 0;
+      b.vy = 0;
+      b.vz = 0;
+      b.grounded = false;
       s.restSteps = 0;
     };
-    // Static (Milestone 8): a charged ball passes under a thunder cloud unharmed.
-    if (!play.zapped.includes(c.uid) && play.aura?.kind !== 'static' && under(ballNow(play))) {
+    // Static (Milestone 8): a charged ball is not grabbed (the Snatchwing would get a shock).
+    if (!play.grabbed.includes(c.uid) && play.aura?.kind !== 'static' && under(ballNow(play))) {
       const s = ensureBallMoving(play);
-      play.zapped.push(c.uid);
+      play.grabbed.push(c.uid);
       if (s.hover) {
         endHover(play.course, s, 1);
         play.tornado = null;
       }
-      play.log.push({ kind: 'zap', target: 'ball' });
-      damageBall(play, c.def.damage, 'zap');
+      play.log.push({ kind: 'grab', target: 'ball' });
+      damageBall(play, c.def.damage, 'grab');
       if (play.status !== 'playing') return;
-      throwIt(s);
+      grab(s);
     }
     for (const e of play.enemies) {
-      if (!e.body || e.bodyZapped.includes(c.uid) || !under(e.body.ball)) continue;
-      e.bodyZapped.push(c.uid);
-      play.log.push({ kind: 'zap', target: e.uid });
-      throwIt(e.body);
+      if (!e.body || e.body.held || e.bodyGrabbed.includes(c.uid) || !under(e.body.ball)) continue;
+      e.bodyGrabbed.push(c.uid);
+      play.log.push({ kind: 'grab', target: e.uid });
+      grab(e.body);
     }
   }
+  if (play.shot?.held) carry(play, play.shot, 'ball');
+  for (const e of play.enemies) {
+    if (!e.body?.held) continue;
+    carry(play, e.body, e.uid);
+    e.x = e.body.ball.x;
+    e.y = e.body.ball.y;
+    e.z = e.body.ball.z;
+  }
+}
+
+/** One step of a Snatchwing's lift: rise towards its legs, then get flung. */
+function carry(play: PlayState, s: ShotState, target: string): void {
+  const h = s.held!;
+  const c = play.snatchers.find((x) => x.uid === h.by);
+  const b = s.ball;
+  if (!c) {
+    s.held = null;
+    return;
+  }
+  h.stepsLeft--;
+  // Ease out: quick at first, slowing as it reaches the legs.
+  const t = 1 - h.stepsLeft / h.total;
+  const k = 1 - (1 - t) * (1 - t);
+  const top = (groundAt(play.course, c.x, c.y)?.h ?? h.fromZ) + c.def.liftHeight;
+  b.x = h.fromX + (c.x - h.fromX) * k;
+  b.y = h.fromY + (c.y - h.fromY) * k;
+  b.z = h.fromZ + (top - h.fromZ) * k;
+  if (h.stepsLeft > 0) return;
+  s.held = null;
+  const a = play.rng.float(0, Math.PI * 2);
+  b.vx = Math.cos(a) * c.def.throwSpeed;
+  b.vy = Math.sin(a) * c.def.throwSpeed;
+  b.vz = c.def.throwUp;
+  b.grounded = false;
+  s.restSteps = 0;
+  play.log.push({ kind: 'fling', target });
 }
 
 /** Pass-by: the ball goes through a sentinel's inner radius (once per shot). */
@@ -3850,15 +3895,15 @@ function burrowMoles(play: PlayState): void {
 
 export interface Preview {
   readonly points: GuidePoint[];
-  /** The guide stopped at a thunder cloud. */
-  readonly cloud: boolean;
+  /** The guide stopped at a stationary Snatchwing. */
+  readonly snatcher: boolean;
 }
 
 /**
  * The aim guide for the current state: same physics, the obstacles that stand
  * still, no side effects. Moving things are left out (the guide cannot know
- * where they will be). It stops at a stationary thunder cloud, because the
- * direction after a zap is meant to be a surprise.
+ * where they will be). It stops at a stationary Snatchwing, because the
+ * direction it flings the ball is meant to be a surprise.
  */
 export function previewShot(play: PlayState, cmd: ShotCommand): Preview {
   const hit = play.stats.get('hitDamage');
@@ -3874,16 +3919,16 @@ export function previewShot(play: PlayState, cmd: ShotCommand): Preview {
     },
   };
   const pts = predictPath(play.course, play.tuning, play.ball, cmd, play.stats.get('guideLength'), world, scales(play));
-  const still = play.clouds.filter((c) => !c.path);
+  const still = play.snatchers.filter((c) => !c.path);
   for (let i = 1; i < pts.length; i++) {
     const p = pts[i]!;
     for (const c of still) {
       if (Math.abs(p.x - c.x) >= c.def.half || Math.abs(p.y - c.y) >= c.def.half) continue;
       const g = groundAt(play.course, p.x, p.y);
-      if (g && p.z < g.h + c.def.zapHeight) return { points: pts.slice(0, i + 1), cloud: true };
+      if (g && p.z < g.h + c.def.grabHeight) return { points: pts.slice(0, i + 1), snatcher: true };
     }
   }
-  return { points: pts, cloud: false };
+  return { points: pts, snatcher: false };
 }
 
 /** Take the display's messages. */

@@ -1835,12 +1835,14 @@ export class CourseScene extends Phaser.Scene {
     for (const sd of play.seeds) show(sd.uid, 'seed', sd.shot.ball.x, sd.shot.ball.y, sd.shot.ball.z);
     this.drawMarks();
     this.syncGraves(show, bob);
-    for (const c of play.clouds) {
+    // Snatchwings: wings beat while they hover; legs close while carrying something.
+    const carrying = new Set([play.shot?.held?.by, ...play.enemies.map((e) => e.body?.held?.by)]);
+    for (const c of play.snatchers) {
       const g = groundAt(play.course, c.x, c.y)?.h ?? 0;
       show(`${c.uid}:shadow`, 'ball-shadow', c.x, c.y, g, { depth: tileDepth(Math.floor(c.x), Math.floor(c.y), 'shadow'), alpha: 0.9 });
       this.objectImgs.get(`${c.uid}:shadow`)?.setScale(3.5, 3);
-      const flash = Math.floor(now / 120 + c.x * 3) % 17 === 0;
-      show(c.uid, c.def.sprite, c.x, c.y, g, { frame: flash ? 'flash' : 'idle', lift: 20 + bob, depth: OVERLAY_DEPTH - 20 });
+      const frame = carrying.has(c.uid) ? 'grab' : Math.floor(now / 110 + c.x * 3) % 2 ? 'idle-a' : 'idle-b';
+      show(c.uid, c.def.sprite, c.x, c.y, g, { frame, lift: 20 + bob, depth: OVERLAY_DEPTH - 20 });
     }
     for (const p of play.pickups) if (!p.taken) show(p.uid, p.def.sprite, p.x, p.y, p.z, { lift: 2 + bob });
     // Gear on the ground (Milestone 6): a dropped item shows faded while it cannot be picked up yet.
@@ -1920,6 +1922,9 @@ export class CourseScene extends Phaser.Scene {
       .setPosition(snapPx(p.x, moving), snapPx(p.y, moving))
       .setDepth(depth)
       .setAlpha(isImmune(this.play) && Math.floor(this.time.now / 70) % 2 ? 0.35 : 1);
+    // Owner, 2026-12-02: held by a Snatchwing, the ball spins. Mirroring the sprite in turn keeps the pixels crisp.
+    const spin = this.play.shot?.held ? Math.floor(this.time.now / 60) % 4 : 0;
+    this.ballImg.setFlip(spin === 1 || spin === 2, spin >= 2);
     if (g && g.h <= b.z + 0.01 && !inWater) {
       const sp = project(b.x, b.y, g.h / STEP_HEIGHT);
       sp.y -= this.bumpAt(b.x, b.y);
@@ -2184,7 +2189,7 @@ export class CourseScene extends Phaser.Scene {
       this.accumulator -= DT;
     }
 
-    // Knocked while aiming (a Trundler, a Lunger, a cloud): drop the plan and watch.
+    // Knocked while aiming (a Trundler, a Lunger, a Snatchwing): drop the plan and watch.
     if (this.phase !== 'flight' && !canShoot(this.play)) {
       this.phase = 'flight';
       this.power = 0;
@@ -2359,7 +2364,7 @@ export class CourseScene extends Phaser.Scene {
         case 'damage': {
           // Owner, 2026-11-26: hurt while standing still, Rollo is knocked into a ball, then stands up again.
           if (!this.play.shot) this.curlUntil = this.time.now + CURL_MS;
-          const what = { spikes: 'SPIKES', sunk: 'SANK', out: 'OUT OF BOUNDS', enemy: 'OUCH', seed: 'HIT BY A SEED', zap: 'ZAPPED', slam: 'SLAMMED', burn: 'BURNING', blast: 'BLAST', charge: 'CHARGED', bite: 'BITTEN', ring: 'SOLDIER ANTS', quill: 'SPIKED', sweep: 'SWEPT BY THE LEGS', burst: 'THE HEAD BURST UP' }[e.cause];
+          const what = { spikes: 'SPIKES', sunk: 'SANK', out: 'OUT OF BOUNDS', enemy: 'OUCH', seed: 'HIT BY A SEED', grab: 'SNATCHED', slam: 'SLAMMED', burn: 'BURNING', blast: 'BLAST', charge: 'CHARGED', bite: 'BITTEN', ring: 'SOLDIER ANTS', quill: 'SPIKED', sweep: 'SWEPT BY THE LEGS', burst: 'THE HEAD BURST UP' }[e.cause];
           this.queueMessage(`${what}! -${e.amount} HEALTH`, BAD);
           break;
         }
@@ -2391,8 +2396,8 @@ export class CourseScene extends Phaser.Scene {
         case 'surface':
           this.queueMessage('A MOLE!', GUIDE_WARN);
           break;
-        case 'zap':
-          if (e.target === 'ball') this.showMessage('ZAP!', 0xf8f040);
+        case 'grab':
+          if (e.target === 'ball') this.showMessage('SNATCHED!', 0xf8f040);
           break;
         case 'enemyTurn':
           break;
@@ -2700,7 +2705,7 @@ export class CourseScene extends Phaser.Scene {
     // One tile is 32 pixels wide and 16 high on screen; the ring's radius is in tiles along each grid axis.
     const rx = m.r * 16 * Math.SQRT2;
     const ry = m.r * 8 * Math.SQRT2;
-    // Above every floor tile it spans (a ring covers several tiles), below the clouds and the HUD.
+    // Above every floor tile it spans (a ring covers several tiles), below the Snatchwings and the HUD.
     g.setDepth(OVERLAY_DEPTH - 30);
     g.lineStyle(2, SLAM_RING, pulse).strokeEllipse(Math.round(p.x), Math.round(p.y), rx * 2, ry * 2);
     g.fillStyle(SLAM_RING, 0.12 * pulse).fillEllipse(Math.round(p.x), Math.round(p.y), rx * 2, ry * 2);
@@ -2893,7 +2898,7 @@ export class CourseScene extends Phaser.Scene {
   /**
    * The aim guide: dots every few steps; yellow in the air, white on the
    * ground, orange where it passes through a sentinel's inner radius. It stops
-   * at a stationary thunder cloud (marked with an X); drifting clouds show their lane.
+   * at a stationary Snatchwing (marked with an X); drifting Snatchwings show their lane.
    */
   private drawGuide(preview: Preview | null): void {
     const g = this.guide;
@@ -2913,14 +2918,14 @@ export class CourseScene extends Phaser.Scene {
       g.fillStyle(warn ? GUIDE_WARN : air ? GUIDE_AIR : GUIDE, fade);
       g.fillRect(Math.round(s.x) - 1, Math.round(s.y) - 2, 2, 2);
     }
-    if (preview.cloud && points.length) {
+    if (preview.snatcher && points.length) {
       const p = points[points.length - 1]!;
       const s = project(p.x, p.y, p.z / STEP_HEIGHT);
       g.lineStyle(1, BAD, 1);
       g.lineBetween(s.x - 3, s.y - 5, s.x + 3, s.y + 1);
       g.lineBetween(s.x + 3, s.y - 5, s.x - 3, s.y + 1);
     }
-    for (const c of this.play.clouds) {
+    for (const c of this.play.snatchers) {
       if (!c.path) continue;
       g.lineStyle(1, DEBUG_ZONE, 0.35);
       const pts = c.path.pts.map((q) => project(q.x, q.y, (groundAt(this.course!, q.x, q.y)?.h ?? 0) / STEP_HEIGHT));
@@ -2928,7 +2933,7 @@ export class CourseScene extends Phaser.Scene {
     }
   }
 
-  /** Debug overlay parts that move: radii, paths, cloud zones. Redrawn every frame while debug is on. */
+  /** Debug overlay parts that move: radii, paths, Snatchwing grab zones. Redrawn every frame while debug is on. */
   private drawDebugDynamic(): void {
     const g = this.debugDyn;
     g.clear();
@@ -2961,10 +2966,10 @@ export class CourseScene extends Phaser.Scene {
       if (e.lobTarget) ring(e.lobTarget.x, e.lobTarget.y, 0.75, DEBUG_INNER, false);
     }
     for (const m of this.play.movers) if (m.path) path(m.path.pts);
-    for (const c of this.play.clouds) {
+    for (const c of this.play.snatchers) {
       if (c.path) path(c.path.pts);
       const h = (groundAt(this.course, c.x, c.y)?.h ?? 0) / STEP_HEIGHT;
-      const top = c.def.zapHeight / STEP_HEIGHT;
+      const top = c.def.grabHeight / STEP_HEIGHT;
       g.lineStyle(1, DEBUG_ZONE, 0.9);
       const corners = [
         [c.x - c.def.half, c.y - c.def.half],

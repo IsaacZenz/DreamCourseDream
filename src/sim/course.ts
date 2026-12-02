@@ -31,14 +31,14 @@
  *
  * "objects" is optional: things placed on tiles, by id from
  * src/content/objects.ts (pickups, blockers, moving obstacles, breakables,
- * clouds, enemies). At most one per tile (a thunder cloud floats, so it may share
+ * Snatchwings, enemies). At most one per tile (a Snatchwing hovers, so it may share
  * a tile), never on the start or the exit. The stars on offer (enemy star
  * values, placed yellow stars and stars inside breakables) must be at least the
  * quota.
  *
  * Format 2 (Milestone 4) adds optional fields on an object; format 1 files still load:
  *   "path":   [[x, y], ...] tile centres, walked there and back (patrollers,
- *             sliding blocks, drifting clouds). The object's own tile is the start.
+ *             sliding blocks, drifting Snatchwings). The object's own tile is the start.
  *   "facing": "ne" | "se" | "sw" | "nw" (enemies; default "se").
  *   "phase":  0 to 1, how far round its cycle it starts (moving things, gates).
  *   "orient": "x" | "y", which way a gate's bars run (default "x").
@@ -47,7 +47,7 @@
  * Optional "rails" (Milestone 5b): guard rails, each a line through tile
  * centres, [[x, y], [x, y], ...]. Every leg runs along the grid or at exactly
  * 45 degrees. Rails are not objects, so they may share a tile with one. The
- * path of a Trundler, a sliding block or a drifting cloud may not cross a rail,
+ * path of a Trundler, a sliding block or a drifting Snatchwing may not cross a rail,
  * and a Mole may not start on a rail.
  *
  * `parseCourse` checks everything and returns a list of readable errors
@@ -378,7 +378,7 @@ function takesPath(id: string): boolean {
   if (!def) return false;
   if (def.kind === 'enemy') return def.behaviour.kind === 'patrol';
   if (def.kind === 'mover') return def.motion.kind === 'path';
-  return def.kind === 'cloud';
+  return def.kind === 'snatcher';
 }
 
 /**
@@ -487,7 +487,7 @@ function parseObjects(raw: unknown, course: Omit<Course, 'start' | 'exit'>, erro
       errors.push(`${where}: "${entry.id}" at (${p.x}, ${p.y}) is not on a tile.`);
       return;
     }
-    if (def.kind !== 'cloud') {
+    if (def.kind !== 'snatcher') {
       const key = `${p.x},${p.y}`;
       if (used.has(key)) errors.push(`${where}: tile (${p.x}, ${p.y}) already has an object. One per tile.`);
       used.add(key);
@@ -520,7 +520,7 @@ function parseObjects(raw: unknown, course: Omit<Course, 'start' | 'exit'>, erro
     // Phase
     let phase = 0;
     if (entry.phase !== undefined) {
-      const moves = def.kind === 'mover' || def.kind === 'cloud' || (def.kind === 'enemy' && def.behaviour.kind === 'patrol');
+      const moves = def.kind === 'mover' || def.kind === 'snatcher' || (def.kind === 'enemy' && def.behaviour.kind === 'patrol');
       if (!moves) errors.push(`${where}: only moving things take "phase".`);
       else if (typeof entry.phase !== 'number' || entry.phase < 0 || entry.phase > 1) errors.push(`${where}.phase: must be a number from 0 to 1.`);
       else phase = entry.phase;

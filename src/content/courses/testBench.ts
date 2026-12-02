@@ -10,7 +10,7 @@ const SIZE = 15;
 const CENTRE = 7;
 
 export interface BenchChoice {
-  /** Object id, with ":drift" for a drifting cloud. */
+  /** Object id, with ":drift" for a drifting Snatchwing. */
   readonly id: string;
   readonly label: string;
 }
@@ -22,7 +22,7 @@ export function benchChoices(): BenchChoice[] {
   for (const d of defs) if (d.kind === 'enemy') out.push({ id: d.id, label: `Enemy: ${d.name}` });
   for (const d of defs) {
     if (d.kind === 'mover' || d.kind === 'breakable' || d.kind === 'blocker') out.push({ id: d.id, label: `Obstacle: ${d.name}` });
-    if (d.kind === 'cloud') {
+    if (d.kind === 'snatcher') {
       out.push({ id: d.id, label: `Obstacle: ${d.name} (still)` });
       out.push({ id: `${d.id}:drift`, label: `Obstacle: ${d.name} (drifting)` });
     }

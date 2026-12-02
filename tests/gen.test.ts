@@ -113,7 +113,7 @@ describe('journey generator', () => {
           expect(Math.hypot(p.x - s.x, p.y - s.y), `${o.id} near the start`).toBeGreaterThan(GEN.startClear);
           expect(Math.max(Math.abs(p.x - c.exit.x), Math.abs(p.y - c.exit.y)), `${o.id} near the exit`).toBeGreaterThan(1);
         }
-        if (OBJECTS.get(o.id)?.kind !== 'cloud') expect(onRail.has(`${o.x},${o.y}`), `${o.id} on a rail`).toBe(false);
+        if (OBJECTS.get(o.id)?.kind !== 'snatcher') expect(onRail.has(`${o.x},${o.y}`), `${o.id} on a rail`).toBe(false);
         const def = OBJECTS.get(o.id);
         if (def?.kind === 'enemy') {
           const outer = (def as EnemyDef).stats.outerRadius ?? 0;

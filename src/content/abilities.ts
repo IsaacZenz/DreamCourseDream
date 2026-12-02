@@ -37,8 +37,8 @@ export type AbilityEffect =
   | { readonly kind: 'frost'; readonly time: number; readonly freezeTurns: number; readonly chillTurns: number; readonly lookAhead: number }
   /**
    * Static (sheet section 6.2): for `time` seconds a field of `radius` round
-   * the ball does `damage` once to each enemy inside it; the ball passes under
-   * thunder clouds unharmed while it is up.
+   * the ball does `damage` once to each enemy inside it; Snatchwings cannot grab
+   * the ball while it is up (owner, 2026-12-02).
    */
   | { readonly kind: 'static'; readonly time: number; readonly radius: number; readonly damage: number }
   /** Burr (round 2b sheet 1.1): for `time` seconds the first thing touched holds the ball (any slope). On the ground: sticks at once. */

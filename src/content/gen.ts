@@ -134,7 +134,7 @@ export const GEN = {
   // Round 2b (owner, 2026-11-21, Q1): all ten grubs, in every region.
   carriers: ['leadgrub', 'embergrub', 'hopgrub', 'whirlgrub', 'frostgrub', 'sparkgrub', 'burrgrub', 'glidegrub', 'gyregrub', 'driftgrub'],
   /** Obstacles and hazards (sheet section 4.4): pick weights per spot use. */
-  obstacleWeights: { blocker: 3, crate: 2, hazard: 3, cloud: 2, slider: 1, gate: 1, crack: 1 } as Record<string, number>,
+  obstacleWeights: { blocker: 3, crate: 2, hazard: 3, snatcher: 2, slider: 1, gate: 1, crack: 1 } as Record<string, number>,
   blockers: ['rock', 'stump', 'low-wall'],
   /** Free pickups (sheet section 4.5). */
   shotOrbChance: 0.5,

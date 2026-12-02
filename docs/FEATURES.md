@@ -219,7 +219,7 @@ id, name, sprite id, health, phases (each with a health threshold, an attack pat
 **Decided (owner, 2026-11-17):**
 
 - **Boss randomizer:** each region's boss is a seeded pick from that region's boss pool. New bosses are added to the pools as data. **Owner, 2026-11-19:** for now each pool holds one boss: region 1 the Stagwarden, region 2 Gloamhorn, region 3 the Brood Queen. **Owner, 2026-11-23:** region 4 holds the centipede; endless regions (5 and on) use every boss.
-- **Arenas:** five hand-picked arenas, each with its own gimmick or theme (Milestone 7: Bumper Ring, Sinkhole Bowl, Ice Rink, The Moat, Storm Steps). The same arena is never used twice in a row, also across runs.
+- **Arenas:** five hand-picked arenas, each with its own gimmick or theme (Milestone 7: Bumper Ring, Sinkhole Bowl, Ice Rink, The Moat, Storm Steps, shown as Snatchwing Steps since 2026-12-02). The same arena is never used twice in a row, also across runs.
 - **Boss wheel:** success rolls (section 8) against a boss use a 20-slice wheel instead of 10, with the same number of slices filled, so bosses are always harder to affect.
 - Summoned minions leave no flag pole (default kept).
 - **As built (2026-11-18), owner may change:** a boss takes one hit per shot (`hitsPerShot`), so the ball cannot rattle a dozen hits into it in one shot.
@@ -282,28 +282,30 @@ Build in Milestone 4, alongside the other contact rules and obstacles.
 
 Numbers and the remaining details are in `docs/plans/milestone-5b.md`.
 
-### Thunder cloud
+### Snatchwing (replaced the thunder cloud)
 
-**Decided (owner, 2026-11-14):**
+**Decided (owner, 2026-12-02):** the thunder cloud is replaced by the **Snatchwing**, a huge hovering bug (idea 1 of three: Snatchwing, updraft blossom, dust devil; the dust devil was ruled out because the Tornado ability is already a whirlwind). It works exactly as the cloud did, except that instead of knocking the ball in a random direction it **grabs it, lifts it up and flings it out in a random direction**. The owner took every Default below. The cloud's original rules (owner, 2026-11-14) carry over:
 
-- A thunder cloud floats above the course.
-- A ball that rolls under it is electrocuted: it takes damage and is thrown in a random direction.
+- A Snatchwing hovers above the course.
+- A ball that rolls under it is grabbed: it takes damage, is lifted up to the Snatchwing's legs, and is flung in a random direction.
 - A ball that hops over it is not damaged or affected.
-- It cannot be beaten. It is an obstacle, not an enemy: no health, no stars, no flag pole.
-- A cloud can be stationary or drift. Each placement on a course chooses which.
+- It cannot be beaten. It is an obstacle, not an enemy: no health, no stars, no gravestone. Its art must look clearly different from the enemy bugs (much bigger, no health bar) so players do not try to hit it.
+- A Snatchwing can be stationary or drift. Each placement on a course chooses which.
 
-**Default (owner may change):**
+**Default (owner took these, 2026-12-02):**
 
-- It floats over one tile and covers that tile. A ball is "over" it only when the bottom of the ball is higher than the top of the cloud. Anything lower, rolling or bouncing, counts as under and is zapped.
-- The zap deals 1 damage, unless the ball is still immune from a hit in the last 0.5 s (owner, 2026-11-14).
-- The ball is thrown along the ground in a random direction at a set speed, with a small hop (tuning numbers; starting at 6 tiles per second). The direction comes from the seeded random number generator, so the same seed and the same shots give the same zap.
-- Each cloud zaps at most once per shot, so the ball cannot be caught in a loop under it.
-- The aim guide stops at the cloud and marks it, because the direction after a zap is meant to be a surprise.
-- A drifting cloud follows a path set in the course file, back and forth, in real time like a patroller (it keeps moving while the player aims). Its speed is a tuning number, starting at 1 tile per second. The course generator (Milestone 5) decides which clouds drift.
-- Ways over it: a lofted shot, a spring, a bounce boost, and later the Hop ability.
-- **Owner, 2026-11-14:** the cloud also zaps rolling enemies (Lunger, Mole): it throws them in a random direction and does **not** damage them.
+- It hovers over one tile and covers that tile. A ball is "over" it only when the bottom of the ball is higher than the reach of its legs (0.5 tiles). Anything lower, rolling or bouncing, counts as under and is grabbed.
+- The grab deals 1 damage, unless the ball is still immune from a hit in the last 0.5 s.
+- **The lift:** the ball stops moving sideways and rises over 0.5 s to 1 tile above the ground under the Snatchwing, moving to sit under it (a drifting Snatchwing carries it along). The ball spins, and the player has no control meanwhile.
+- **The fling:** then it is thrown in a random direction at 6 tiles per second with an upward speed of 6 tiles per second, a high arc (the cloud threw it along the ground with a small hop of 2). The direction comes from the seeded random number generator, so the same seed and the same shots give the same fling. All four numbers (`liftHeight`, `liftTime`, `throwSpeed`, `throwUp`) are in `src/content/objects.ts`.
+- Each Snatchwing grabs the ball at most once per shot, so the ball cannot be caught in a loop under it.
+- The aim guide stops at the Snatchwing and marks it, because the direction of the fling is meant to be a surprise.
+- A drifting Snatchwing follows a path set in the course file, back and forth, in real time like a patroller (it keeps moving while the player aims), at 1 tile per second. The course generator decides which ones drift.
+- Ways over it: a lofted shot, a spring, a bounce boost, and the Hop ability.
+- It also grabs rolling enemies (Lunger, Mole): lifts them and flings them in a random direction, and does **not** damage them.
+- Things tied to the old cloud keep what they do, reworded: the **Static** ability makes the ball impossible to grab while it is up (the Snatchwing would get a shock); the **Storm Cloak** stops Snatchwings and spikes from hurting you (the ball is still grabbed and flung; the name is kept so saved games stay valid); the arena **Storm Steps** is now shown as **Snatchwing Steps** (its internal id stays `storm-steps`, because saves remember the last arena).
 
-Build in Milestone 4.
+The thunder cloud was built in Milestone 4; the Snatchwing replaced it on 2026-12-02.
 
 ---
 
