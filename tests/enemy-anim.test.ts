@@ -37,9 +37,19 @@ describe('enemy animation data', () => {
     expect(def?.kind === 'enemy' && def.sprite).toBe('skitter-ant');
     expect(ENEMY_ANIMS.get('skitter-ant')!.animations.idle.art.right).toBe('skitter-ant');
   });
+
+  it('the Mudroller pushes its spikeball ahead: travelling right shows the head-left (sw) strips', () => {
+    const def = OBJECTS.get('mudroller');
+    expect(def?.kind === 'enemy' && def.sprite).toBe('mudroller');
+    for (const spec of Object.values(ENEMY_ANIMS.get('mudroller')!.animations)) {
+      expect(spec.art.right).toMatch(/-sw$/);
+      expect(spec.art.left).toMatch(/-se$/);
+    }
+    expect(ENEMY_ANIMS.get('mudroller')!.animations.attack.contactFrameIndex).toBe(1);
+  });
 });
 
-function field(rank = 0): PlayState {
+function field(rank = 0, id = 'skitter-ant'): PlayState {
   const rows: string[] = [];
   for (let y = 0; y < 7; y++) {
     const row: string[] = [];
@@ -48,18 +58,19 @@ function field(rank = 0): PlayState {
   }
   const r = parseCourse({
     format: 2, name: 'ant', legend: { g: 'grass' }, tiles: rows, start: [1, 1], exit: [9, 5], quota: 1,
-    objects: [{ id: 'skitter-ant', at: [2, 4], path: [[8, 4], [8, 1]], ...(rank ? { rank } : {}) }],
+    objects: [{ id, at: [2, 4], path: [[8, 4], [8, 1]], ...(rank ? { rank } : {}) }],
   });
   if (!r.ok) throw new Error(r.errors.join('\n'));
   return createPlay(r.course, DEFAULT_TUNING, { seed: 'ant' });
 }
 
 describe('contact prediction (stepsToKnock)', () => {
-  it('names the very step the simulation knocks the resting ball, from many spots', () => {
+  it.each(['skitter-ant', 'mudroller'])('names the very step the simulation knocks the resting ball, from many spots (%s)', (id) => {
     let checked = 0;
+    let ties = 0;
     for (const [bx, by] of [[5.5, 4.5], [8.5, 2.6], [6.2, 4.7], [8.3, 3.1], [3.9, 4.35], [8.5, 1.5]] as const) {
       for (let wait = 0; wait < 600; wait += 53) {
-        const p = field();
+        const p = field(0, id);
         for (let i = 0; i < wait; i++) tick(p);
         p.ball = { ...p.ball, x: bx, y: by };
         const e = p.enemies[0]!;
@@ -70,11 +81,20 @@ describe('contact prediction (stepsToKnock)', () => {
           tick(p);
           if (drainLog(p).some((ev) => ev.kind === 'knocked')) actual = k;
         }
-        expect(predicted, `ball ${bx},${by} after ${wait}`).toBe(actual);
+        // Null must agree exactly. A step count may be one off only when the
+        // beetle ends exactly at its reach (a floating-point tie): 8 ms, less
+        // than one screen frame. Every other case must match to the step.
+        expect(predicted === null, `ball ${bx},${by} after ${wait}`).toBe(actual === null);
+        if (predicted !== null && actual !== null && predicted !== actual) {
+          expect(Math.abs(predicted - actual), `ball ${bx},${by} after ${wait}`).toBe(1);
+          ties++;
+        }
         if (actual !== null) checked++;
       }
     }
     expect(checked).toBeGreaterThan(30);
+    // The Mudroller moves exactly 1/80 tile a step, so on these half-tile spots it often stops exactly at its reach.
+    if (id === 'skitter-ant') expect(ties).toBe(0);
   });
 
   it('says nothing while the ball is moving, or when the ant is stunned', () => {

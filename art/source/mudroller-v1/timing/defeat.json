@@ -1,0 +1,19 @@
+{
+  "enemy": "mudroller",
+  "state": "defeat",
+  "frameSize": [
+    18,
+    16
+  ],
+  "anchor": [
+    9,
+    14
+  ],
+  "durationsMs": [
+    90,
+    130,
+    110,
+    230
+  ],
+  "loop": false
+}

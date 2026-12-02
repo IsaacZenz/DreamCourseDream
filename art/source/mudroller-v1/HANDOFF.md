@@ -1,0 +1,6 @@
+# Mudroller animation test
+Use these approved assets for the existing enemy ID `mudroller`. Follow the current Skitter Ant registration and directional selection in DreamCourseDream. Use sprites/mudroller.png for the existing idle fallback. The ten directional files contain horizontal strips of 18 × 16 frames with anchor [9, 14]. Facing describes the beetle’s head. Its spikeball leads as it pushes backward.
+ 
+Use timing/*.json for playback. Hold the single idle frame. Loop move. Play attack on the existing shove, with visual contact on the second frame. Use the existing collision and knockback logic once per actual contact. Play hurt through both red recoil frames before returning to the normal palette. Play defeat once and hold its final pose until removal.
+
+Test both directions on an isometric course with nearest-neighbor rendering. Check foot placement during patrol, spikeball contact against the armadillo, red recoil on a surviving hit, and defeat on a lethal hit. Return a playable preview for review before committing.

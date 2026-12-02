@@ -1,0 +1,25 @@
+{
+  "enemy": "mudroller",
+  "state": "move",
+  "frameSize": [
+    18,
+    16
+  ],
+  "anchor": [
+    9,
+    14
+  ],
+  "frameOrder": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "frameDurationMs": 100,
+  "loop": true,
+  "facings": [
+    "sw",
+    "se"
+  ],
+  "contactEvents": []
+}

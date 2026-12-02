@@ -42,4 +42,20 @@ export const ENEMY_ANIMS: ReadonlyMap<string, AnimSheet> = new Map<string, AnimS
       },
     },
   ],
+  [
+    // Mudroller: the Mudroller v1 art (art/source/mudroller-v1/, timings from its timing/*.json).
+    // A file's suffix is where the beetle's HEAD points. It pushes its spikeball
+    // backwards, so the ball leads: travelling screen-right shows the head-left
+    // (sw) strip, travelling screen-left the head-right (se) strip.
+    'mudroller',
+    {
+      animations: {
+        idle: { playback: 'hold', frames: 1, art: { right: 'mudroller-idle-sw', left: 'mudroller-idle-se' } },
+        move: { playback: 'loop', frames: 4, art: { right: 'mudroller-move-sw', left: 'mudroller-move-se' }, durationsMs: [100, 100, 100, 100] },
+        attack: { playback: 'once', frames: 3, art: { right: 'mudroller-attack-sw', left: 'mudroller-attack-se' }, durationsMs: [120, 80, 100], contactFrameIndex: 1 },
+        hurt: { playback: 'once', frames: 2, art: { right: 'mudroller-hurt-sw', left: 'mudroller-hurt-se' }, durationsMs: [90, 130] },
+        defeat: { playback: 'once', frames: 4, art: { right: 'mudroller-defeat-sw', left: 'mudroller-defeat-se' }, durationsMs: [90, 130, 110, 230] },
+      },
+    },
+  ],
 ]);
