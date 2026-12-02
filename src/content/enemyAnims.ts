@@ -36,6 +36,13 @@ export interface AnimSpec {
    * its own and are skipped in the game.
    */
   readonly launch?: { readonly kickFrameIndex: number; readonly recoverFrameIndex: number };
+  /**
+   * attack only, for an enemy that spits (owner, 2026-12-02: the Spittlebug):
+   * the frame that starts on the step the game fires its projectile (the
+   * `lob` event). The frames before it are the wind-up, started early by a
+   * look-ahead; the game draws the projectile itself.
+   */
+  readonly releaseFrameIndex?: number;
 }
 
 export interface AnimSheet {
@@ -89,6 +96,21 @@ export const ENEMY_ANIMS: ReadonlyMap<string, AnimSheet> = new Map<string, AnimS
         },
         hurt: { playback: 'once', frames: 3, art: { right: 'pouncehopper-hurt-se', left: 'pouncehopper-hurt-sw' }, durationsMs: [120, 150, 730] },
         defeat: { playback: 'once', frames: 5, art: { right: 'pouncehopper-defeat-se', left: 'pouncehopper-defeat-sw' }, durationsMs: [120, 100, 100, 340, 300] },
+      },
+    },
+  ],
+  [
+    // Spittlebug: the Spittlebug v1 art (art/source/spittlebug-v1/animations.json), owner 2026-12-02.
+    // It never walks (its rules do not move it), so `move` is there for review only.
+    // It turns to face where it spits; the spit leaves on attack frame 3. Defeat ends on an empty frame.
+    'spittlebug',
+    {
+      animations: {
+        idle: { playback: 'loop', frames: 6, art: { right: 'spittlebug', left: 'spittlebug-idle-sw' }, durationsMs: [1380, 90, 100, 120, 110, 100] },
+        move: { playback: 'loop', frames: 4, art: { right: 'spittlebug-move-se', left: 'spittlebug-move-sw' }, durationsMs: [170, 110, 170, 110] },
+        attack: { playback: 'once', frames: 6, art: { right: 'spittlebug-attack-se', left: 'spittlebug-attack-sw' }, durationsMs: [140, 130, 160, 90, 140, 240], releaseFrameIndex: 3 },
+        hurt: { playback: 'once', frames: 4, art: { right: 'spittlebug-hurt-se', left: 'spittlebug-hurt-sw' }, durationsMs: [100, 100, 75, 150] },
+        defeat: { playback: 'once', frames: 5, art: { right: 'spittlebug-defeat-se', left: 'spittlebug-defeat-sw' }, durationsMs: [100, 115, 150, 160, 110] },
       },
     },
   ],
