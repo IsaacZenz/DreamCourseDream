@@ -47,7 +47,7 @@ import {
 } from '../sim/play';
 import { STATUSES } from '../content/statuses';
 import { ENEMY_ANIMS } from '../content/enemyAnims';
-import { EnemyAnimator, frameStart, stepsToKnock } from './enemyAnim';
+import { EnemyAnimator, frameStart, LaunchWatch, screenFacing, stepsToKnock } from './enemyAnim';
 import { RANKS, TRAITS, TRAIT_RULES } from '../content/enemyMods';
 import { ELEMENT_IDS, OBJECTS, RAIL } from '../content/objects';
 import { GROUND_BUMPS, SCENERY } from '../content/scenery';
@@ -343,6 +343,11 @@ export class CourseScene extends Phaser.Scene {
    * by uid. Times are simulation time, so the frames follow the game's clock.
    */
   private enemyAnims = new Map<string, EnemyAnimator>();
+  /**
+   * Owner, 2026-12-02 (Pouncehopper art): launches seen coming on a copy of
+   * the game, so a wind-up's kick frame lands on the launch step.
+   */
+  private launches = new LaunchWatch();
   private exitImg: Phaser.GameObjects.Image | null = null;
   /** Owner, 2026-11-26: the drop through the hatch at the end of a won course (null: not started). */
   private hatchDrop: { start: number; from: { x: number; y: number }; done: boolean } | null = null;
@@ -541,6 +546,7 @@ export class CourseScene extends Phaser.Scene {
     this.objectImgs = new Map();
     this.graves = null;
     this.enemyAnims = new Map();
+    this.launches = new LaunchWatch();
     this.shadowImg = this.makeSprite('ball-shadow');
     this.ballImg = this.makeSprite(this.play.character.sprite);
     this.exitImg = this.makeSprite('exit', 'closed');
@@ -1588,7 +1594,8 @@ export class CourseScene extends Phaser.Scene {
     for (const e of this.play.enemies) {
       if (e.defeated || e.def.shape.kind !== 'round') continue;
       const a = this.enemyAnimFor(e);
-      if (!a || a.anim === 'attack') continue;
+      // A launch attack (the Pouncehopper) follows its launch, never a bite.
+      if (!a || a.anim === 'attack' || a.spec('attack').launch) continue;
       if (Math.hypot(b.x - e.x, b.y - e.y) < this.play.tuning.ballRadius + e.def.shape.r + 0.05) a.bite(this.simMs());
     }
   }
@@ -1617,8 +1624,12 @@ export class CourseScene extends Phaser.Scene {
       a.update(now, 0, false);
       return a;
     }
-    a.update(now, e.vx - e.vy, Math.hypot(e.vx, e.vy) > 1e-9);
-    if (!a.busy) {
+    // Rolling on its own (a launched Pouncehopper): its body's movement; otherwise its patrol's.
+    if (e.body) a.update(now, e.body.ball.vx - e.body.ball.vy, true);
+    else a.update(now, e.vx - e.vy, Math.hypot(e.vx, e.vy) > 1e-9);
+    // Owner, 2026-12-02: a launcher winds up early, so its kick frame starts on the launch step.
+    this.launches.due(e, a, now);
+    if (!a.busy && !sheet.animations.attack.launch) {
       const attack = sheet.animations.attack;
       const lead = frameStart(attack, attack.contactFrameIndex ?? 0);
       const k = stepsToKnock(this.play, e, Math.ceil(lead / (DT * 1000)) + 2);
@@ -1628,6 +1639,14 @@ export class CourseScene extends Phaser.Scene {
       }
     }
     return a;
+  }
+
+  /** The game launched an enemy (its `launch` event): an animated launcher kicks off. */
+  private launchAnim(uid: string): void {
+    this.launches.forget(uid);
+    const e = this.play.enemies.find((x) => x.uid === uid);
+    if (!e || e.defeated) return;
+    this.enemyAnimFor(e)?.launched(this.simMs(), screenFacing(e.fx - e.fy) ?? undefined);
   }
 
   /**
@@ -1769,6 +1788,7 @@ export class CourseScene extends Phaser.Scene {
       else if (b.def.sprite === 'secured-crate') show(b.uid, b.def.sprite, b.x, b.y, b.z, { frame: b.health < b.def.health ? 'cracked' : 'whole' });
       else show(b.uid, b.def.sprite, b.x, b.y, b.z);
     }
+    this.launches.look(play);
     for (const e of play.enemies) {
       // Round 4: the centipede's body round the edge (it stays as the wall once beaten). Its head is drawn only while it is up.
       if (e.coil) {
@@ -2345,6 +2365,9 @@ export class CourseScene extends Phaser.Scene {
           break;
         case 'knocked':
           this.lateBite();
+          break;
+        case 'launch':
+          this.launchAnim(e.enemy);
           break;
         case 'defeat':
           this.enemyAnimByUid(e.enemy)?.defeat(this.simMs());
