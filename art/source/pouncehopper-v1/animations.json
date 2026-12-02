@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "frameWidth": 18,
+  "frameHeight": 16,
+  "frameOrder": "left-to-right",
+  "animations": {
+    "idle": {
+      "playback": "loop",
+      "frames": 4,
+      "files": {
+        "left": "sprites/pouncehopper-idle-sw.png",
+        "right": "sprites/pouncehopper-idle-se.png"
+      },
+      "durationsMs": [
+        810,
+        220,
+        150,
+        220
+      ]
+    },
+    "move": {
+      "playback": "loop",
+      "frames": 4,
+      "files": {
+        "left": "sprites/pouncehopper-move-sw.png",
+        "right": "sprites/pouncehopper-move-se.png"
+      },
+      "durationsMs": [
+        95,
+        95,
+        95,
+        95
+      ]
+    },
+    "attack": {
+      "playback": "once",
+      "frames": 10,
+      "files": {
+        "left": "sprites/pouncehopper-attack-sw.png",
+        "right": "sprites/pouncehopper-attack-se.png"
+      },
+      "durationsMs": [
+        420,
+        150,
+        100,
+        95,
+        95,
+        95,
+        95,
+        85,
+        120,
+        300
+      ]
+    },
+    "hurt": {
+      "playback": "once",
+      "frames": 3,
+      "files": {
+        "left": "sprites/pouncehopper-hurt-sw.png",
+        "right": "sprites/pouncehopper-hurt-se.png"
+      },
+      "durationsMs": [
+        120,
+        150,
+        730
+      ]
+    },
+    "defeat": {
+      "playback": "once",
+      "frames": 5,
+      "files": {
+        "left": "sprites/pouncehopper-defeat-sw.png",
+        "right": "sprites/pouncehopper-defeat-se.png"
+      },
+      "durationsMs": [
+        120,
+        100,
+        100,
+        340,
+        300
+      ]
+    }
+  }
+}

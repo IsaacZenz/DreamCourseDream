@@ -1,0 +1,3 @@
+Test these five animation states on the meadow bench using the existing pouncehopper enemy, its launch behaviour, collision, and damage rules. Use 18×16 frames, anchor [9, 14], and nearest-neighbour rendering. Right-facing strips mirror individual left-facing frames.
+ 
+The attack strip contains the full approved launch for standalone playback. For simulation-driven playback, use attack frames 0–2 for anticipation and kick, loop move during travel, then use attack frames 7–9 to unfold and recover. Indices start at zero. Sync the art to simulation events. Gameplay determines contact during travel. Hurt uses the corrected connected legs and returns to rest. Play defeat once and hand off to the existing gravestone transition.

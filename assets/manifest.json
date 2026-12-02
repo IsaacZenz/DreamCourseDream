@@ -1311,18 +1311,6 @@
         16
       ]
     },
-    "pouncehopper": {
-      "file": "sprites/pouncehopper.png",
-      "frameWidth": 18,
-      "frameHeight": 16,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        9,
-        14
-      ]
-    },
     "mole-cricket": {
       "file": "sprites/mole-cricket.png",
       "frameWidth": 16,
@@ -4447,6 +4435,168 @@
         14
       ]
     },
+    "pouncehopper-attack-se": {
+      "file": "sprites/pouncehopper-attack-se.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "pouncehopper-attack-sw": {
+      "file": "sprites/pouncehopper-attack-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "pouncehopper-defeat-se": {
+      "file": "sprites/pouncehopper-defeat-se.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "pouncehopper-defeat-sw": {
+      "file": "sprites/pouncehopper-defeat-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "pouncehopper-hurt-se": {
+      "file": "sprites/pouncehopper-hurt-se.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "pouncehopper-hurt-sw": {
+      "file": "sprites/pouncehopper-hurt-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "pouncehopper-idle-sw": {
+      "file": "sprites/pouncehopper-idle-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "pouncehopper-move-se": {
+      "file": "sprites/pouncehopper-move-se.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "pouncehopper-move-sw": {
+      "file": "sprites/pouncehopper-move-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "pouncehopper": {
+      "file": "sprites/pouncehopper.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "idle",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
     "skitter-ant-bite-se": {
       "file": "sprites/skitter-ant-bite-se.png",
       "frameWidth": 22,
@@ -4878,18 +5028,6 @@
       "anchor": [
         9,
         16
-      ]
-    },
-    "pouncehopper~n": {
-      "file": "sprites/pouncehopper~n.png",
-      "frameWidth": 18,
-      "frameHeight": 16,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        9,
-        14
       ]
     },
     "mole-cricket~n": {
@@ -6716,6 +6854,168 @@
       "frameHeight": 16,
       "frames": [
         "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "pouncehopper-attack-se~n": {
+      "file": "sprites/pouncehopper-attack-se~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "pouncehopper-attack-sw~n": {
+      "file": "sprites/pouncehopper-attack-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "pouncehopper-defeat-se~n": {
+      "file": "sprites/pouncehopper-defeat-se~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "pouncehopper-defeat-sw~n": {
+      "file": "sprites/pouncehopper-defeat-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "pouncehopper-hurt-se~n": {
+      "file": "sprites/pouncehopper-hurt-se~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "pouncehopper-hurt-sw~n": {
+      "file": "sprites/pouncehopper-hurt-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "pouncehopper-idle-sw~n": {
+      "file": "sprites/pouncehopper-idle-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "pouncehopper-move-se~n": {
+      "file": "sprites/pouncehopper-move-se~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "pouncehopper-move-sw~n": {
+      "file": "sprites/pouncehopper-move-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "pouncehopper~n": {
+      "file": "sprites/pouncehopper~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "idle",
         "1",
         "2",
         "3"
