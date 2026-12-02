@@ -1595,7 +1595,7 @@ export class CourseScene extends Phaser.Scene {
       if (e.defeated || e.def.shape.kind !== 'round') continue;
       const a = this.enemyAnimFor(e);
       // A launch attack (the Pouncehopper) follows its launch, never a bite.
-      if (!a || a.anim === 'attack' || a.spec('attack').launch) continue;
+      if (!a || a.anim === 'attack' || a.spec('attack').launch || a.spec('attack').releaseFrameIndex !== undefined) continue;
       if (Math.hypot(b.x - e.x, b.y - e.y) < this.play.tuning.ballRadius + e.def.shape.r + 0.05) a.bite(this.simMs());
     }
   }
@@ -1629,7 +1629,7 @@ export class CourseScene extends Phaser.Scene {
     else a.update(now, e.vx - e.vy, Math.hypot(e.vx, e.vy) > 1e-9);
     // Owner, 2026-12-02: a launcher winds up early, so its kick frame starts on the launch step.
     this.launches.due(e, a, now);
-    if (!a.busy && !sheet.animations.attack.launch) {
+    if (!a.busy && !sheet.animations.attack.launch && sheet.animations.attack.releaseFrameIndex === undefined) {
       const attack = sheet.animations.attack;
       const lead = frameStart(attack, attack.contactFrameIndex ?? 0);
       const k = stepsToKnock(this.play, e, Math.ceil(lead / (DT * 1000)) + 2);
@@ -1639,6 +1639,14 @@ export class CourseScene extends Phaser.Scene {
       }
     }
     return a;
+  }
+
+  /** Owner, 2026-12-02: an enemy spat (its `lob` event): an animated spitter is on its release frame. */
+  private spitAnim(uid: string): void {
+    this.launches.forget(uid);
+    const e = this.play.enemies.find((x) => x.uid === uid);
+    if (!e || e.defeated) return;
+    this.enemyAnimFor(e)?.spat(this.simMs(), screenFacing(e.fx - e.fy) ?? undefined);
   }
 
   /** The game launched an enemy (its `launch` event): an animated launcher kicks off. */
@@ -2368,6 +2376,9 @@ export class CourseScene extends Phaser.Scene {
           break;
         case 'launch':
           this.launchAnim(e.enemy);
+          break;
+        case 'lob':
+          this.spitAnim(e.enemy);
           break;
         case 'defeat':
           this.enemyAnimByUid(e.enemy)?.defeat(this.simMs());

@@ -1299,18 +1299,6 @@
         14
       ]
     },
-    "spittlebug": {
-      "file": "sprites/spittlebug.png",
-      "frameWidth": 18,
-      "frameHeight": 18,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        9,
-        16
-      ]
-    },
     "mole-cricket": {
       "file": "sprites/mole-cricket.png",
       "frameWidth": 16,
@@ -4735,6 +4723,183 @@
         18
       ]
     },
+    "spittlebug-attack-se": {
+      "file": "sprites/spittlebug-attack-se.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        16
+      ]
+    },
+    "spittlebug-attack-sw": {
+      "file": "sprites/spittlebug-attack-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        16
+      ]
+    },
+    "spittlebug-defeat-se": {
+      "file": "sprites/spittlebug-defeat-se.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        16
+      ]
+    },
+    "spittlebug-defeat-sw": {
+      "file": "sprites/spittlebug-defeat-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        16
+      ]
+    },
+    "spittlebug-hurt-se": {
+      "file": "sprites/spittlebug-hurt-se.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        16
+      ]
+    },
+    "spittlebug-hurt-sw": {
+      "file": "sprites/spittlebug-hurt-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        16
+      ]
+    },
+    "spittlebug-idle-se": {
+      "file": "sprites/spittlebug-idle-se.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        16
+      ]
+    },
+    "spittlebug-idle-sw": {
+      "file": "sprites/spittlebug-idle-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        16
+      ]
+    },
+    "spittlebug-move-se": {
+      "file": "sprites/spittlebug-move-se.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        16
+      ]
+    },
+    "spittlebug-move-sw": {
+      "file": "sprites/spittlebug-move-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        16
+      ]
+    },
+    "spittlebug": {
+      "file": "sprites/spittlebug.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "idle",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        16
+      ]
+    },
     "willow-t01-a": {
       "file": "sprites/willow-t01-a.png",
       "frameWidth": 24,
@@ -5016,18 +5181,6 @@
       "anchor": [
         9,
         14
-      ]
-    },
-    "spittlebug~n": {
-      "file": "sprites/spittlebug~n.png",
-      "frameWidth": 18,
-      "frameHeight": 18,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        9,
-        16
       ]
     },
     "mole-cricket~n": {
@@ -7161,6 +7314,183 @@
       "anchor": [
         11,
         18
+      ]
+    },
+    "spittlebug-attack-se~n": {
+      "file": "sprites/spittlebug-attack-se~n.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        16
+      ]
+    },
+    "spittlebug-attack-sw~n": {
+      "file": "sprites/spittlebug-attack-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        16
+      ]
+    },
+    "spittlebug-defeat-se~n": {
+      "file": "sprites/spittlebug-defeat-se~n.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        16
+      ]
+    },
+    "spittlebug-defeat-sw~n": {
+      "file": "sprites/spittlebug-defeat-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        16
+      ]
+    },
+    "spittlebug-hurt-se~n": {
+      "file": "sprites/spittlebug-hurt-se~n.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        16
+      ]
+    },
+    "spittlebug-hurt-sw~n": {
+      "file": "sprites/spittlebug-hurt-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        16
+      ]
+    },
+    "spittlebug-idle-se~n": {
+      "file": "sprites/spittlebug-idle-se~n.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        16
+      ]
+    },
+    "spittlebug-idle-sw~n": {
+      "file": "sprites/spittlebug-idle-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        16
+      ]
+    },
+    "spittlebug-move-se~n": {
+      "file": "sprites/spittlebug-move-se~n.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        16
+      ]
+    },
+    "spittlebug-move-sw~n": {
+      "file": "sprites/spittlebug-move-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        16
+      ]
+    },
+    "spittlebug~n": {
+      "file": "sprites/spittlebug~n.png",
+      "frameWidth": 18,
+      "frameHeight": 18,
+      "frames": [
+        "idle",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        16
       ]
     },
     "willow-t01-a~n": {
