@@ -732,15 +732,6 @@ function drawSpitter(): Image {
   return img;
 }
 
-function drawMole(): Image {
-  const img = new Image(16, 14);
-  blob(img, 8, 8, 7, 5.5, '#6a4a38', '#1a100a');
-  blob(img, 4.5, 9, 2.5, 2, '#f0a0a0', '#401818');
-  eyes(img, [[6, 6], [9, 6]]);
-  for (const [x, y] of [[2, 12], [3, 13], [12, 12], [13, 13]] as const) img.set(x, y, hex2('#e8d0b0'));
-  return img;
-}
-
 function drawMolehill(): Image {
   const img = new Image(16, 8);
   blob(img, 8, 5.5, 7.5, 3.5, '#7a5230', '#2a1808');
@@ -1353,7 +1344,7 @@ emit('snoozegrub', drawMossback(), 18, 16, ['idle'], [9, 14]);
 emit('mudroller', drawTrundler(), 18, 16, ['idle'], [9, 14]);
 emit('spittlebug', drawSpitter(), 18, 18, ['idle'], [9, 16]);
 // The Pouncehopper is drawn art (owner, 2026-12-02): art/drawn/pouncehopper*.png, from the Pouncehopper v1 delivery.
-emit('mole-cricket', drawMole(), 16, 14, ['idle'], [8, 12]);
+// The Mole Cricket is drawn art (owner, 2026-12-02): art/drawn/mole-cricket*.png, from the Mole Cricket v2 delivery.
 emit('molehill', drawMolehill(), 16, 8, ['idle'], [8, 6]);
 const mark = (color: string, pts: P[]) => (img: Image) => pts.forEach(([x, y]) => img.set(x, y, hex2(color)));
 emit('leadgrub', drawCarrier('#4870b0', mark('#f8f8f8', [[11, 5], [11, 6], [11, 7], [11, 8], [10, 6], [12, 6], [9, 8], [13, 8]])), 18, 16, ['idle'], [9, 14]);
