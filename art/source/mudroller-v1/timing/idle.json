@@ -1,0 +1,13 @@
+{
+  "enemy": "mudroller",
+  "state": "idle",
+  "frameSize": [
+    18,
+    16
+  ],
+  "anchor": [
+    9,
+    14
+  ],
+  "loop": true
+}

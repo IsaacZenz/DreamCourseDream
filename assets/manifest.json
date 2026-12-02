@@ -4297,6 +4297,144 @@
         128
       ]
     },
+    "mudroller-attack-se": {
+      "file": "sprites/mudroller-attack-se.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "mudroller-attack-sw": {
+      "file": "sprites/mudroller-attack-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "mudroller-defeat-se": {
+      "file": "sprites/mudroller-defeat-se.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "mudroller-defeat-sw": {
+      "file": "sprites/mudroller-defeat-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "mudroller-hurt-se": {
+      "file": "sprites/mudroller-hurt-se.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "mudroller-hurt-sw": {
+      "file": "sprites/mudroller-hurt-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "mudroller-idle-se": {
+      "file": "sprites/mudroller-idle-se.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "mudroller-idle-sw": {
+      "file": "sprites/mudroller-idle-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "mudroller-move-se": {
+      "file": "sprites/mudroller-move-se.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "mudroller-move-sw": {
+      "file": "sprites/mudroller-move-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
     "pouncehopper-attack-se": {
       "file": "sprites/pouncehopper-attack-se.png",
       "frameWidth": 18,
@@ -6585,6 +6723,144 @@
       "anchor": [
         5,
         33
+      ]
+    },
+    "mudroller-attack-se~n": {
+      "file": "sprites/mudroller-attack-se~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "mudroller-attack-sw~n": {
+      "file": "sprites/mudroller-attack-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "mudroller-defeat-se~n": {
+      "file": "sprites/mudroller-defeat-se~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "mudroller-defeat-sw~n": {
+      "file": "sprites/mudroller-defeat-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "mudroller-hurt-se~n": {
+      "file": "sprites/mudroller-hurt-se~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "mudroller-hurt-sw~n": {
+      "file": "sprites/mudroller-hurt-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "mudroller-idle-se~n": {
+      "file": "sprites/mudroller-idle-se~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "mudroller-idle-sw~n": {
+      "file": "sprites/mudroller-idle-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "mudroller-move-se~n": {
+      "file": "sprites/mudroller-move-se~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "mudroller-move-sw~n": {
+      "file": "sprites/mudroller-move-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        9,
+        14
       ]
     },
     "pouncehopper-attack-se~n": {
