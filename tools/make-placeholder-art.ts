@@ -732,18 +732,6 @@ function drawSpitter(): Image {
   return img;
 }
 
-function drawLunger(): Image {
-  // A round, spiky ball-creature that launches itself.
-  const img = new Image(18, 16);
-  blob(img, 9, 8.5, 7.5, 6.5, '#c83c30', '#300808');
-  const spike = hex2('#f0e0c0');
-  for (const [x, y] of [[9, 1], [3, 3], [15, 3], [1, 8], [17, 8], [4, 14], [14, 14]] as const) img.set(x, y, spike);
-  blob(img, 6, 9, 3, 2.5, '#f8e0b0', '#400808');
-  eyes(img, [[5, 8], [7, 8]]);
-  for (let x = 4; x <= 8; x++) img.set(x, 11, hex2('#200000'));
-  return img;
-}
-
 function drawMole(): Image {
   const img = new Image(16, 14);
   blob(img, 8, 8, 7, 5.5, '#6a4a38', '#1a100a');
@@ -1364,7 +1352,7 @@ emit('snoozegrub', drawMossback(), 18, 16, ['idle'], [9, 14]);
 // Milestone 4
 emit('mudroller', drawTrundler(), 18, 16, ['idle'], [9, 14]);
 emit('spittlebug', drawSpitter(), 18, 18, ['idle'], [9, 16]);
-emit('pouncehopper', drawLunger(), 18, 16, ['idle'], [9, 14]);
+// The Pouncehopper is drawn art (owner, 2026-12-02): art/drawn/pouncehopper*.png, from the Pouncehopper v1 delivery.
 emit('mole-cricket', drawMole(), 16, 14, ['idle'], [8, 12]);
 emit('molehill', drawMolehill(), 16, 8, ['idle'], [8, 6]);
 const mark = (color: string, pts: P[]) => (img: Image) => pts.forEach(([x, y]) => img.set(x, y, hex2(color)));

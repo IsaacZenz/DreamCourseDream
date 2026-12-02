@@ -10,6 +10,11 @@
  * bite (attack) so that its contact frame lands on the step the enemy touches
  * the ball; hurt plays in full when it is damaged and survives; defeat plays
  * once and the enemy is removed after it (its gravestone appears then).
+ *
+ * An enemy that launches itself and rolls (the Pouncehopper) gives its attack
+ * a `launch` split instead of a contact frame: the strip plays up to its kick
+ * frame, timed so the kick lands on the step the game launches it; `move`
+ * loops while it rolls; the strip's last frames play once it stops.
  */
 export type AnimName = 'idle' | 'move' | 'attack' | 'hurt' | 'defeat';
 export type Facing = 'left' | 'right';
@@ -22,6 +27,15 @@ export interface AnimSpec {
   readonly durationsMs?: readonly number[];
   /** attack only: the frame on which the bite lands (the knock-back). */
   readonly contactFrameIndex?: number;
+  /**
+   * attack only, for an enemy that launches itself (owner, 2026-12-02: the
+   * Pouncehopper). Frames 0 to `kickFrameIndex` are the wind-up and kick; the
+   * kick frame starts on the step the game launches it. While it rolls, `move`
+   * loops. Frames from `recoverFrameIndex` to the end play once it stops.
+   * The frames in between (the curl in flight) are for playing the strip on
+   * its own and are skipped in the game.
+   */
+  readonly launch?: { readonly kickFrameIndex: number; readonly recoverFrameIndex: number };
 }
 
 export interface AnimSheet {
@@ -39,6 +53,26 @@ export const ENEMY_ANIMS: ReadonlyMap<string, AnimSheet> = new Map<string, AnimS
         attack: { playback: 'once', frames: 3, art: { right: 'skitter-ant-bite-se', left: 'skitter-ant-bite-sw' }, durationsMs: [120, 80, 100], contactFrameIndex: 1 },
         hurt: { playback: 'once', frames: 2, art: { right: 'skitter-ant-red-recoil-se', left: 'skitter-ant-red-recoil-sw' }, durationsMs: [90, 130] },
         defeat: { playback: 'once', frames: 4, art: { right: 'skitter-ant-defeat-se', left: 'skitter-ant-defeat-sw' }, durationsMs: [90, 130, 110, 230] },
+      },
+    },
+  ],
+  [
+    // Pouncehopper: the Pouncehopper v1 art (art/source/pouncehopper-v1/animations.json), owner 2026-12-02.
+    // Attack: frames 0-2 wind up and kick, the move loop rolls, frames 7-9 unfold and recover (the delivery's handoff note).
+    'pouncehopper',
+    {
+      animations: {
+        idle: { playback: 'loop', frames: 4, art: { right: 'pouncehopper', left: 'pouncehopper-idle-sw' }, durationsMs: [810, 220, 150, 220] },
+        move: { playback: 'loop', frames: 4, art: { right: 'pouncehopper-move-se', left: 'pouncehopper-move-sw' }, durationsMs: [95, 95, 95, 95] },
+        attack: {
+          playback: 'once',
+          frames: 10,
+          art: { right: 'pouncehopper-attack-se', left: 'pouncehopper-attack-sw' },
+          durationsMs: [420, 150, 100, 95, 95, 95, 95, 85, 120, 300],
+          launch: { kickFrameIndex: 2, recoverFrameIndex: 7 },
+        },
+        hurt: { playback: 'once', frames: 3, art: { right: 'pouncehopper-hurt-se', left: 'pouncehopper-hurt-sw' }, durationsMs: [120, 150, 730] },
+        defeat: { playback: 'once', frames: 5, art: { right: 'pouncehopper-defeat-se', left: 'pouncehopper-defeat-sw' }, durationsMs: [120, 100, 100, 340, 300] },
       },
     },
   ],
