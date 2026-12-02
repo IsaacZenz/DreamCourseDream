@@ -720,18 +720,6 @@ function drawTrundler(): Image {
   return img;
 }
 
-function drawSpitter(): Image {
-  // A squat plant pod with a wide mouth that spits seeds.
-  const img = new Image(18, 18);
-  const leaf = hex2('#2c7020');
-  for (const [x, y] of [[1, 15], [2, 14], [3, 14], [14, 14], [15, 14], [16, 15], [2, 15], [15, 15]] as const) img.set(x, y, leaf);
-  blob(img, 9, 10, 7, 7, '#b04080', '#300818');
-  blob(img, 7, 9, 3.2, 2.6, '#401020', '#200008');
-  for (const [x, y] of [[11, 5], [12, 6], [5, 13], [13, 12]] as const) img.set(x, y, hex2('#f0a0d0'));
-  eyes(img, [[10, 6], [12, 8]], '#f8f8f8');
-  return img;
-}
-
 function drawMolehill(): Image {
   const img = new Image(16, 8);
   blob(img, 8, 5.5, 7.5, 3.5, '#7a5230', '#2a1808');
@@ -1342,7 +1330,7 @@ emit('light-tree-lantern', drawTreeLantern(), 6, 10, ['idle'], [2, 0]);
 emit('snoozegrub', drawMossback(), 18, 16, ['idle'], [9, 14]);
 // Milestone 4
 emit('mudroller', drawTrundler(), 18, 16, ['idle'], [9, 14]);
-emit('spittlebug', drawSpitter(), 18, 18, ['idle'], [9, 16]);
+// The Spittlebug is drawn art (owner, 2026-12-02): art/drawn/spittlebug*.png, from the Spittlebug v1 delivery.
 // The Pouncehopper is drawn art (owner, 2026-12-02): art/drawn/pouncehopper*.png, from the Pouncehopper v1 delivery.
 // The Mole Cricket is drawn art (owner, 2026-12-02): art/drawn/mole-cricket*.png, from the Mole Cricket v2 delivery.
 emit('molehill', drawMolehill(), 16, 8, ['idle'], [8, 6]);

@@ -29,6 +29,12 @@
  *   curl frames 3-6 are only for playing the strip on its own.
  * - Hurt while rolling waits for the stop (the art is a standing pose) and
  *   plays instead of the recovery.
+ *
+ * Spit attacks (owner, 2026-12-02: the Spittlebug, art/source/spittlebug-v1/):
+ * - The same look-ahead sees the spit (the game's `lob` event) coming and
+ *   starts the attack early, so its release frame starts on the very step the
+ *   projectile leaves; it turns to face where it spits. The rest of the strip
+ *   plays once, then idle. A spit nobody foresaw starts on the release frame.
  */
 
 import type { AnimName, AnimSheet, AnimSpec, Facing } from '../content/enemyAnims.ts';
@@ -216,8 +222,8 @@ export class EnemyAnimator {
   bite(contactMs: number): void {
     if (this.removed || this.anim === 'defeat' || this.anim === 'hurt') return;
     const spec = this.spec('attack');
-    // A launch attack is never a bite: it follows the launch (windUp, launched).
-    if (spec.launch) return;
+    // A launch or spit attack is never a bite: it follows the game's launch or spit.
+    if (spec.launch || spec.releaseFrameIndex !== undefined) return;
     this.anim = 'attack';
     this.start = contactMs - frameStart(spec, spec.contactFrameIndex ?? 0);
   }
@@ -257,6 +263,33 @@ export class EnemyAnimator {
     this.part = 'windup';
     this.launchedYet = true;
     this.start = now - frameStart(this.spec('attack'), l.kickFrameIndex);
+  }
+
+  /**
+   * A spit attack: play the strip so that its release frame starts exactly at
+   * `releaseMs` (the step the game fires the projectile), facing `facing`.
+   */
+  spit(releaseMs: number, facing?: Facing): void {
+    const release = this.spec('attack').releaseFrameIndex;
+    if (release === undefined || this.removed || this.busy) return;
+    this.anim = 'attack';
+    this.start = releaseMs - frameStart(this.spec('attack'), release);
+    if (facing) this.facing = facing;
+  }
+
+  /**
+   * The game fired the projectile (its `lob` event). Foreseen, the strip is
+   * already on its release frame; otherwise it starts on that frame now.
+   */
+  spat(now: number, facing?: Facing): void {
+    const spec = this.spec('attack');
+    const release = spec.releaseFrameIndex;
+    if (release === undefined || this.removed || this.anim === 'defeat') return;
+    if (this.anim === 'attack' && Math.abs(this.start + frameStart(spec, release) - now) <= DT * 1000 + EPS) return;
+    if (this.anim === 'hurt') return;
+    this.anim = 'attack';
+    this.start = now - frameStart(spec, release);
+    if (facing) this.facing = facing;
   }
 
   /** The armadillo damaged it and it survived: the red recoil, from its first frame. */
@@ -322,7 +355,8 @@ export function launchesAhead(play: PlayState, uids: ReadonlySet<string>, max: n
   for (let k = 1; k <= max && copy.status === 'playing' && out.size < uids.size; k++) {
     tick(copy);
     for (const ev of drainLog(copy)) {
-      if (ev.kind !== 'launch' || !uids.has(ev.enemy) || out.has(ev.enemy)) continue;
+      // A launch (the Pouncehopper) or a spit (the Spittlebug's `lob`).
+      if ((ev.kind !== 'launch' && ev.kind !== 'lob') || !uids.has(ev.enemy) || out.has(ev.enemy)) continue;
       const e = copy.enemies.find((x) => x.uid === ev.enemy);
       out.set(ev.enemy, { step: copy.clock, facing: screenFacing(e ? e.fx - e.fy : 0) ?? 'right' });
     }
@@ -360,9 +394,10 @@ export class LaunchWatch {
     const watch = new Set<string>();
     for (const e of play.enemies) {
       const attack = ENEMY_ANIMS.get(e.def.id)?.animations.attack;
-      if (e.defeated || !attack?.launch || this.ahead.has(e.uid)) continue;
+      const at = attack?.launch?.kickFrameIndex ?? attack?.releaseFrameIndex;
+      if (e.defeated || !attack || at === undefined || this.ahead.has(e.uid)) continue;
       watch.add(e.uid);
-      lead = Math.max(lead, frameStart(attack, attack.launch.kickFrameIndex));
+      lead = Math.max(lead, frameStart(attack, at));
     }
     if (watch.size === 0) return;
     this.probeAt = play.clock;
@@ -372,10 +407,17 @@ export class LaunchWatch {
   /** Start `a`'s wind-up if its foreseen launch is close enough (`now` in ms). */
   due(e: EnemyState, a: EnemyAnimator, now: number): void {
     const l = this.ahead.get(e.uid);
-    const kick = a.spec('attack').launch?.kickFrameIndex;
-    if (!l || kick === undefined || !a.canWindUp(now)) return;
-    const launchMs = l.step * DT * 1000;
-    if (launchMs - frameStart(a.spec('attack'), kick) <= now + EPS) a.windUp(launchMs, l.facing);
+    if (!l) return;
+    const attack = a.spec('attack');
+    const ms = l.step * DT * 1000;
+    // A spitter: start the strip so its release frame lands on the spit.
+    if (attack.releaseFrameIndex !== undefined) {
+      if (!a.busy && ms - frameStart(attack, attack.releaseFrameIndex) <= now + EPS) a.spit(ms, l.facing);
+      return;
+    }
+    const kick = attack.launch?.kickFrameIndex;
+    if (kick === undefined || !a.canWindUp(now)) return;
+    if (ms - frameStart(attack, kick) <= now + EPS) a.windUp(ms, l.facing);
   }
 
   /** The launch came (or the course restarted). */
