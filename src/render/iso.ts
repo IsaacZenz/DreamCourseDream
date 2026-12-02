@@ -259,6 +259,31 @@ export function courseBounds(course: Course): { left: number; top: number; right
   return { left, top, right, bottom };
 }
 
+/**
+ * Where the horizon's peak goes for this island, in projected coordinates
+ * (owner, 2026-11-29: the horizon is locked to the island). Over the island's
+ * middle, and high enough that both diagonal lines (2 across for 1 down) run at
+ * least `gap` pixels above every tile corner.
+ */
+export function horizonPeak(course: Course, gap: number): ScreenPoint {
+  const b = courseBounds(course);
+  const x = (b.left + b.right) / 2;
+  let y = Infinity;
+  for (const t of course.tiles) {
+    if (!t) continue;
+    for (const [gx, gy, i] of [
+      [t.x, t.y, 0],
+      [t.x + 1, t.y, 1],
+      [t.x + 1, t.y + 1, 2],
+      [t.x, t.y + 1, 3],
+    ] as const) {
+      const p = project(gx, gy, t.corners[i]);
+      y = Math.min(y, p.y - Math.abs(p.x - x) / 2);
+    }
+  }
+  return { x: Math.round(x), y: Math.round(y - gap) };
+}
+
 function pointInPoly(px: number, py: number, pts: readonly ScreenPoint[]): boolean {
   let inside = false;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {

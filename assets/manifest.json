@@ -4235,18 +4235,6 @@
         34
       ]
     },
-    "surround-cutout": {
-      "file": "sprites/surround-cutout.png",
-      "frameWidth": 512,
-      "frameHeight": 176,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        256,
-        16
-      ]
-    },
     "surround-sky-extra@starfall": {
       "file": "sprites/surround-sky-extra@starfall.png",
       "frameWidth": 16,

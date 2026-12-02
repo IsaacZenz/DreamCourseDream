@@ -2347,7 +2347,6 @@ function emitSurroundings(): void {
     }
     emit(id(S.edge), sheet(edges), island.EDGE_W, island.EDGE_H, names, island.EDGE_ANCHOR);
   }
-  emit(S.cutout, island.drawCutout(), island.SKY_W, island.SKY_H, ['idle'], island.PEAK);
   emit(`${S.skyExtra}@starfall`, island.drawShootingStar(), 16, 6, ['idle'], [15, 5]);
 }
 emitSurroundings();

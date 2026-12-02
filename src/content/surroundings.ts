@@ -11,7 +11,6 @@
  * - SURROUND_SPRITES.sky: the sky picture, see-through below the diamond's two edges; its anchor is the peak.
  * - SURROUND_SPRITES.skyDrift: a see-through layer over the sky that drifts (frames f0, f1, ...).
  * - SURROUND_SPRITES.haze: a band under the diamond's edges that fades the surface into the sky (anchor: the peak).
- * - SURROUND_SPRITES.cutout: solid below the diamond's edges (anchor: the peak); cuts the drifting clouds off there.
  * - SURROUND_SPRITES.edge: the surface climbing into the bottom of the cliffs (foam, mud, brambles,
  *   wisps): frames "left-<n>" and "right-<n>" for each of EDGE_VARIANTS looks, each with an
  *   animation frame "~1"; the anchor is the start of the cliff's bottom line.
@@ -22,7 +21,6 @@ export const SURROUND_SPRITES = {
   sky: 'surround-sky',
   skyDrift: 'surround-sky-drift',
   haze: 'surround-haze',
-  cutout: 'surround-cutout',
   edge: 'surround-edge',
   /** Optional, per theme only ("surround-sky-extra@starfall"): something that glides across the sky now and then. */
   skyExtra: 'surround-sky-extra',
@@ -42,16 +40,23 @@ export const ISLAND_DEPTH = 4;
  * The horizon (owner, 2026-11-29: an isometric horizon, "a giant diamond
  * corner"). The whole surface is one huge isometric diamond and you see its
  * far corner: two lines along the isometric diagonals (2 pixels across for 1
- * down) meeting in a peak near the top middle of the screen, with sky on
- * both sides. It stays on screen, moving a little as the camera moves.
+ * down) meeting in a peak, with sky on both sides.
+ *
+ * Owner, 2026-11-29 (later): the horizon is locked to the island. It is part
+ * of the world, just beyond the island's far edges, and scrolls with the
+ * island as the camera moves; deep into a long course it is off the top of the
+ * screen. The peak sits over the island's middle, far enough up that both
+ * lines stay clear of every tile.
  */
 export const HORIZON = {
-  /** Where the peak sits, as a share of the screen height from the top. */
-  peak: 0.04,
-  /** The peak moves this share of the camera's movement away from the island's middle, so it feels far away. */
-  parallax: 0.1,
-  /** ...but never more than this many screen pixels sideways. */
-  maxShift: 48,
+  /** How far above the island's far edges the horizon runs, in art pixels (straight up). */
+  gap: 40,
+  /**
+   * The sky and haze pictures are made longer along the diagonals by repeating
+   * this many columns from each side, shifted down half as many rows each time
+   * (so the art's outer columns must repeat that way: plain bands, no sun).
+   */
+  strip: 64,
 } as const;
 
 /** How each theme's surroundings move (display only; the clock is the display's, never the simulation's). */

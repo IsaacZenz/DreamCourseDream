@@ -21,9 +21,9 @@ import { courseModLabel } from './courseModView';
 import { BagMenu } from './bagMenu';
 import { prefetch } from './genQueue';
 import { WallPainter } from './wallAtlas';
-import { buildDrawList, bumpTopDepth, courseBounds, groundBump, islandEdges, objectLooks, project, tileDepth } from './iso';
+import { buildDrawList, bumpTopDepth, courseBounds, groundBump, horizonPeak, islandEdges, objectLooks, project, tileDepth } from './iso';
 import { Surroundings } from './surroundings';
-import { EDGE_VARIANTS, SURROUND_SPRITES } from '../content/surroundings';
+import { EDGE_VARIANTS, HORIZON, SURROUND_SPRITES } from '../content/surroundings';
 import { frameIndex, themedSprite } from './manifest';
 import { NODE_NAME, nodeInfo } from './MapScene';
 import { goRun } from './nav';
@@ -484,9 +484,8 @@ export class PlaceScene extends Phaser.Scene {
     this.canvas = this.add.renderTexture(0, 0, w, h).setOrigin(0, 0).setScale(ZOOM).setDepth(0);
     this.canvas.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
     // Owner, 2026-11-29: the place is an island in its theme's surface, under a sky.
-    this.surroundings = new Surroundings(this, m, { theme: this.theme, animated: getPanel().animatedSurroundings });
+    this.surroundings = new Surroundings(this, m, { theme: this.theme, animated: getPanel().animatedSurroundings, peak: horizonPeak(g, HORIZON.gap) });
     this.surroundings.setMapping(this.origin, ZOOM);
-    this.surroundings.setCentre((b.left + b.right) / 2);
   }
 
   /** Where the armadillo starts: the arrival spot, or outside the door it came out of. */
