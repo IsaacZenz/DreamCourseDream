@@ -1299,18 +1299,6 @@
         14
       ]
     },
-    "mole-cricket": {
-      "file": "sprites/mole-cricket.png",
-      "frameWidth": 16,
-      "frameHeight": 14,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        8,
-        12
-      ]
-    },
     "molehill": {
       "file": "sprites/molehill.png",
       "frameWidth": 16,
@@ -4285,6 +4273,175 @@
         128
       ]
     },
+    "mole-cricket-attack-left": {
+      "file": "sprites/mole-cricket-attack-left.png",
+      "frameWidth": 40,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "anchor": [
+        20,
+        18
+      ]
+    },
+    "mole-cricket-attack-right": {
+      "file": "sprites/mole-cricket-attack-right.png",
+      "frameWidth": 40,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "anchor": [
+        20,
+        18
+      ]
+    },
+    "mole-cricket-defeat-left": {
+      "file": "sprites/mole-cricket-defeat-left.png",
+      "frameWidth": 40,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "anchor": [
+        20,
+        18
+      ]
+    },
+    "mole-cricket-defeat-right": {
+      "file": "sprites/mole-cricket-defeat-right.png",
+      "frameWidth": 40,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "anchor": [
+        20,
+        18
+      ]
+    },
+    "mole-cricket-hurt-left": {
+      "file": "sprites/mole-cricket-hurt-left.png",
+      "frameWidth": 40,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        20,
+        18
+      ]
+    },
+    "mole-cricket-hurt-right": {
+      "file": "sprites/mole-cricket-hurt-right.png",
+      "frameWidth": 40,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        20,
+        18
+      ]
+    },
+    "mole-cricket-idle-front": {
+      "file": "sprites/mole-cricket-idle-front.png",
+      "frameWidth": 16,
+      "frameHeight": 14,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        8,
+        12
+      ]
+    },
+    "mole-cricket-launch-hole": {
+      "file": "sprites/mole-cricket-launch-hole.png",
+      "frameWidth": 16,
+      "frameHeight": 8,
+      "frames": [
+        "0"
+      ],
+      "anchor": [
+        8,
+        4
+      ]
+    },
+    "mole-cricket-move-front": {
+      "file": "sprites/mole-cricket-move-front.png",
+      "frameWidth": 16,
+      "frameHeight": 14,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        8,
+        12
+      ]
+    },
+    "mole-cricket-surfaced-left": {
+      "file": "sprites/mole-cricket-surfaced-left.png",
+      "frameWidth": 40,
+      "frameHeight": 32,
+      "frames": [
+        "0"
+      ],
+      "anchor": [
+        20,
+        18
+      ]
+    },
+    "mole-cricket": {
+      "file": "sprites/mole-cricket.png",
+      "frameWidth": 40,
+      "frameHeight": 32,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        20,
+        18
+      ]
+    },
     "mudroller-attack-se": {
       "file": "sprites/mudroller-attack-se.png",
       "frameWidth": 18,
@@ -5181,18 +5338,6 @@
       "anchor": [
         9,
         14
-      ]
-    },
-    "mole-cricket~n": {
-      "file": "sprites/mole-cricket~n.png",
-      "frameWidth": 16,
-      "frameHeight": 14,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        8,
-        12
       ]
     },
     "molehill~n": {
@@ -6876,6 +7021,175 @@
       "anchor": [
         5,
         33
+      ]
+    },
+    "mole-cricket-attack-left~n": {
+      "file": "sprites/mole-cricket-attack-left~n.png",
+      "frameWidth": 40,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "anchor": [
+        20,
+        18
+      ]
+    },
+    "mole-cricket-attack-right~n": {
+      "file": "sprites/mole-cricket-attack-right~n.png",
+      "frameWidth": 40,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "anchor": [
+        20,
+        18
+      ]
+    },
+    "mole-cricket-defeat-left~n": {
+      "file": "sprites/mole-cricket-defeat-left~n.png",
+      "frameWidth": 40,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "anchor": [
+        20,
+        18
+      ]
+    },
+    "mole-cricket-defeat-right~n": {
+      "file": "sprites/mole-cricket-defeat-right~n.png",
+      "frameWidth": 40,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "anchor": [
+        20,
+        18
+      ]
+    },
+    "mole-cricket-hurt-left~n": {
+      "file": "sprites/mole-cricket-hurt-left~n.png",
+      "frameWidth": 40,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        20,
+        18
+      ]
+    },
+    "mole-cricket-hurt-right~n": {
+      "file": "sprites/mole-cricket-hurt-right~n.png",
+      "frameWidth": 40,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        20,
+        18
+      ]
+    },
+    "mole-cricket-idle-front~n": {
+      "file": "sprites/mole-cricket-idle-front~n.png",
+      "frameWidth": 16,
+      "frameHeight": 14,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        8,
+        12
+      ]
+    },
+    "mole-cricket-launch-hole~n": {
+      "file": "sprites/mole-cricket-launch-hole~n.png",
+      "frameWidth": 16,
+      "frameHeight": 8,
+      "frames": [
+        "0"
+      ],
+      "anchor": [
+        8,
+        4
+      ]
+    },
+    "mole-cricket-move-front~n": {
+      "file": "sprites/mole-cricket-move-front~n.png",
+      "frameWidth": 16,
+      "frameHeight": 14,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        8,
+        12
+      ]
+    },
+    "mole-cricket-surfaced-left~n": {
+      "file": "sprites/mole-cricket-surfaced-left~n.png",
+      "frameWidth": 40,
+      "frameHeight": 32,
+      "frames": [
+        "0"
+      ],
+      "anchor": [
+        20,
+        18
+      ]
+    },
+    "mole-cricket~n": {
+      "file": "sprites/mole-cricket~n.png",
+      "frameWidth": 40,
+      "frameHeight": 32,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        20,
+        18
       ]
     },
     "mudroller-attack-se~n": {

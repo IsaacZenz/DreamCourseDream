@@ -41,7 +41,7 @@ import type { AnimName, AnimSheet, AnimSpec, Facing } from '../content/enemyAnim
 import { DT, groundAt } from '../sim/ball.ts';
 import { STATUSES } from '../content/statuses.ts';
 import { canShoot, clonePlay, drainLog, floatOf, pathAt, tick, type EnemyState, type PlayState } from '../sim/play.ts';
-import { ENEMY_ANIMS } from '../content/enemyAnims.ts';
+import { ENEMY_ANIMS, type BurrowAnimName, type BurrowAnimSheet } from '../content/enemyAnims.ts';
 
 export type { AnimName, AnimSheet, AnimSpec, Facing };
 
@@ -460,3 +460,173 @@ export function stepsToKnock(play: PlayState, e: EnemyState, max: number): numbe
   }
   return null;
 }
+
+/**
+ * Owner, 2026-12-02 (the Mole Cricket v2 art): what a burrowing enemy is doing
+ * this step, read from the game. Display only.
+ */
+export interface BurrowView {
+  readonly burrowed: boolean;
+  /** Buried and set off: it pops out when the wait ends (popAt is pending). */
+  readonly settingOff: boolean;
+  /**
+   * Its body while the game rolls it: height, upward speed, rolling on the
+   * ground, and whether it has touched the ground since takeoff (a landing
+   * bounce counts, though it leaves the ground again at once).
+   */
+  readonly body: { readonly z: number; readonly vz: number; readonly grounded: boolean; readonly touched: boolean } | null;
+  /** The ground height under it. */
+  readonly ground: number;
+}
+
+export function burrowView(play: PlayState, e: EnemyState): BurrowView {
+  const b = e.body?.ball;
+  return {
+    burrowed: e.burrowed,
+    settingOff: e.burrowed && e.popAt !== null,
+    // A new body is made for each launch, so its events are all since takeoff.
+    body: b ? { z: b.z, vz: b.vz, grounded: b.grounded, touched: e.body!.events.some((ev) => ev.kind === 'bounce' || ev.kind === 'land' || ev.kind === 'rest' || ev.kind === 'splash') } : null,
+    ground: groundAt(play.course, e.x, e.y)?.h ?? e.z,
+  };
+}
+
+/** What to draw for a burrowing enemy this moment. */
+export interface BurrowFrame {
+  readonly anim: BurrowAnimName;
+  readonly frame: number;
+  readonly facing: Facing;
+  readonly art: string;
+}
+
+type BurrowState = 'buried' | 'warning' | 'air' | 'surfaced';
+
+/**
+ * Owner, 2026-12-02: the picture for a burrowing enemy (the Mole Cricket),
+ * following the delivery's handoff note (art/source/mole-cricket-v2/CLAUDE-HANDOFF.md):
+ * - buried: idle; set off (about to pop): move, the warning;
+ * - from the `surface` event until its first touch of the ground: attack,
+ *   frames 0-3 while rising (by how much of its upward speed is spent) and
+ *   4-6 while falling (by how far it has dropped from its peak); the launch
+ *   hole stays at the takeoff spot until then;
+ * - from the first touch of the ground (rolling and resting too): surfaced,
+ *   until the game buries it again;
+ * - facing comes from its sideways speed on screen at takeoff and is kept
+ *   until the next launch;
+ * - hurt plays once and the current state resumes; defeat plays once and the
+ *   enemy is removed after its last (empty) frame.
+ * It only reads the game: it never moves the enemy or changes its path.
+ */
+export class BurrowAnimator {
+  facing: Facing = 'right';
+  removed = false;
+  /** The takeoff spot, while the launch hole shows. */
+  hole: { readonly x: number; readonly y: number; readonly z: number } | null = null;
+  state: BurrowState = 'buried';
+  private stateStart = 0;
+  private readonly sheet: BurrowAnimSheet;
+  private flight: { vz0: number; apex: number; wasUp: boolean } | null = null;
+  private once: { anim: 'hurt' | 'defeat'; start: number } | null = null;
+  private view: BurrowView | null = null;
+
+  constructor(sheet: BurrowAnimSheet) {
+    this.sheet = sheet;
+  }
+
+  spec(name: BurrowAnimName): AnimSpec {
+    return this.sheet.animations[name];
+  }
+
+  /** The game's `surface` event: it shoots up out of the ground from (x, y, z) with speed (vx, vy, vz). */
+  surface(x: number, y: number, z: number, vx: number, vy: number, vz: number): void {
+    if (this.removed) return;
+    this.facing = screenFacing(vx - vy) ?? this.facing;
+    this.hole = { x, y, z };
+    this.flight = { vz0: Math.max(vz, EPS), apex: z, wasUp: false };
+  }
+
+  /** Called every step with the game's state for it. */
+  update(now: number, v: BurrowView): void {
+    if (this.removed) return;
+    this.view = v;
+    if (this.once && frameAt(this.spec(this.once.anim), now - this.once.start) === null) {
+      if (this.once.anim === 'defeat') {
+        this.removed = true;
+        return;
+      }
+      this.once = null;
+    }
+    let next: BurrowState;
+    if (v.burrowed) {
+      this.flight = null;
+      this.hole = null;
+      next = v.settingOff ? 'warning' : 'buried';
+    } else if (v.body && this.flight) {
+      if (!v.body.grounded) this.flight.wasUp = true;
+      if (v.body.touched || (v.body.grounded && this.flight.wasUp)) {
+        // First touch of the ground: surfaced from now on, and the hole goes.
+        this.flight = null;
+        this.hole = null;
+        next = 'surfaced';
+      } else {
+        this.flight.apex = Math.max(this.flight.apex, v.body.z);
+        next = 'air';
+      }
+    } else {
+      this.flight = null;
+      this.hole = null;
+      next = 'surfaced';
+    }
+    if (next !== this.state) {
+      this.state = next;
+      this.stateStart = now;
+    }
+  }
+
+  /** A hit it survives: hurt once, then back to its state. */
+  hurt(now: number): void {
+    if (this.removed || this.once?.anim === 'defeat') return;
+    this.once = { anim: 'hurt', start: now };
+  }
+
+  /** A lethal hit: defeat once, then it is removed. */
+  defeat(now: number): void {
+    if (this.removed || this.once?.anim === 'defeat') return;
+    this.once = { anim: 'defeat', start: now };
+    this.hole = null;
+  }
+
+  /** What to draw at `now`, or null once it has been removed. */
+  frame(now: number): BurrowFrame | null {
+    if (this.removed) return null;
+    if (this.once) {
+      const spec = this.spec(this.once.anim);
+      const f = frameAt(spec, now - this.once.start) ?? spec.frames - 1;
+      return this.pick(this.once.anim, f);
+    }
+    if (this.state === 'buried') return this.pick('idle', frameAt(this.spec('idle'), now - this.stateStart) ?? 0);
+    if (this.state === 'warning') return this.pick('move', frameAt(this.spec('move'), now - this.stateStart) ?? 0);
+    if (this.state === 'surfaced') return this.pick('surfaced', 0);
+    return this.pick('attack', this.flightFrame());
+  }
+
+  /** The attack frame for how far through the flight it is: rising, then falling. */
+  private flightFrame(): number {
+    const total = this.spec('attack').frames;
+    const up = this.sheet.ascentFrames;
+    const v = this.view;
+    const fl = this.flight;
+    if (!v?.body || !fl) return 0;
+    if (v.body.vz > 0) {
+      const p = 1 - v.body.vz / fl.vz0;
+      return Math.min(up - 1, Math.max(0, Math.floor(p * up)));
+    }
+    const drop = fl.apex - v.ground;
+    const p = drop > EPS ? (fl.apex - v.body.z) / drop : 1;
+    return Math.min(total - 1, up + Math.max(0, Math.floor(p * (total - up))));
+  }
+
+  private pick(anim: BurrowAnimName, frame: number): BurrowFrame {
+    return { anim, frame: Math.max(0, frame), facing: this.facing, art: this.spec(anim).art[this.facing] };
+  }
+}
+

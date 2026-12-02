@@ -115,3 +115,47 @@ export const ENEMY_ANIMS: ReadonlyMap<string, AnimSheet> = new Map<string, AnimS
     },
   ],
 ]);
+
+/**
+ * Burrowing enemies (owner, 2026-12-02: the Mole Cricket v2 art,
+ * art/source/mole-cricket-v2/). Their pictures follow the game's burrow
+ * states, not their movement, so they have their own table. The rules for
+ * using it are in src/render/enemyAnim.ts (BurrowAnimator):
+ * - idle while buried and asleep, move while set off (about to pop); both face
+ *   the screen and include their soil, so `art.right` and `art.left` are the same;
+ * - attack while in the air, the frame chosen by how far through the flight it
+ *   is: the first `ascentFrames` frames while rising, the rest while falling;
+ * - surfaced from its first touch of the ground until it burrows again;
+ * - hurt once on a hit it survives, then back to the state it is in; defeat
+ *   once, and the enemy is removed after the last (empty) frame;
+ * - `launchHole` marks the takeoff spot until it lands.
+ */
+export type BurrowAnimName = 'idle' | 'move' | 'attack' | 'surfaced' | 'hurt' | 'defeat';
+
+export interface BurrowAnimSheet {
+  readonly animations: Readonly<Record<BurrowAnimName, AnimSpec>>;
+  /** attack: how many of its frames show while rising (the rest show while falling). */
+  readonly ascentFrames: number;
+  /** The sprite left at the takeoff spot until it lands. */
+  readonly launchHole: string;
+}
+
+export const BURROW_ANIMS: ReadonlyMap<string, BurrowAnimSheet> = new Map<string, BurrowAnimSheet>([
+  [
+    // Mole Cricket: the Mole Cricket v2 art (art/source/mole-cricket-v2/animations.json).
+    // Attack timings in the delivery are for its preview only; in the game the flight picks the frame.
+    'mole-cricket',
+    {
+      animations: {
+        idle: { playback: 'loop', frames: 5, art: { right: 'mole-cricket-idle-front', left: 'mole-cricket-idle-front' }, durationsMs: [1050, 160, 320, 180, 150] },
+        move: { playback: 'loop', frames: 4, art: { right: 'mole-cricket-move-front', left: 'mole-cricket-move-front' }, durationsMs: [90, 80, 90, 80] },
+        attack: { playback: 'once', frames: 7, art: { right: 'mole-cricket-attack-right', left: 'mole-cricket-attack-left' }, durationsMs: [100, 100, 100, 100, 100, 100, 100] },
+        surfaced: { playback: 'hold', frames: 1, art: { right: 'mole-cricket', left: 'mole-cricket-surfaced-left' } },
+        hurt: { playback: 'once', frames: 4, art: { right: 'mole-cricket-hurt-right', left: 'mole-cricket-hurt-left' }, durationsMs: [110, 90, 80, 100] },
+        defeat: { playback: 'once', frames: 7, art: { right: 'mole-cricket-defeat-right', left: 'mole-cricket-defeat-left' }, durationsMs: [90, 100, 120, 110, 110, 100, 120] },
+      },
+      ascentFrames: 4,
+      launchHole: 'mole-cricket-launch-hole',
+    },
+  ],
+]);

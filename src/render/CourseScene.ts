@@ -46,8 +46,8 @@ import {
   type EnemyState,
 } from '../sim/play';
 import { STATUSES } from '../content/statuses';
-import { ENEMY_ANIMS } from '../content/enemyAnims';
-import { EnemyAnimator, frameStart, LaunchWatch, screenFacing, stepsToKnock } from './enemyAnim';
+import { BURROW_ANIMS, ENEMY_ANIMS } from '../content/enemyAnims';
+import { BurrowAnimator, burrowView, EnemyAnimator, frameStart, LaunchWatch, screenFacing, stepsToKnock } from './enemyAnim';
 import { RANKS, TRAITS, TRAIT_RULES } from '../content/enemyMods';
 import { ELEMENT_IDS, OBJECTS, RAIL } from '../content/objects';
 import { GROUND_BUMPS, SCENERY } from '../content/scenery';
@@ -348,6 +348,8 @@ export class CourseScene extends Phaser.Scene {
    * the game, so a wind-up's kick frame lands on the launch step.
    */
   private launches = new LaunchWatch();
+  /** Owner, 2026-12-02 (Mole Cricket v2 art): burrowing enemies with animation strips, by uid. */
+  private burrowAnims = new Map<string, BurrowAnimator>();
   private exitImg: Phaser.GameObjects.Image | null = null;
   /** Owner, 2026-11-26: the drop through the hatch at the end of a won course (null: not started). */
   private hatchDrop: { start: number; from: { x: number; y: number }; done: boolean } | null = null;
@@ -547,6 +549,7 @@ export class CourseScene extends Phaser.Scene {
     this.graves = null;
     this.enemyAnims = new Map();
     this.launches = new LaunchWatch();
+    this.burrowAnims = new Map();
     this.shadowImg = this.makeSprite('ball-shadow');
     this.ballImg = this.makeSprite(this.play.character.sprite);
     this.exitImg = this.makeSprite('exit', 'closed');
@@ -1603,7 +1606,30 @@ export class CourseScene extends Phaser.Scene {
   /** A damaged enemy that survived plays its hurt strip (the red recoil). */
   private hurtAnim(uid: string): void {
     const e = this.play.enemies.find((x) => x.uid === uid);
-    if (e && !e.defeated) this.enemyAnimFor(e)?.hurt(this.simMs());
+    if (e && !e.defeated) (this.enemyAnimFor(e) ?? this.burrowAnimFor(e))?.hurt(this.simMs());
+  }
+
+  /** Owner, 2026-12-02: a burrowing enemy's picture (the Mole Cricket), brought up to this moment. */
+  private burrowAnimFor(e: PlayState['enemies'][number]): BurrowAnimator | undefined {
+    const sheet = BURROW_ANIMS.get(e.def.id);
+    if (!sheet) return undefined;
+    let a = this.burrowAnims.get(e.uid);
+    if (!a) {
+      a = new BurrowAnimator(sheet);
+      this.burrowAnims.set(e.uid, a);
+    }
+    a.update(this.simMs(), burrowView(this.play, e));
+    return a;
+  }
+
+  /** The game's `surface` event: note the takeoff spot (one step back along its flight) and the facing. */
+  private surfaceAnim(uid: string): void {
+    const e = this.play.enemies.find((x) => x.uid === uid);
+    const b = e?.body?.ball;
+    if (!e || !b) return;
+    const x = b.x - b.vx * DT;
+    const y = b.y - b.vy * DT;
+    this.burrowAnimFor(e)?.surface(x, y, groundAt(this.play.course, x, y)?.h ?? e.z, b.vx, b.vy, b.vz);
   }
 
   /**
@@ -1673,7 +1699,7 @@ export class CourseScene extends Phaser.Scene {
     const graves = (this.graves ??= new Map());
     for (const f of this.play.flags) {
       // Owner, 2026-11-29: an animated enemy's gravestone waits until its defeat strip has played.
-      const dying = this.enemyAnims.get(f.uid.replace(/^flag:/, ''));
+      const dying = this.enemyAnims.get(f.uid.replace(/^flag:/, '')) ?? this.burrowAnims.get(f.uid.replace(/^flag:/, ''));
       if (dying && !dying.removed) continue;
       let g = graves.get(f.uid);
       if (!g) {
@@ -1804,10 +1830,20 @@ export class CourseScene extends Phaser.Scene {
         if (e.defeated || e.coil.head !== 'up') continue;
       }
       const anim = this.enemyAnimFor(e);
+      // Owner, 2026-12-02: a burrowing enemy with strips (the Mole Cricket); its launch hole marks the takeoff spot until it lands.
+      const burrow = this.burrowAnimFor(e);
+      const hole = burrow?.hole;
+      if (hole) show(`${e.uid}:hole`, BURROW_ANIMS.get(e.def.id)!.launchHole, hole.x, hole.y, hole.z, { depth: tileDepth(Math.floor(hole.x), Math.floor(hole.y), 'shadow') });
       if (e.defeated) {
         // An animated enemy stays until its defeat strip has played once.
-        const f = anim?.frame(this.simMs());
+        const f = anim?.frame(this.simMs()) ?? burrow?.frame(this.simMs());
         if (f) show(e.uid, f.art, e.x, e.y, e.z, { frame: manifest.sprites[f.art]?.frames[f.frame] ?? '0' });
+        continue;
+      }
+      const bf = burrow?.frame(this.simMs());
+      if (e.burrowed && bf) {
+        // Buried: the strips carry their own soil (asleep, or the warning once set off); drawn flat like the molehill.
+        show(e.uid, bf.art, e.x, e.y, e.z, { frame: manifest.sprites[bf.art]?.frames[bf.frame] ?? '0', depth: tileDepth(Math.floor(e.x), Math.floor(e.y), 'shadow') });
         continue;
       }
       if (e.burrowed) {
@@ -1822,7 +1858,7 @@ export class CourseScene extends Phaser.Scene {
       // Milestone 8: Gloamhorn shows its open shell; an enemy with an element is tinted (the colour is in the manifest).
       const open = isBoss(e) && shellIsOpen(this.play, e) && manifest.sprites[e.def.sprite]?.frames.includes(`open${e.phase + 1}`);
       const tint = e.element ? elementTint(e.element) : undefined;
-      const af = anim?.frame(this.simMs());
+      const af = anim?.frame(this.simMs()) ?? bf;
       const sprite = af?.art ?? e.def.sprite;
       const animFrame = af ? { frame: manifest.sprites[af.art]?.frames[af.frame] ?? 'idle' } : {};
       show(e.uid, sprite, e.x, e.y, e.z, { alpha: near && Math.floor(now / 80) % 2 ? 0.45 : 1, ...(isBoss(e) && { frame: `${open ? 'open' : 'phase'}${e.phase + 1}` }), ...animFrame, ...(tint !== undefined && { tint }) });
@@ -1842,7 +1878,8 @@ export class CourseScene extends Phaser.Scene {
       if (e.rank === 2) badges.push('rank-elite');
       for (const t of e.traits) badges.push(`trait-${t}`);
       if (e.gear) badges.push(GEAR.get(e.gear)!.icon);
-      const lift = isBoss(e) ? 44 : 14 + (manifest.sprites[e.def.sprite]?.frameHeight ?? 16) - 8;
+      // Measured from the ground point (the anchor), so art drawn with room below it (the Mole Cricket's 40 x 32 frames) is not overshot.
+      const lift = isBoss(e) ? 44 : 14 + (manifest.sprites[e.def.sprite]?.anchor[1] ?? 14) - 6;
       badges.forEach((b, k) => show(`${e.uid}:b:${b}`, b, e.x, e.y, e.z, { lift: lift + (e.gear && k === badges.length - 1 ? 3 : 0), dx: (k - (badges.length - 1) / 2) * 9, depth: HUD_DEPTH - 11 }));
       // A bug whose front or back matters shows which way it faces.
       if (!isBoss(e) && [...e.guardedSides, ...e.weakSpots].some((sd) => sd === 'front' || sd === 'behind')) {
@@ -2382,6 +2419,7 @@ export class CourseScene extends Phaser.Scene {
           break;
         case 'defeat':
           this.enemyAnimByUid(e.enemy)?.defeat(this.simMs());
+          this.burrowAnims.get(e.enemy)?.defeat(this.simMs());
           this.queueMessage(`${OBJECTS.get(e.enemy.split('#')[0]!)?.name ?? 'ENEMY'} DEFEATED!`, GOOD);
           break;
         case 'heart':
@@ -2423,6 +2461,7 @@ export class CourseScene extends Phaser.Scene {
           this.showMessage('THE GROUND RUMBLES...', GUIDE_WARN);
           break;
         case 'surface':
+          this.surfaceAnim(e.enemy);
           this.queueMessage('A MOLE!', GUIDE_WARN);
           break;
         case 'zap':
