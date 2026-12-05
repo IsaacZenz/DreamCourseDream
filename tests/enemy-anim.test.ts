@@ -45,7 +45,7 @@ describe('enemy animation data', () => {
       expect(spec.art.right).toMatch(/-sw$/);
       expect(spec.art.left).toMatch(/-se$/);
     }
-    expect(ENEMY_ANIMS.get('mudroller')!.animations.attack.contactFrameIndex).toBe(1);
+    expect(ENEMY_ANIMS.get('mudroller')!.animations.attack!.contactFrameIndex).toBe(1);
   });
 });
 

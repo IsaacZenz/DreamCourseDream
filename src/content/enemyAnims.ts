@@ -46,7 +46,35 @@ export interface AnimSpec {
 }
 
 export interface AnimSheet {
-  readonly animations: Readonly<Record<AnimName, AnimSpec>>;
+  /**
+   * idle, hurt and defeat are always there. `move` may be left out for an
+   * enemy that never moves (the ability grubs): idle plays instead. `attack`
+   * may be left out for an enemy that never attacks (the grubs, the Glowmoth):
+   * it never bites, launches or spits.
+   */
+  readonly animations: Readonly<Record<'idle' | 'hurt' | 'defeat', AnimSpec>> & Readonly<Partial<Record<'move' | 'attack', AnimSpec>>>;
+  /**
+   * idle and move are the same poses at different speeds (owner, 2026-12-05:
+   * the Glowmoth's four wing poses): switching between them keeps the frame
+   * showing, so the flap never restarts when it stops or turns round.
+   */
+  readonly sharedPhase?: boolean;
+}
+
+/**
+ * Owner, 2026-12-05: the ability grubs (Embergrub, Hopgrub, Whirlgrub v1 art).
+ * They never move and never attack. One facing (down-left), so both facings
+ * use the same strip. The last hurt frame is the standing pose; defeat ends on
+ * an empty frame, then the gravestone rises as usual.
+ */
+function grubSheet(id: string): AnimSheet {
+  return {
+    animations: {
+      idle: { playback: 'loop', frames: 6, art: { right: `${id}-idle-sw`, left: `${id}-idle-sw` }, durationsMs: [500, 230, 140, 420, 160, 230] },
+      hurt: { playback: 'once', frames: 3, art: { right: `${id}-hurt-sw`, left: `${id}-hurt-sw` }, durationsMs: [140, 100, 450] },
+      defeat: { playback: 'once', frames: 5, art: { right: `${id}-defeat-sw`, left: `${id}-defeat-sw` }, durationsMs: [120, 130, 160, 120, 450] },
+    },
+  };
 }
 
 export const ENEMY_ANIMS: ReadonlyMap<string, AnimSheet> = new Map<string, AnimSheet>([
@@ -112,6 +140,26 @@ export const ENEMY_ANIMS: ReadonlyMap<string, AnimSheet> = new Map<string, AnimS
         hurt: { playback: 'once', frames: 4, art: { right: 'spittlebug-hurt-se', left: 'spittlebug-hurt-sw' }, durationsMs: [100, 100, 75, 150] },
         defeat: { playback: 'once', frames: 5, art: { right: 'spittlebug-defeat-se', left: 'spittlebug-defeat-sw' }, durationsMs: [100, 115, 150, 160, 110] },
       },
+    },
+  ],
+  // Ability grubs: the Embergrub, Hopgrub and Whirlgrub v1 art (art/source/<id>-v1/animations.json), owner 2026-12-05.
+  ['embergrub', grubSheet('embergrub')],
+  ['hopgrub', grubSheet('hopgrub')],
+  ['whirlgrub', grubSheet('whirlgrub')],
+  [
+    // Glowmoth: the Glowmoth v1 art (art/source/glowmoth-v1/animations.json), owner 2026-12-05.
+    // It floats on its patrol and never attacks. Idle and move share the four wing poses
+    // (sharedPhase), so a stop or a turn keeps the flap going. Hurt and defeat have the
+    // four-pixel drop painted in and taller canvases below the same anchor; defeat ends empty.
+    'glowmoth',
+    {
+      animations: {
+        idle: { playback: 'loop', frames: 4, art: { right: 'glowmoth', left: 'glowmoth-idle-left' }, durationsMs: [110, 60, 100, 70] },
+        move: { playback: 'loop', frames: 4, art: { right: 'glowmoth-move-right', left: 'glowmoth-move-left' }, durationsMs: [120, 40, 80, 80] },
+        hurt: { playback: 'once', frames: 5, art: { right: 'glowmoth-hurt-right', left: 'glowmoth-hurt-left' }, durationsMs: [100, 70, 70, 60, 170] },
+        defeat: { playback: 'once', frames: 6, art: { right: 'glowmoth-defeat-right', left: 'glowmoth-defeat-left' }, durationsMs: [85, 70, 110, 90, 80, 360] },
+      },
+      sharedPhase: true,
     },
   ],
 ]);
