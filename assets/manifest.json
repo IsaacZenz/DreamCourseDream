@@ -953,18 +953,6 @@
         8
       ]
     },
-    "ball": {
-      "file": "sprites/ball.png",
-      "frameWidth": 12,
-      "frameHeight": 12,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        6,
-        11
-      ]
-    },
     "ball-thud": {
       "file": "sprites/ball-thud.png",
       "frameWidth": 12,
@@ -2955,18 +2943,6 @@
         12
       ]
     },
-    "glowmoth": {
-      "file": "sprites/glowmoth.png",
-      "frameWidth": 20,
-      "frameHeight": 14,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        10,
-        12
-      ]
-    },
     "trapjaw": {
       "file": "sprites/trapjaw.png",
       "frameWidth": 20,
@@ -3308,40 +3284,6 @@
       "anchor": [
         3,
         2
-      ]
-    },
-    "armadillo": {
-      "file": "sprites/armadillo.png",
-      "frameWidth": 14,
-      "frameHeight": 20,
-      "frames": [
-        "dr-stand",
-        "dr-step1",
-        "dr-step2",
-        "ur-stand",
-        "ur-step1",
-        "ur-step2"
-      ],
-      "anchor": [
-        7,
-        19
-      ]
-    },
-    "armadillo-left": {
-      "file": "sprites/armadillo-left.png",
-      "frameWidth": 14,
-      "frameHeight": 20,
-      "frames": [
-        "dl-stand",
-        "dl-step1",
-        "dl-step2",
-        "ul-stand",
-        "ul-step1",
-        "ul-step2"
-      ],
-      "anchor": [
-        6,
-        19
       ]
     },
     "armadillo-thud": {
@@ -4273,6 +4215,277 @@
         128
       ]
     },
+    "armadillo-left": {
+      "file": "sprites/armadillo-left.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": [
+        "dl-stand",
+        "dl-step1",
+        "dl-step2",
+        "ul-stand",
+        "ul-step1",
+        "ul-step2"
+      ],
+      "anchor": [
+        15,
+        30
+      ]
+    },
+    "armadillo": {
+      "file": "sprites/armadillo.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": [
+        "dr-stand",
+        "dr-step1",
+        "dr-step2",
+        "ur-stand",
+        "ur-step1",
+        "ur-step2"
+      ],
+      "anchor": [
+        16,
+        30
+      ]
+    },
+    "ball": {
+      "file": "sprites/ball.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": [
+        "idle",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        16,
+        30
+      ]
+    },
+    "embergrub-defeat-sw": {
+      "file": "sprites/embergrub-defeat-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "embergrub-hurt-sw": {
+      "file": "sprites/embergrub-hurt-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "embergrub-idle-sw": {
+      "file": "sprites/embergrub-idle-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "glowmoth-defeat-left": {
+      "file": "sprites/glowmoth-defeat-left.png",
+      "frameWidth": 20,
+      "frameHeight": 24,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        10,
+        12
+      ]
+    },
+    "glowmoth-defeat-right": {
+      "file": "sprites/glowmoth-defeat-right.png",
+      "frameWidth": 20,
+      "frameHeight": 24,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        10,
+        12
+      ]
+    },
+    "glowmoth-hurt-left": {
+      "file": "sprites/glowmoth-hurt-left.png",
+      "frameWidth": 20,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        10,
+        12
+      ]
+    },
+    "glowmoth-hurt-right": {
+      "file": "sprites/glowmoth-hurt-right.png",
+      "frameWidth": 20,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        10,
+        12
+      ]
+    },
+    "glowmoth-idle-left": {
+      "file": "sprites/glowmoth-idle-left.png",
+      "frameWidth": 20,
+      "frameHeight": 14,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        10,
+        12
+      ]
+    },
+    "glowmoth-move-left": {
+      "file": "sprites/glowmoth-move-left.png",
+      "frameWidth": 20,
+      "frameHeight": 14,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        10,
+        12
+      ]
+    },
+    "glowmoth-move-right": {
+      "file": "sprites/glowmoth-move-right.png",
+      "frameWidth": 20,
+      "frameHeight": 14,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        10,
+        12
+      ]
+    },
+    "glowmoth": {
+      "file": "sprites/glowmoth.png",
+      "frameWidth": 20,
+      "frameHeight": 14,
+      "frames": [
+        "idle",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        10,
+        12
+      ]
+    },
+    "hopgrub-defeat-sw": {
+      "file": "sprites/hopgrub-defeat-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "hopgrub-hurt-sw": {
+      "file": "sprites/hopgrub-hurt-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "hopgrub-idle-sw": {
+      "file": "sprites/hopgrub-idle-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
     "mole-cricket-attack-left": {
       "file": "sprites/mole-cricket-attack-left.png",
       "frameWidth": 40,
@@ -4742,6 +4955,52 @@
         14
       ]
     },
+    "rollo-curl": {
+      "file": "sprites/rollo-curl.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        16,
+        30
+      ]
+    },
+    "rollo-idle": {
+      "file": "sprites/rollo-idle.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        16,
+        30
+      ]
+    },
+    "rollo-uncurl": {
+      "file": "sprites/rollo-uncurl.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        16,
+        30
+      ]
+    },
     "skitter-ant-bite-se": {
       "file": "sprites/skitter-ant-bite-se.png",
       "frameWidth": 22,
@@ -5057,6 +5316,53 @@
         16
       ]
     },
+    "whirlgrub-defeat-sw": {
+      "file": "sprites/whirlgrub-defeat-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "whirlgrub-hurt-sw": {
+      "file": "sprites/whirlgrub-hurt-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "whirlgrub-idle-sw": {
+      "file": "sprites/whirlgrub-idle-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
     "willow-t01-a": {
       "file": "sprites/willow-t01-a.png",
       "frameWidth": 24,
@@ -5091,18 +5397,6 @@
       "anchor": [
         12,
         45
-      ]
-    },
-    "ball~n": {
-      "file": "sprites/ball~n.png",
-      "frameWidth": 12,
-      "frameHeight": 12,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        6,
-        11
       ]
     },
     "ball-thud~n": {
@@ -6648,18 +6942,6 @@
         12
       ]
     },
-    "glowmoth~n": {
-      "file": "sprites/glowmoth~n.png",
-      "frameWidth": 20,
-      "frameHeight": 14,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        10,
-        12
-      ]
-    },
     "trapjaw~n": {
       "file": "sprites/trapjaw~n.png",
       "frameWidth": 20,
@@ -6797,40 +7079,6 @@
       "anchor": [
         24,
         36
-      ]
-    },
-    "armadillo~n": {
-      "file": "sprites/armadillo~n.png",
-      "frameWidth": 14,
-      "frameHeight": 20,
-      "frames": [
-        "dr-stand",
-        "dr-step1",
-        "dr-step2",
-        "ur-stand",
-        "ur-step1",
-        "ur-step2"
-      ],
-      "anchor": [
-        7,
-        19
-      ]
-    },
-    "armadillo-left~n": {
-      "file": "sprites/armadillo-left~n.png",
-      "frameWidth": 14,
-      "frameHeight": 20,
-      "frames": [
-        "dl-stand",
-        "dl-step1",
-        "dl-step2",
-        "ul-stand",
-        "ul-step1",
-        "ul-step2"
-      ],
-      "anchor": [
-        6,
-        19
       ]
     },
     "armadillo-thud~n": {
@@ -7021,6 +7269,277 @@
       "anchor": [
         5,
         33
+      ]
+    },
+    "armadillo-left~n": {
+      "file": "sprites/armadillo-left~n.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": [
+        "dl-stand",
+        "dl-step1",
+        "dl-step2",
+        "ul-stand",
+        "ul-step1",
+        "ul-step2"
+      ],
+      "anchor": [
+        15,
+        30
+      ]
+    },
+    "armadillo~n": {
+      "file": "sprites/armadillo~n.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": [
+        "dr-stand",
+        "dr-step1",
+        "dr-step2",
+        "ur-stand",
+        "ur-step1",
+        "ur-step2"
+      ],
+      "anchor": [
+        16,
+        30
+      ]
+    },
+    "ball~n": {
+      "file": "sprites/ball~n.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": [
+        "idle",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        16,
+        30
+      ]
+    },
+    "embergrub-defeat-sw~n": {
+      "file": "sprites/embergrub-defeat-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "embergrub-hurt-sw~n": {
+      "file": "sprites/embergrub-hurt-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "embergrub-idle-sw~n": {
+      "file": "sprites/embergrub-idle-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "glowmoth-defeat-left~n": {
+      "file": "sprites/glowmoth-defeat-left~n.png",
+      "frameWidth": 20,
+      "frameHeight": 24,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        10,
+        12
+      ]
+    },
+    "glowmoth-defeat-right~n": {
+      "file": "sprites/glowmoth-defeat-right~n.png",
+      "frameWidth": 20,
+      "frameHeight": 24,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        10,
+        12
+      ]
+    },
+    "glowmoth-hurt-left~n": {
+      "file": "sprites/glowmoth-hurt-left~n.png",
+      "frameWidth": 20,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        10,
+        12
+      ]
+    },
+    "glowmoth-hurt-right~n": {
+      "file": "sprites/glowmoth-hurt-right~n.png",
+      "frameWidth": 20,
+      "frameHeight": 18,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        10,
+        12
+      ]
+    },
+    "glowmoth-idle-left~n": {
+      "file": "sprites/glowmoth-idle-left~n.png",
+      "frameWidth": 20,
+      "frameHeight": 14,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        10,
+        12
+      ]
+    },
+    "glowmoth-move-left~n": {
+      "file": "sprites/glowmoth-move-left~n.png",
+      "frameWidth": 20,
+      "frameHeight": 14,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        10,
+        12
+      ]
+    },
+    "glowmoth-move-right~n": {
+      "file": "sprites/glowmoth-move-right~n.png",
+      "frameWidth": 20,
+      "frameHeight": 14,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        10,
+        12
+      ]
+    },
+    "glowmoth~n": {
+      "file": "sprites/glowmoth~n.png",
+      "frameWidth": 20,
+      "frameHeight": 14,
+      "frames": [
+        "idle",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        10,
+        12
+      ]
+    },
+    "hopgrub-defeat-sw~n": {
+      "file": "sprites/hopgrub-defeat-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "hopgrub-hurt-sw~n": {
+      "file": "sprites/hopgrub-hurt-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "hopgrub-idle-sw~n": {
+      "file": "sprites/hopgrub-idle-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        14
       ]
     },
     "mole-cricket-attack-left~n": {
@@ -7492,6 +8011,52 @@
         14
       ]
     },
+    "rollo-curl~n": {
+      "file": "sprites/rollo-curl~n.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        16,
+        30
+      ]
+    },
+    "rollo-idle~n": {
+      "file": "sprites/rollo-idle~n.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        16,
+        30
+      ]
+    },
+    "rollo-uncurl~n": {
+      "file": "sprites/rollo-uncurl~n.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        16,
+        30
+      ]
+    },
     "skitter-ant-bite-se~n": {
       "file": "sprites/skitter-ant-bite-se~n.png",
       "frameWidth": 22,
@@ -7805,6 +8370,53 @@
       "anchor": [
         9,
         16
+      ]
+    },
+    "whirlgrub-defeat-sw~n": {
+      "file": "sprites/whirlgrub-defeat-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "whirlgrub-hurt-sw~n": {
+      "file": "sprites/whirlgrub-hurt-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "whirlgrub-idle-sw~n": {
+      "file": "sprites/whirlgrub-idle-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        14
       ]
     },
     "willow-t01-a~n": {

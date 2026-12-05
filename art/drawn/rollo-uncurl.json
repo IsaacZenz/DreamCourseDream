@@ -1,0 +1,14 @@
+{
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "frames": [
+    "0",
+    "1",
+    "2",
+    "3"
+  ],
+  "anchor": [
+    16,
+    30
+  ]
+}

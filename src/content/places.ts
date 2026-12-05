@@ -22,8 +22,8 @@ export const WALK = {
   radius: 0.15,
   /** The biggest step up or down it walks, in height steps (a quarter tile each). */
   maxStep: 1,
-  /** Walking frames: one step every this many seconds. */
-  stepSeconds: 0.16,
+  /** Walking frames: one step every this many seconds (owner, 2026-12-05: 0.17, the Rollo v1 art's timing; was 0.16). */
+  stepSeconds: 0.17,
   /**
    * How close the camera is (sheet section 1.5): 2 is every art pixel drawn 2 by 2.
    * Owner, 2026-11-21: "a hair too zoomed in", so 1.5; owner, 2026-11-22: 1.25. A whole number keeps every pixel the same size.
