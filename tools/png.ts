@@ -128,7 +128,9 @@ export function decodePng(bytes: Uint8Array, name = 'PNG'): Image {
     o += 12 + len;
   }
   const channels = ({ 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 } as Record<number, number>)[type];
-  if (depth !== 8 || channels === undefined || interlace !== 0) throw new Error(`${name}: only 8-bit, non-interlaced PNGs can be read (bit depth ${depth}, colour type ${type}, interlace ${interlace}).`);
+  // Palette PNGs may pack 1, 2 or 4 bits per pixel (owner, 2026-12-05: the Hopgrub v1 strips are 4-bit).
+  const packedPalette = type === 3 && (depth === 1 || depth === 2 || depth === 4);
+  if ((depth !== 8 && !packedPalette) || channels === undefined || interlace !== 0) throw new Error(`${name}: only 8-bit (or 1, 2, 4-bit palette), non-interlaced PNGs can be read (bit depth ${depth}, colour type ${type}, interlace ${interlace}).`);
   const total = idat.reduce((n, c) => n + c.length, 0);
   const packed = new Uint8Array(total);
   let p = 0;
@@ -137,15 +139,17 @@ export function decodePng(bytes: Uint8Array, name = 'PNG'): Image {
     p += c.length;
   }
   const raw = inflateSync(packed);
-  const stride = width * channels;
+  // Bytes per row, and the filter's byte distance to the pixel on the left (at least 1).
+  const stride = packedPalette ? Math.ceil((width * depth) / 8) : width * channels;
+  const bpp = packedPalette ? 1 : channels;
   const rows = new Uint8Array(stride * height);
   for (let y = 0; y < height; y++) {
     const f = raw[y * (stride + 1)]!;
     const src = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
     for (let x = 0; x < stride; x++) {
-      const a = x >= channels ? rows[y * stride + x - channels]! : 0;
+      const a = x >= bpp ? rows[y * stride + x - bpp]! : 0;
       const b = y > 0 ? rows[(y - 1) * stride + x]! : 0;
-      const c = x >= channels && y > 0 ? rows[(y - 1) * stride + x - channels]! : 0;
+      const c = x >= bpp && y > 0 ? rows[(y - 1) * stride + x - bpp]! : 0;
       let v = src[x]!;
       if (f === 1) v += a;
       else if (f === 2) v += b;
@@ -162,8 +166,16 @@ export function decodePng(bytes: Uint8Array, name = 'PNG'): Image {
   }
   const img = new Image(width, height);
   for (let i = 0; i < width * height; i++) {
-    const s = rows.subarray(i * channels, i * channels + channels);
     let px: RGBA;
+    if (packedPalette) {
+      if (!palette) throw new Error(`${name}: palette PNG without a palette.`);
+      const x = i % width;
+      const bit = x * depth;
+      const k = (rows[Math.floor(i / width) * stride + (bit >> 3)]! >> (8 - depth - (bit & 7))) & ((1 << depth) - 1);
+      img.data.set([palette[k * 3]!, palette[k * 3 + 1]!, palette[k * 3 + 2]!, trns && k < trns.length ? trns[k]! : 255], i * 4);
+      continue;
+    }
+    const s = rows.subarray(i * channels, i * channels + channels);
     if (type === 6) px = [s[0]!, s[1]!, s[2]!, s[3]!];
     else if (type === 2) px = [s[0]!, s[1]!, s[2]!, 255];
     else if (type === 0) px = [s[0]!, s[0]!, s[0]!, 255];
