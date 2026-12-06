@@ -52,7 +52,7 @@ describe.each(ANIMATED_GRUBS)('%s art', (id) => {
       expect(s.anchor).toEqual(delivery.anchor);
     }
     for (const name of ['idle', 'hurt', 'defeat'] as AnimName[]) {
-      expect(manifest.sprites[`${id}-${name}-sw`]!.frames.length).toBe(sheet.animations[name].frames);
+      expect(manifest.sprites[`${id}-${name}-sw`]!.frames.length).toBe(sheet.animations[name]!.frames);
     }
   });
 
