@@ -84,7 +84,7 @@ import { LIGHT_LAYER_NAME, LightB, type StandingSprite } from './atmosphere/ligh
 import { BLOB, SKY_B } from '../content/atmosphere';
 import { labAir, labTheme } from '../ui/lightLab';
 import { COURSE_INTRO, HATCH } from '../content/places';
-import { HERO_ANIMS } from '../content/heroAnims';
+import { HERO_ANIMS, type HeroAnimSheet } from '../content/heroAnims';
 import { HeroAnimator } from './heroAnim';
 import { goRun, walking } from './nav';
 import practiceGreen from '../content/courses/practice-green.json';
@@ -309,6 +309,8 @@ export class CourseScene extends Phaser.Scene {
   private ballFrame = '';
   /** Owner, 2026-12-05 (Rollo v1 art): the hero's idle, curl, roll and uncurl, for a character that has them. */
   private heroAnim: HeroAnimator | null = null;
+  /** The character's hero art data, if it has its own (Rollo): which sprites it uses on a course. */
+  private heroSheet: HeroAnimSheet | null = null;
   /** Where the ball was drawn last frame, to tell whether it is moving (the roll loop only turns while it moves). */
   private heroLast = { x: NaN, y: NaN, z: NaN };
   /** Owner, 2026-11-26: hurt while standing (and not moved), Rollo curls into the ball until this time, then stands. */
@@ -557,8 +559,9 @@ export class CourseScene extends Phaser.Scene {
     this.launches = new LaunchWatch();
     this.burrowAnims = new Map();
     this.shadowImg = this.makeSprite('ball-shadow');
-    this.ballImg = this.makeSprite(this.play.character.sprite);
     const heroSheet = HERO_ANIMS.get(this.play.character.id);
+    this.heroSheet = heroSheet ?? null;
+    this.ballImg = this.makeSprite(this.courseBall());
     this.heroAnim = heroSheet ? new HeroAnimator(heroSheet) : null;
     this.exitImg = this.makeSprite('exit', 'closed');
     this.hatchDrop = null;
@@ -675,8 +678,7 @@ export class CourseScene extends Phaser.Scene {
     if (frame !== this.ballFrame) {
       const first = this.ballFrame === '';
       this.ballFrame = frame;
-      const walk = this.play.character.walkSprite;
-      const id = curled ? this.play.character.sprite : facing[1] === 'l' ? `${walk}-left` : walk;
+      const id = curled ? this.courseBall() : this.courseWalk(facing[1] === 'l');
       const e = manifest.sprites[id]!;
       this.ballImg.setTexture(id, curled ? 0 : frameIndex(e, `${facing}-stand`));
       this.ballImg.setOrigin(e.anchor[0] / e.frameWidth, e.anchor[1] / e.frameHeight);
@@ -1139,7 +1141,7 @@ export class CourseScene extends Phaser.Scene {
         .setOrigin(tileEntry.anchor[0] / tileEntry.frameWidth, tileEntry.anchor[1] / tileEntry.frameHeight)
         .setScrollFactor(0);
     }
-    const ball = this.makeSprite('ball').setScrollFactor(0).setPosition(cx - 64, cy + 8).setDepth(10);
+    const ball = this.makeSprite(this.courseBall()).setScrollFactor(0).setPosition(cx - 64, cy + 8).setDepth(10);
     const shadow = this.makeSprite('ball-shadow').setScrollFactor(0).setPosition(cx - 64, cy + 12).setDepth(9);
     this.tweens.add({ targets: [ball, shadow], x: cx + 64, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.tweens.add({ targets: ball, y: cy - 6, duration: 230, yoyo: true, repeat: -1, ease: 'Quad.easeOut' });
@@ -1975,7 +1977,6 @@ export class CourseScene extends Phaser.Scene {
     // a shot or a knock rolls it into the ball, and so does a hit that does not move it (for a moment).
     const standing = !this.play.shot && this.time.now >= this.curlUntil;
     const facing = this.aimFacing();
-    const walk = this.play.character.walkSprite;
     // Owner, 2026-12-05 (Rollo v1 art): idle, curl while charging, the roll loop in motion, uncurl after.
     const moved = Math.abs(b.x - this.heroLast.x) > 1e-6 || Math.abs(b.y - this.heroLast.y) > 1e-6 || Math.abs(b.z - this.heroLast.z) > 1e-6;
     this.heroLast = { x: b.x, y: b.y, z: b.z };
@@ -1992,10 +1993,10 @@ export class CourseScene extends Phaser.Scene {
         id = 'ball-tornado';
         this.ballImg.setTexture(id, frameIndex(manifest.sprites[id]!, frame.slice(1)));
       } else if (standing) {
-        id = facing[1] === 'l' ? `${walk}-left` : walk;
+        id = this.courseWalk(facing[1] === 'l');
         this.ballImg.setTexture(id, frameIndex(manifest.sprites[id]!, `${facing}-stand`));
       } else {
-        id = this.play.character.sprite;
+        id = this.courseBall();
         this.ballImg.setTexture(id, 0);
       }
       const e = manifest.sprites[id]!;
@@ -2019,6 +2020,21 @@ export class CourseScene extends Phaser.Scene {
       this.ballBlob = null;
     }
     this.ballScreen = { x: p.x, y: p.y };
+  }
+
+  /**
+   * Owner, 2026-12-06 (Rollo gameplay v3): on a course a character with its own
+   * course art (Rollo) uses it; the walking places keep the larger art.
+   */
+  private courseWalk(left: boolean): string {
+    const own = this.heroSheet?.courseWalk;
+    if (own) return left ? own.left : own.right;
+    const walk = this.play.character.walkSprite;
+    return left ? `${walk}-left` : walk;
+  }
+
+  private courseBall(): string {
+    return this.heroSheet?.courseBall ?? this.play.character.sprite;
   }
 
   /** Which way the standing character faces on screen: the aim, turned from the ground to the screen. */
@@ -2404,7 +2420,7 @@ export class CourseScene extends Phaser.Scene {
       lift = HATCH.jumpPx - (HATCH.jumpPx + 14) * Phaser.Math.Easing.Quadratic.In((t - tDrop) / HATCH.dropMs);
     }
     const frame = curled ? 'drop-ball' : 'drop-stand';
-    const id = curled ? this.play.character.sprite : this.play.character.walkSprite;
+    const id = curled ? this.courseBall() : this.courseWalk(false);
     const e = manifest.sprites[id]!;
     if (frame !== this.ballFrame) {
       this.ballFrame = frame;

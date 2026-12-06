@@ -1,0 +1,16 @@
+{
+  "frameWidth": 20,
+  "frameHeight": 20,
+  "frames": [
+    "dr-stand",
+    "dr-step1",
+    "dr-step2",
+    "ur-stand",
+    "ur-step1",
+    "ur-step2"
+  ],
+  "anchor": [
+    10,
+    19
+  ]
+}

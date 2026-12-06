@@ -106,6 +106,9 @@ describe('Rollo v1', () => {
 
   it('uses the delivered playback timings and 32 x 32 sprites', () => {
     const playback = JSON.parse(readFileSync('art/source/rollo-v1/playback.json', 'utf8')) as Record<string, { durationMs: number[] }>;
+    // The walking places' idle is the v1 strip; the course strips (gameplay v3) keep the same timings.
+    expect(sheet.townIdle.art.right).toBe('rollo-idle');
+    expect(sheet.townIdle.durationsMs).toEqual(playback['rollo-idle']!.durationMs);
     expect(sheet.idle.durationsMs).toEqual(playback['rollo-idle']!.durationMs);
     expect(sheet.curl.durationsMs).toEqual(playback['rollo-curl']!.durationMs);
     expect(sheet.uncurl.durationsMs).toEqual(playback['rollo-uncurl']!.durationMs);
@@ -120,13 +123,13 @@ describe('Rollo v1', () => {
   it('idle, then curl while charging (held curled), the roll, then uncurl back to idle', () => {
     const h = new HeroAnimator(sheet);
     h.update(0, 'stand', 'dr', false);
-    expect(h.frame(0, 'dr')).toMatchObject({ state: 'idle', art: 'rollo-idle' });
+    expect(h.frame(0, 'dr')).toMatchObject({ state: 'idle', art: 'rollo-idle-gameplay' });
     h.update(1000, 'charge', 'dr', false);
     expect(h.frame(1000, 'dr')).toMatchObject({ state: 'curl', frame: 0 });
     h.update(1000 + curlLen + 500, 'charge', 'dr', false);
     expect(h.frame(1000 + curlLen + 500, 'dr')).toMatchObject({ state: 'curl', frame: 4 });
     h.update(3000, 'roll', 'dr', true);
-    expect(h.frame(3000, 'dr')).toMatchObject({ state: 'ball', art: 'ball', frame: 0 });
+    expect(h.frame(3000, 'dr')).toMatchObject({ state: 'ball', art: 'ball-gameplay', frame: 0 });
     h.update(3100, 'roll', 'dr', true);
     expect(h.frame(3100, 'dr')!.frame).toBe(1);
     // Knocked flat, not moving: the roll holds its frame.
@@ -165,6 +168,40 @@ describe('Rollo v1', () => {
     h.update(1000, 'stand', 'ul', false);
     h.update(1000 + frameStart(sheet.uncurl, 3), 'stand', 'ul', false);
     expect(h.frame(1000 + frameStart(sheet.uncurl, 3), 'ul')).toBeNull();
+  });
+});
+
+describe('Rollo gameplay v3 (owner, 2026-12-06: the smaller art on courses only)', () => {
+  const sheet = HERO_ANIMS.get('rollo')!;
+  const dir = 'art/source/rollo-gameplay-v3';
+  const fragment = JSON.parse(readFileSync(`${dir}/manifest-fragment.json`, 'utf8')) as typeof manifest;
+  const playback = JSON.parse(readFileSync(`${dir}/playback.json`, 'utf8')) as Record<string, { sprite: string; durationMs: number[] }>;
+
+  it('every delivered sprite is in the manifest as delivered: 20 x 20 frames, same frame names and anchors, same pixels', () => {
+    for (const [id, entry] of Object.entries(fragment.sprites)) {
+      const m = manifest.sprites[id]!;
+      expect([m.frameWidth, m.frameHeight]).toEqual([20, 20]);
+      expect(m.frames).toEqual(entry.frames);
+      expect(m.anchor).toEqual(entry.anchor);
+      expect(readFileSync(`assets/sprites/${id}.png`).equals(readFileSync(`${dir}/sprites/${id}.png`))).toBe(true);
+      expect(manifest.sprites[`${id}~n`]).toBeDefined();
+    }
+  });
+
+  it('the course strips are the gameplay art, with the delivered timings', () => {
+    for (const [name, key] of [['idle', 'rollo-idle-gameplay'], ['curl', 'rollo-curl-gameplay'], ['uncurl', 'rollo-uncurl-gameplay'], ['roll', 'ball-gameplay']] as const) {
+      expect(sheet[name].art).toEqual({ right: playback[key]!.sprite, left: playback[key]!.sprite });
+      expect(sheet[name].durationsMs).toEqual(playback[key]!.durationMs);
+      expect(sheet[name].frames).toBe(manifest.sprites[playback[key]!.sprite]!.frames.length);
+    }
+    expect(sheet.courseWalk).toEqual({ right: 'armadillo-gameplay', left: 'armadillo-left-gameplay' });
+    expect(manifest.sprites[sheet.courseWalk.right]!.frames).toContain('dr-stand');
+    expect(manifest.sprites[sheet.courseWalk.left]!.frames).toContain('ul-stand');
+    expect(sheet.courseBall).toBe('ball-gameplay');
+  });
+
+  it('the walking places keep the larger v1 art', () => {
+    expect([manifest.sprites[sheet.townIdle.art.right]!.frameWidth, manifest.sprites['armadillo']!.frameWidth, manifest.sprites['ball']!.frameWidth]).toEqual([32, 32, 32]);
   });
 });
 

@@ -1,0 +1,120 @@
+{
+  "dr-walk-gameplay": {
+    "sprite": "armadillo-gameplay",
+    "frames": [
+      "dr-step1",
+      "dr-step2"
+    ],
+    "durationMs": [
+      170,
+      170
+    ],
+    "loop": true
+  },
+  "ur-walk-gameplay": {
+    "sprite": "armadillo-gameplay",
+    "frames": [
+      "ur-step1",
+      "ur-step2"
+    ],
+    "durationMs": [
+      170,
+      170
+    ],
+    "loop": true
+  },
+  "dl-walk-gameplay": {
+    "sprite": "armadillo-left-gameplay",
+    "frames": [
+      "dl-step1",
+      "dl-step2"
+    ],
+    "durationMs": [
+      170,
+      170
+    ],
+    "loop": true
+  },
+  "ul-walk-gameplay": {
+    "sprite": "armadillo-left-gameplay",
+    "frames": [
+      "ul-step1",
+      "ul-step2"
+    ],
+    "durationMs": [
+      170,
+      170
+    ],
+    "loop": true
+  },
+  "rollo-idle-gameplay": {
+    "sprite": "rollo-idle-gameplay",
+    "frames": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "durationMs": [
+      310,
+      80,
+      230,
+      120
+    ],
+    "loop": true
+  },
+  "rollo-curl-gameplay": {
+    "sprite": "rollo-curl-gameplay",
+    "frames": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4"
+    ],
+    "durationMs": [
+      440,
+      160,
+      130,
+      140,
+      180
+    ],
+    "loop": false
+  },
+  "ball-gameplay": {
+    "sprite": "ball-gameplay",
+    "frames": [
+      "idle",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5"
+    ],
+    "durationMs": [
+      85,
+      85,
+      85,
+      85,
+      85,
+      85
+    ],
+    "loop": true
+  },
+  "rollo-uncurl-gameplay": {
+    "sprite": "rollo-uncurl-gameplay",
+    "frames": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "durationMs": [
+      180,
+      90,
+      160,
+      550
+    ],
+    "loop": false
+  }
+}
