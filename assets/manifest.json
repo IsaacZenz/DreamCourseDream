@@ -4273,6 +4273,194 @@
         128
       ]
     },
+    "burrgrub-defeat-sw": {
+      "file": "sprites/burrgrub-defeat-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "burrgrub-hurt-sw": {
+      "file": "sprites/burrgrub-hurt-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "burrgrub-idle-sw": {
+      "file": "sprites/burrgrub-idle-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "driftgrub-defeat-sw": {
+      "file": "sprites/driftgrub-defeat-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "driftgrub-hurt-sw": {
+      "file": "sprites/driftgrub-hurt-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "driftgrub-idle-sw": {
+      "file": "sprites/driftgrub-idle-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "glidegrub-defeat-sw": {
+      "file": "sprites/glidegrub-defeat-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "glidegrub-hurt-sw": {
+      "file": "sprites/glidegrub-hurt-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "glidegrub-idle-sw": {
+      "file": "sprites/glidegrub-idle-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "gyregrub-defeat-sw": {
+      "file": "sprites/gyregrub-defeat-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "gyregrub-hurt-sw": {
+      "file": "sprites/gyregrub-hurt-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "gyregrub-idle-sw": {
+      "file": "sprites/gyregrub-idle-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
     "mole-cricket-attack-left": {
       "file": "sprites/mole-cricket-attack-left.png",
       "frameWidth": 40,
@@ -4878,6 +5066,53 @@
       "anchor": [
         11,
         18
+      ]
+    },
+    "sparkgrub-defeat-sw": {
+      "file": "sprites/sparkgrub-defeat-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "sparkgrub-hurt-sw": {
+      "file": "sprites/sparkgrub-hurt-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "sparkgrub-idle-sw": {
+      "file": "sprites/sparkgrub-idle-sw.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        14
       ]
     },
     "spittlebug-attack-se": {
@@ -7023,6 +7258,194 @@
         33
       ]
     },
+    "burrgrub-defeat-sw~n": {
+      "file": "sprites/burrgrub-defeat-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "burrgrub-hurt-sw~n": {
+      "file": "sprites/burrgrub-hurt-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "burrgrub-idle-sw~n": {
+      "file": "sprites/burrgrub-idle-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "driftgrub-defeat-sw~n": {
+      "file": "sprites/driftgrub-defeat-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "driftgrub-hurt-sw~n": {
+      "file": "sprites/driftgrub-hurt-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "driftgrub-idle-sw~n": {
+      "file": "sprites/driftgrub-idle-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "glidegrub-defeat-sw~n": {
+      "file": "sprites/glidegrub-defeat-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "glidegrub-hurt-sw~n": {
+      "file": "sprites/glidegrub-hurt-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "glidegrub-idle-sw~n": {
+      "file": "sprites/glidegrub-idle-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "gyregrub-defeat-sw~n": {
+      "file": "sprites/gyregrub-defeat-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "gyregrub-hurt-sw~n": {
+      "file": "sprites/gyregrub-hurt-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "gyregrub-idle-sw~n": {
+      "file": "sprites/gyregrub-idle-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
     "mole-cricket-attack-left~n": {
       "file": "sprites/mole-cricket-attack-left~n.png",
       "frameWidth": 40,
@@ -7628,6 +8051,53 @@
       "anchor": [
         11,
         18
+      ]
+    },
+    "sparkgrub-defeat-sw~n": {
+      "file": "sprites/sparkgrub-defeat-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "sparkgrub-hurt-sw~n": {
+      "file": "sprites/sparkgrub-hurt-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2"
+      ],
+      "anchor": [
+        9,
+        14
+      ]
+    },
+    "sparkgrub-idle-sw~n": {
+      "file": "sprites/sparkgrub-idle-sw~n.png",
+      "frameWidth": 18,
+      "frameHeight": 16,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        9,
+        14
       ]
     },
     "spittlebug-attack-se~n": {
