@@ -49,7 +49,33 @@ export interface AnimSheet {
   readonly animations: Readonly<Record<AnimName, AnimSpec>>;
 }
 
+/**
+ * Ability grubs (owner, 2026-12-06: the Sparkgrub, Burrgrub, Glidegrub,
+ * Gyregrub and Driftgrub v1 art, art/source/<id>-v1/animations.json). All five
+ * share one drawing and one set of timings; only the colours and the mark on
+ * the abdomen differ. The art faces south-west only and a grub never moves or
+ * attacks, so both facings use the same strip, and `move` and `attack` are its
+ * idle strip (never seen in play). The hurt strip's red frames are the damage
+ * flash; its last frame is the standing pose. Defeat ends on an empty frame.
+ */
+function grubAnims(id: string): AnimSheet {
+  const idle: AnimSpec = { playback: 'loop', frames: 6, art: { right: `${id}-idle-sw`, left: `${id}-idle-sw` }, durationsMs: [500, 230, 140, 420, 160, 230] };
+  return {
+    animations: {
+      idle,
+      move: idle,
+      attack: { ...idle, playback: 'once' },
+      hurt: { playback: 'once', frames: 3, art: { right: `${id}-hurt-sw`, left: `${id}-hurt-sw` }, durationsMs: [140, 100, 450] },
+      defeat: { playback: 'once', frames: 5, art: { right: `${id}-defeat-sw`, left: `${id}-defeat-sw` }, durationsMs: [120, 130, 160, 120, 450] },
+    },
+  };
+}
+
+/** The grubs that have their own art so far. The others are still drawn as one picture. */
+export const ANIMATED_GRUBS = ['sparkgrub', 'burrgrub', 'glidegrub', 'gyregrub', 'driftgrub'] as const;
+
 export const ENEMY_ANIMS: ReadonlyMap<string, AnimSheet> = new Map<string, AnimSheet>([
+  ...ANIMATED_GRUBS.map((id) => [id, grubAnims(id)] as const),
   [
     // Skitter Ant: the Ember Scout v1 art (art/source/ember-scout-v1/animations.json).
     'skitter-ant',
