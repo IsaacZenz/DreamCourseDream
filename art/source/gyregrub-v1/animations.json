@@ -1,0 +1,44 @@
+{
+  "id": "gyregrub",
+  "frameWidth": 18,
+  "frameHeight": 16,
+  "anchor": [
+    9,
+    14
+  ],
+  "direction": "sw",
+  "animations": {
+    "idle": {
+      "file": "sprites/gyregrub-idle-sw.png",
+      "frameDurationsMs": [
+        500,
+        230,
+        140,
+        420,
+        160,
+        230
+      ],
+      "loop": true
+    },
+    "hurt": {
+      "file": "sprites/gyregrub-hurt-sw.png",
+      "frameDurationsMs": [
+        140,
+        100,
+        450
+      ],
+      "loop": false
+    },
+    "defeat": {
+      "file": "sprites/gyregrub-defeat-sw.png",
+      "frameDurationsMs": [
+        120,
+        130,
+        160,
+        120,
+        450
+      ],
+      "loop": false
+    }
+  }
+}
