@@ -120,8 +120,18 @@ export class EnemyAnimator {
     this.facing = facing;
   }
 
+  /**
+   * A strip of this sheet. A sheet without `move` plays idle for it; one
+   * without `attack` never starts it (bite, launch and spit check `attacks`),
+   * so asking for it gives idle too.
+   */
   spec(name: AnimName = this.anim): AnimSpec {
-    return this.sheet.animations[name];
+    return this.sheet.animations[name] ?? this.sheet.animations.idle;
+  }
+
+  /** It has an attack strip (the ability grubs and the Glowmoth do not). */
+  get attacks(): boolean {
+    return !!this.sheet.animations.attack;
   }
 
   /** attack, hurt or defeat is playing. */
@@ -136,7 +146,7 @@ export class EnemyAnimator {
    */
   canWindUp(now: number): boolean {
     const spec = this.spec('attack');
-    const l = spec.launch;
+    const l = this.attacks ? spec.launch : undefined;
     if (this.removed || !l) return false;
     if (this.part === 'recover') return now - this.start >= (spec.durationsMs?.[l.recoverFrameIndex] ?? 0) - EPS;
     return !this.busy;
@@ -164,8 +174,11 @@ export class EnemyAnimator {
     if (Math.abs(screenDx) > EPS) this.facing = screenDx > 0 ? 'right' : 'left';
     const want: AnimName = moving ? 'move' : 'idle';
     if (want !== this.anim) {
+      // Owner, 2026-12-05 (the Glowmoth): idle and move share their poses, so the frame showing carries on.
+      const from = this.anim;
+      const frame = this.sheet.sharedPhase && (from === 'idle' || from === 'move') ? (frameAt(this.spec(from), now - this.start) ?? 0) : null;
       this.anim = want;
-      this.start = now;
+      this.start = frame === null ? now : now - frameStart(this.spec(want), frame);
     }
   }
 
@@ -220,7 +233,7 @@ export class EnemyAnimator {
    * little in the past if the contact was seen late.
    */
   bite(contactMs: number): void {
-    if (this.removed || this.anim === 'defeat' || this.anim === 'hurt') return;
+    if (!this.attacks || this.removed || this.anim === 'defeat' || this.anim === 'hurt') return;
     const spec = this.spec('attack');
     // A launch or spit attack is never a bite: it follows the game's launch or spit.
     if (spec.launch || spec.releaseFrameIndex !== undefined) return;
@@ -234,7 +247,7 @@ export class EnemyAnimator {
    * will launch, on screen.
    */
   windUp(launchMs: number, facing?: Facing): void {
-    const l = this.spec('attack').launch;
+    const l = this.attacks ? this.spec('attack').launch : undefined;
     if (!l || this.removed || (this.busy && this.part !== 'recover')) return;
     this.anim = 'attack';
     this.part = 'windup';
@@ -250,7 +263,7 @@ export class EnemyAnimator {
    * strip starts on the kick frame now.
    */
   launched(now: number, facing?: Facing): void {
-    const l = this.spec('attack').launch;
+    const l = this.attacks ? this.spec('attack').launch : undefined;
     if (!l || this.removed || this.anim === 'defeat') return;
     if (facing) this.facing = facing;
     if (this.part === 'windup' && !this.launchedYet) {
@@ -270,7 +283,7 @@ export class EnemyAnimator {
    * `releaseMs` (the step the game fires the projectile), facing `facing`.
    */
   spit(releaseMs: number, facing?: Facing): void {
-    const release = this.spec('attack').releaseFrameIndex;
+    const release = this.attacks ? this.spec('attack').releaseFrameIndex : undefined;
     if (release === undefined || this.removed || this.busy) return;
     this.anim = 'attack';
     this.start = releaseMs - frameStart(this.spec('attack'), release);
@@ -283,7 +296,7 @@ export class EnemyAnimator {
    */
   spat(now: number, facing?: Facing): void {
     const spec = this.spec('attack');
-    const release = spec.releaseFrameIndex;
+    const release = this.attacks ? spec.releaseFrameIndex : undefined;
     if (release === undefined || this.removed || this.anim === 'defeat') return;
     if (this.anim === 'attack' && Math.abs(this.start + frameStart(spec, release) - now) <= DT * 1000 + EPS) return;
     if (this.anim === 'hurt') return;

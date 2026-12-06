@@ -1303,7 +1303,7 @@ for (const id of faceIds) {
 }
 emit('arrow', sheet(DIRECTIONS.map(drawArrow)), 32, 16, [...DIRECTIONS], [16, 8]);
 // Owner, 2026-11-26: 12x12, in each character's shell and band colours (as their standing armadillo).
-emit('ball', drawBall('#d0d0e0', '#8888a8'), 12, 12, ['idle'], [6, 11]);
+// Rollo's ball is drawn art (owner, 2026-12-05): art/drawn/ball.png, from the Rollo v1 delivery (32 x 32, six roll frames).
 emit('ball-thud', drawBall('#8890a0', '#505868'), 12, 12, ['idle'], [6, 11]);
 emit('ball-pip', drawBall('#e8c878', '#b08838'), 12, 12, ['idle'], [6, 11]);
 emit('ball-shadow', drawShadow(), 12, 5, ['idle'], [6, 2]);
@@ -1627,18 +1627,6 @@ function drawBristlecrawler(): Image {
   return img;
 }
 
-function drawGlowmoth(): Image {
-  // A floating moth: pale wings, a glowing belly.
-  const img = new Image(20, 14);
-  blob(img, 5, 6, 5, 4.5, '#e8e0b0', '#403820');
-  blob(img, 15, 6, 5, 4.5, '#e8e0b0', '#403820');
-  for (const [x, y] of [[4, 5], [16, 5], [5, 7], [15, 7]] as P[]) img.set(x, y, hex2('#a89870'));
-  blob(img, 10, 8, 2.5, 4.5, '#f8f070', '#605010');
-  eyes(img, [[9, 5], [11, 5]]);
-  legs(img, [[8, 1], [9, 2], [12, 1], [11, 2]], '#403820');
-  return img;
-}
-
 function drawTrapjaw(): Image {
   // A trap-jaw ant: a big head with long mandibles at the front (the left), a narrow back.
   const img = new Image(20, 16);
@@ -1858,7 +1846,7 @@ emit('centipede-plate', drawPlate(), 12, 8, ['idle'], [6, 4]);
 emit('danger-tile', drawDangerTile(), 32, 16, ['idle'], [16, 8]);
 // The Skitter Ant is drawn art (owner, 2026-11-29): art/drawn/skitter-ant*.png, from the Ember Scout v1 delivery.
 emit('bristlecrawler', drawBristlecrawler(), 22, 14, ['idle'], [11, 12]);
-emit('glowmoth', drawGlowmoth(), 20, 14, ['idle'], [10, 12]);
+// The Glowmoth is drawn art (owner, 2026-12-05): art/drawn/glowmoth*.png, from the Glowmoth v1 delivery.
 emit('trapjaw', drawTrapjaw(), 20, 16, ['idle'], [10, 14]);
 emit('stinkpuff', drawStinkpuff(), 18, 15, ['idle'], [9, 13]);
 emit('grublet', drawGrublet(), 10, 8, ['idle'], [5, 7]);
@@ -2201,7 +2189,8 @@ function drawRoom(kind: 'food' | 'gear' | 'burrow'): Image {
 }
 
 // Round 3 (owner, 2026-11-22): one look per character (placeholder recolours): Rollo pale lavender, Thud slate grey, Pip sandy gold.
-for (const [suffix, shell, band] of [['', '#d0d0e0', '#8888a8'], ['-thud', '#8890a0', '#505868'], ['-pip', '#e8c878', '#b08838']] as const) {
+// Rollo's walking armadillo is drawn art (owner, 2026-12-05): art/drawn/armadillo*.png, from the Rollo v1 delivery.
+for (const [suffix, shell, band] of [['-thud', '#8890a0', '#505868'], ['-pip', '#e8c878', '#b08838']] as const) {
   emit(`armadillo${suffix}`, sheet((['dr', 'ur'] as const).flatMap((f) => ([0, 1, 2] as const).map((s) => drawArmadillo(f, s, shell, band)))), 14, 20, ['dr-stand', 'dr-step1', 'dr-step2', 'ur-stand', 'ur-step1', 'ur-step2'], [7, 19]);
   emit(`armadillo${suffix}-left`, sheet((['dr', 'ur'] as const).flatMap((f) => ([0, 1, 2] as const).map((s) => flipX(drawArmadillo(f, s, shell, band))))), 14, 20, ['dl-stand', 'dl-step1', 'dl-step2', 'ul-stand', 'ul-step1', 'ul-step2'], [6, 19]);
 }

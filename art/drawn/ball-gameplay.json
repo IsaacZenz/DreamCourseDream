@@ -1,0 +1,16 @@
+{
+  "frameWidth": 20,
+  "frameHeight": 20,
+  "frames": [
+    "idle",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ],
+  "anchor": [
+    10,
+    19
+  ]
+}

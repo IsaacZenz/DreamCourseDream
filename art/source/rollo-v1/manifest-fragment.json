@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "sprites": {
+    "armadillo": {
+      "file": "sprites/armadillo.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": [
+        "dr-stand",
+        "dr-step1",
+        "dr-step2",
+        "ur-stand",
+        "ur-step1",
+        "ur-step2"
+      ],
+      "anchor": [
+        16,
+        30
+      ]
+    },
+    "armadillo-left": {
+      "file": "sprites/armadillo-left.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": [
+        "dl-stand",
+        "dl-step1",
+        "dl-step2",
+        "ul-stand",
+        "ul-step1",
+        "ul-step2"
+      ],
+      "anchor": [
+        15,
+        30
+      ]
+    },
+    "rollo-idle": {
+      "file": "sprites/rollo-idle.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        16,
+        30
+      ]
+    },
+    "rollo-curl": {
+      "file": "sprites/rollo-curl.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        16,
+        30
+      ]
+    },
+    "ball": {
+      "file": "sprites/ball.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": [
+        "idle",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        16,
+        30
+      ]
+    },
+    "rollo-uncurl": {
+      "file": "sprites/rollo-uncurl.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        16,
+        30
+      ]
+    }
+  }
+}

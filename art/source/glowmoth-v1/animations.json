@@ -1,0 +1,89 @@
+{
+  "id": "glowmoth",
+  "version": 1,
+  "clips": {
+    "idle": {
+      "files": {
+        "left": "sprites/glowmoth-idle-left.png",
+        "right": "sprites/glowmoth-idle-right.png"
+      },
+      "frameWidth": 20,
+      "frameHeight": 14,
+      "anchor": [
+        10,
+        12
+      ],
+      "frameCount": 4,
+      "durationsMs": [
+        110,
+        60,
+        100,
+        70
+      ],
+      "loop": true
+    },
+    "move": {
+      "files": {
+        "left": "sprites/glowmoth-move-left.png",
+        "right": "sprites/glowmoth-move-right.png"
+      },
+      "frameWidth": 20,
+      "frameHeight": 14,
+      "anchor": [
+        10,
+        12
+      ],
+      "frameCount": 4,
+      "durationsMs": [
+        120,
+        40,
+        80,
+        80
+      ],
+      "loop": true
+    },
+    "hurt": {
+      "files": {
+        "left": "sprites/glowmoth-hurt-left.png",
+        "right": "sprites/glowmoth-hurt-right.png"
+      },
+      "frameWidth": 20,
+      "frameHeight": 18,
+      "anchor": [
+        10,
+        12
+      ],
+      "frameCount": 5,
+      "durationsMs": [
+        100,
+        70,
+        70,
+        60,
+        170
+      ],
+      "loop": false
+    },
+    "defeat": {
+      "files": {
+        "left": "sprites/glowmoth-defeat-left.png",
+        "right": "sprites/glowmoth-defeat-right.png"
+      },
+      "frameWidth": 20,
+      "frameHeight": 24,
+      "anchor": [
+        10,
+        12
+      ],
+      "frameCount": 6,
+      "durationsMs": [
+        85,
+        70,
+        110,
+        90,
+        80,
+        360
+      ],
+      "loop": false
+    }
+  }
+}

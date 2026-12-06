@@ -15,7 +15,7 @@ import { parseCourse } from '../src/sim/course';
 import { createPlay, drainLog, takeShot, tick, type PlayState } from '../src/sim/play';
 
 const SHEET = ENEMY_ANIMS.get('spittlebug')!;
-const ATTACK = SHEET.animations.attack;
+const ATTACK = SHEET.animations.attack!;
 
 /** A flat meadow with a Spittlebug in the middle (5.5, 3.5) and the ball at `ball`. */
 function meadow(ball: [number, number]): PlayState {

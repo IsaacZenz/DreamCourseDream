@@ -1,0 +1,16 @@
+{
+  "frameWidth": 20,
+  "frameHeight": 20,
+  "frames": [
+    "dl-stand",
+    "dl-step1",
+    "dl-step2",
+    "ul-stand",
+    "ul-step1",
+    "ul-step2"
+  ],
+  "anchor": [
+    9,
+    19
+  ]
+}

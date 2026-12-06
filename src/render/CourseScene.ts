@@ -84,6 +84,8 @@ import { LIGHT_LAYER_NAME, LightB, type StandingSprite } from './atmosphere/ligh
 import { BLOB, SKY_B } from '../content/atmosphere';
 import { labAir, labTheme } from '../ui/lightLab';
 import { COURSE_INTRO, HATCH } from '../content/places';
+import { HERO_ANIMS, type HeroAnimSheet } from '../content/heroAnims';
+import { HeroAnimator } from './heroAnim';
 import { goRun, walking } from './nav';
 import practiceGreen from '../content/courses/practice-green.json';
 import type { Loadout } from '../sim/play';
@@ -305,6 +307,12 @@ export class CourseScene extends Phaser.Scene {
   private wildUntil = 0;
   private debugDyn!: Phaser.GameObjects.Graphics;
   private ballFrame = '';
+  /** Owner, 2026-12-05 (Rollo v1 art): the hero's idle, curl, roll and uncurl, for a character that has them. */
+  private heroAnim: HeroAnimator | null = null;
+  /** The character's hero art data, if it has its own (Rollo): which sprites it uses on a course. */
+  private heroSheet: HeroAnimSheet | null = null;
+  /** Where the ball was drawn last frame, to tell whether it is moving (the roll loop only turns while it moves). */
+  private heroLast = { x: NaN, y: NaN, z: NaN };
   /** Owner, 2026-11-26: hurt while standing (and not moved), Rollo curls into the ball until this time, then stands. */
   private curlUntil = 0;
   private chargeStart = 0;
@@ -551,7 +559,10 @@ export class CourseScene extends Phaser.Scene {
     this.launches = new LaunchWatch();
     this.burrowAnims = new Map();
     this.shadowImg = this.makeSprite('ball-shadow');
-    this.ballImg = this.makeSprite(this.play.character.sprite);
+    const heroSheet = HERO_ANIMS.get(this.play.character.id);
+    this.heroSheet = heroSheet ?? null;
+    this.ballImg = this.makeSprite(this.courseBall());
+    this.heroAnim = heroSheet ? new HeroAnimator(heroSheet) : null;
     this.exitImg = this.makeSprite('exit', 'closed');
     this.hatchDrop = null;
     this.guide = this.add.graphics().setDepth(OVERLAY_DEPTH - 1);
@@ -667,8 +678,7 @@ export class CourseScene extends Phaser.Scene {
     if (frame !== this.ballFrame) {
       const first = this.ballFrame === '';
       this.ballFrame = frame;
-      const walk = this.play.character.walkSprite;
-      const id = curled ? this.play.character.sprite : facing[1] === 'l' ? `${walk}-left` : walk;
+      const id = curled ? this.courseBall() : this.courseWalk(facing[1] === 'l');
       const e = manifest.sprites[id]!;
       this.ballImg.setTexture(id, curled ? 0 : frameIndex(e, `${facing}-stand`));
       this.ballImg.setOrigin(e.anchor[0] / e.frameWidth, e.anchor[1] / e.frameHeight);
@@ -1131,7 +1141,7 @@ export class CourseScene extends Phaser.Scene {
         .setOrigin(tileEntry.anchor[0] / tileEntry.frameWidth, tileEntry.anchor[1] / tileEntry.frameHeight)
         .setScrollFactor(0);
     }
-    const ball = this.makeSprite('ball').setScrollFactor(0).setPosition(cx - 64, cy + 8).setDepth(10);
+    const ball = this.makeSprite(this.courseBall()).setScrollFactor(0).setPosition(cx - 64, cy + 8).setDepth(10);
     const shadow = this.makeSprite('ball-shadow').setScrollFactor(0).setPosition(cx - 64, cy + 12).setDepth(9);
     this.tweens.add({ targets: [ball, shadow], x: cx + 64, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.tweens.add({ targets: ball, y: cy - 6, duration: 230, yoyo: true, repeat: -1, ease: 'Quad.easeOut' });
@@ -1582,6 +1592,13 @@ export class CourseScene extends Phaser.Scene {
     return this.play.clock * DT * 1000;
   }
 
+  /** A floating enemy's (the Glowmoth's) shadow on the ground under it, so its height is easy to read. */
+  private floatShadow(e: PlayState['enemies'][number], show: (uid: string, sprite: string, x: number, y: number, z: number, opts?: { depth?: number; alpha?: number }) => void): void {
+    const gz = groundAt(this.play.course, e.x, e.y)?.h ?? 0;
+    show(`${e.uid}:shadow`, 'ball-shadow', e.x, e.y, gz, { depth: tileDepth(Math.floor(e.x), Math.floor(e.y), 'shadow'), alpha: 0.7 });
+    this.objectImgs.get(`${e.uid}:shadow`)?.setScale(2.2, 2);
+  }
+
   private enemyAnimByUid(uid: string): EnemyAnimator | undefined {
     const e = this.play.enemies.find((x) => x.uid === uid);
     return e ? this.enemyAnimFor(e) : undefined;
@@ -1598,7 +1615,7 @@ export class CourseScene extends Phaser.Scene {
       if (e.defeated || e.def.shape.kind !== 'round') continue;
       const a = this.enemyAnimFor(e);
       // A launch attack (the Pouncehopper) follows its launch, never a bite.
-      if (!a || a.anim === 'attack' || a.spec('attack').launch || a.spec('attack').releaseFrameIndex !== undefined) continue;
+      if (!a || !a.attacks || a.anim === 'attack' || a.spec('attack').launch || a.spec('attack').releaseFrameIndex !== undefined) continue;
       if (Math.hypot(b.x - e.x, b.y - e.y) < this.play.tuning.ballRadius + e.def.shape.r + 0.05) a.bite(this.simMs());
     }
   }
@@ -1655,8 +1672,8 @@ export class CourseScene extends Phaser.Scene {
     else a.update(now, e.vx - e.vy, Math.hypot(e.vx, e.vy) > 1e-9);
     // Owner, 2026-12-02: a launcher winds up early, so its kick frame starts on the launch step.
     this.launches.due(e, a, now);
-    if (!a.busy && !sheet.animations.attack.launch && sheet.animations.attack.releaseFrameIndex === undefined) {
-      const attack = sheet.animations.attack;
+    const attack = sheet.animations.attack;
+    if (attack && !a.busy && !attack.launch && attack.releaseFrameIndex === undefined) {
       const lead = frameStart(attack, attack.contactFrameIndex ?? 0);
       const k = stepsToKnock(this.play, e, Math.ceil(lead / (DT * 1000)) + 2);
       if (k !== null) {
@@ -1837,7 +1854,11 @@ export class CourseScene extends Phaser.Scene {
       if (e.defeated) {
         // An animated enemy stays until its defeat strip has played once.
         const f = anim?.frame(this.simMs()) ?? burrow?.frame(this.simMs());
-        if (f) show(e.uid, f.art, e.x, e.y, e.z, { frame: manifest.sprites[f.art]?.frames[f.frame] ?? '0' });
+        if (f) {
+          show(e.uid, f.art, e.x, e.y, e.z, { frame: manifest.sprites[f.art]?.frames[f.frame] ?? '0' });
+          // Owner, 2026-12-05 (Glowmoth v1): a floating enemy's ground shadow stays while it falls.
+          if (floatOf(e) > 0) this.floatShadow(e, show);
+        }
         continue;
       }
       const bf = burrow?.frame(this.simMs());
@@ -1864,11 +1885,7 @@ export class CourseScene extends Phaser.Scene {
       show(e.uid, sprite, e.x, e.y, e.z, { alpha: near && Math.floor(now / 80) % 2 ? 0.45 : 1, ...(isBoss(e) && { frame: `${open ? 'open' : 'phase'}${e.phase + 1}` }), ...animFrame, ...(tint !== undefined && { tint }) });
       if (e.activated) show(`${e.uid}:alert`, 'alert', e.x, e.y, e.z, { lift: 18 + bob, depth: HUD_DEPTH - 10 });
       // A floating Glowmoth casts a shadow on the ground, so its height is easy to read.
-      if (floatOf(e) > 0) {
-        const gz = groundAt(play.course, e.x, e.y)?.h ?? 0;
-        show(`${e.uid}:shadow`, 'ball-shadow', e.x, e.y, gz, { depth: tileDepth(Math.floor(e.x), Math.floor(e.y), 'shadow'), alpha: 0.7 });
-        this.objectImgs.get(`${e.uid}:shadow`)?.setScale(2.2, 2);
-      }
+      if (floatOf(e) > 0) this.floatShadow(e, show);
       // Statuses: one icon each, side by side above it.
       const sts = e.statuses.map((st) => STATUSES.get(st.id)?.icon).filter((i): i is string => !!i && !!manifest.sprites[i]);
       sts.forEach((icon, k) => show(`${e.uid}:st:${icon}`, icon, e.x, e.y, e.z, { lift: 22, dx: (k - (sts.length - 1) / 2) * 11, depth: HUD_DEPTH - 10 }));
@@ -1960,19 +1977,26 @@ export class CourseScene extends Phaser.Scene {
     // a shot or a knock rolls it into the ball, and so does a hit that does not move it (for a moment).
     const standing = !this.play.shot && this.time.now >= this.curlUntil;
     const facing = this.aimFacing();
-    const walk = this.play.character.walkSprite;
-    const frame = this.play.tornado ? `t${Math.floor(this.time.now / 60) % 4}` : standing ? `stand-${facing}` : 'ball';
+    // Owner, 2026-12-05 (Rollo v1 art): idle, curl while charging, the roll loop in motion, uncurl after.
+    const moved = Math.abs(b.x - this.heroLast.x) > 1e-6 || Math.abs(b.y - this.heroLast.y) > 1e-6 || Math.abs(b.z - this.heroLast.z) > 1e-6;
+    this.heroLast = { x: b.x, y: b.y, z: b.z };
+    this.heroAnim?.update(this.time.now, !standing ? 'roll' : this.phase === 'charge' ? 'charge' : 'stand', facing, moved);
+    const hero = this.play.tornado ? null : (this.heroAnim?.frame(this.time.now, facing) ?? null);
+    const frame = this.play.tornado ? `t${Math.floor(this.time.now / 60) % 4}` : hero ? `${hero.art}:${hero.frame}` : standing ? `stand-${facing}` : 'ball';
     if (frame !== this.ballFrame) {
       this.ballFrame = frame;
       let id: string;
-      if (this.play.tornado) {
+      if (hero) {
+        id = hero.art;
+        this.ballImg.setTexture(id, hero.frame);
+      } else if (this.play.tornado) {
         id = 'ball-tornado';
         this.ballImg.setTexture(id, frameIndex(manifest.sprites[id]!, frame.slice(1)));
       } else if (standing) {
-        id = facing[1] === 'l' ? `${walk}-left` : walk;
+        id = this.courseWalk(facing[1] === 'l');
         this.ballImg.setTexture(id, frameIndex(manifest.sprites[id]!, `${facing}-stand`));
       } else {
-        id = this.play.character.sprite;
+        id = this.courseBall();
         this.ballImg.setTexture(id, 0);
       }
       const e = manifest.sprites[id]!;
@@ -1996,6 +2020,21 @@ export class CourseScene extends Phaser.Scene {
       this.ballBlob = null;
     }
     this.ballScreen = { x: p.x, y: p.y };
+  }
+
+  /**
+   * Owner, 2026-12-06 (Rollo gameplay v3): on a course a character with its own
+   * course art (Rollo) uses it; the walking places keep the larger art.
+   */
+  private courseWalk(left: boolean): string {
+    const own = this.heroSheet?.courseWalk;
+    if (own) return left ? own.left : own.right;
+    const walk = this.play.character.walkSprite;
+    return left ? `${walk}-left` : walk;
+  }
+
+  private courseBall(): string {
+    return this.heroSheet?.courseBall ?? this.play.character.sprite;
   }
 
   /** Which way the standing character faces on screen: the aim, turned from the ground to the screen. */
@@ -2381,7 +2420,7 @@ export class CourseScene extends Phaser.Scene {
       lift = HATCH.jumpPx - (HATCH.jumpPx + 14) * Phaser.Math.Easing.Quadratic.In((t - tDrop) / HATCH.dropMs);
     }
     const frame = curled ? 'drop-ball' : 'drop-stand';
-    const id = curled ? this.play.character.sprite : this.play.character.walkSprite;
+    const id = curled ? this.courseBall() : this.courseWalk(false);
     const e = manifest.sprites[id]!;
     if (frame !== this.ballFrame) {
       this.ballFrame = frame;

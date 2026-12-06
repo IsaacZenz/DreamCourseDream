@@ -17,6 +17,8 @@ import { createWalker, placeWalker, stepWalker, walkFrame, walkHeight, type Faci
 import { buildCrossroads, loadPlace } from '../gen/crossroads';
 import { generateRunMap } from '../gen/runMap';
 import { addUpgrade, bossOf, characterOf, choices, debugVisit, courseJobFor, courseModFor, debugAddStars, debugSetCountdown, enterNode, leaveShop, runStats, setGear, startRegion, typeOf, upcomingJobs, LAST_TOWN, type CourseJob, type MapNode, type RunState } from '../sim/run';
+import { HERO_ANIMS } from '../content/heroAnims';
+import { frameAt } from './enemyAnim';
 import { courseModLabel } from './courseModView';
 import { BagMenu } from './bagMenu';
 import { prefetch } from './genQueue';
@@ -521,9 +523,13 @@ export class PlaceScene extends Phaser.Scene {
     const under = getPanel().groundBumps ? tileAt(this.place.ground, Math.floor(w.x), Math.floor(w.y)) : null;
     if (under) p.y -= groundBump(under);
     const left = w.facing[1] === 'l';
-    const id = left ? `${this.walkSprite()}-left` : this.walkSprite();
+    // Owner, 2026-12-05 (Rollo v1 art): standing still in the idle strip's own facing, the hero breathes.
+    const idle = HERO_ANIMS.get(characterOf(session.run?.character).id);
+    const breathing = !!idle && !w.moving && w.facing === idle.view;
+    // Owner, 2026-12-06: walking places keep the larger v1 art (townIdle); the smaller gameplay art is for courses only.
+    const id = breathing ? idle.townIdle.art.right : left ? `${this.walkSprite()}-left` : this.walkSprite();
     const entry = shared.manifest.sprites[id]!;
-    this.hero.setTexture(id, frameIndex(entry, `${w.facing}-${walkFrame(w)}`));
+    this.hero.setTexture(id, breathing ? (frameAt(idle.townIdle, this.time.now) ?? 0) : frameIndex(entry, `${w.facing}-${walkFrame(w)}`));
     this.hero.setOrigin(entry.anchor[0] / entry.frameWidth, entry.anchor[1] / entry.frameHeight);
     this.hero.setPosition(Math.round(p.x), Math.round(p.y));
     this.heroGround = { x: Math.round(p.x), y: Math.round(p.y) };

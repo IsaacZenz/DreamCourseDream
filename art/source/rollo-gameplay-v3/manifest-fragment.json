@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "sprites": {
+    "armadillo-gameplay": {
+      "file": "sprites/armadillo-gameplay.png",
+      "frameWidth": 20,
+      "frameHeight": 20,
+      "frames": [
+        "dr-stand",
+        "dr-step1",
+        "dr-step2",
+        "ur-stand",
+        "ur-step1",
+        "ur-step2"
+      ],
+      "anchor": [
+        10,
+        19
+      ]
+    },
+    "armadillo-left-gameplay": {
+      "file": "sprites/armadillo-left-gameplay.png",
+      "frameWidth": 20,
+      "frameHeight": 20,
+      "frames": [
+        "dl-stand",
+        "dl-step1",
+        "dl-step2",
+        "ul-stand",
+        "ul-step1",
+        "ul-step2"
+      ],
+      "anchor": [
+        9,
+        19
+      ]
+    },
+    "rollo-idle-gameplay": {
+      "file": "sprites/rollo-idle-gameplay.png",
+      "frameWidth": 20,
+      "frameHeight": 20,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        10,
+        19
+      ]
+    },
+    "rollo-curl-gameplay": {
+      "file": "sprites/rollo-curl-gameplay.png",
+      "frameWidth": 20,
+      "frameHeight": 20,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        10,
+        19
+      ]
+    },
+    "ball-gameplay": {
+      "file": "sprites/ball-gameplay.png",
+      "frameWidth": 20,
+      "frameHeight": 20,
+      "frames": [
+        "idle",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        10,
+        19
+      ]
+    },
+    "rollo-uncurl-gameplay": {
+      "file": "sprites/rollo-uncurl-gameplay.png",
+      "frameWidth": 20,
+      "frameHeight": 20,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "anchor": [
+        10,
+        19
+      ]
+    }
+  }
+}

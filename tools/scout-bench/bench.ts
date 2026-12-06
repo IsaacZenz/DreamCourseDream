@@ -25,7 +25,7 @@ export interface DeliverySheet {
 }
 
 /** The delivery's animations.json as the animator reads it: the files are the art. */
-export function sheetFromDelivery(d: DeliverySheet): AnimSheet {
+export function sheetFromDelivery(d: DeliverySheet): AnimSheet & { readonly animations: Readonly<Record<AnimName, AnimSpec>> } {
   const out = {} as Record<AnimName, AnimSpec>;
   for (const [name, a] of Object.entries(d.animations) as [AnimName, DeliverySheet['animations'][AnimName]][]) {
     const { files, ...rest } = a;

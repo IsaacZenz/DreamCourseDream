@@ -14,7 +14,7 @@ import { parseCourse } from '../src/sim/course';
 import { createPlay, drainLog, takeShot, tick, type PlayState } from '../src/sim/play';
 
 const SHEET = ENEMY_ANIMS.get('pouncehopper')!;
-const ATTACK = SHEET.animations.attack;
+const ATTACK = SHEET.animations.attack!;
 /** When the kick frame starts, after the wind-up starts: 420 + 150 ms. */
 const LEAD = frameStart(ATTACK, 2);
 
