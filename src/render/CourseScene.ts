@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GENERATED_ID, TEST_COURSES } from '../content/courses';
 import { GEN } from '../content/gen';
+import { CHARACTERS, DEFAULT_CHARACTER } from '../content/characters';
 import { generateCourse, type GenOptions, type GenResult } from '../gen/validate';
 import { botBrain, watchBotConfig, type BotMove } from '../gen/bot';
 import { Rng } from '../sim/rng';
@@ -2034,6 +2035,8 @@ export class CourseScene extends Phaser.Scene {
   }
 
   private courseBall(): string {
+    // The loading screen can show before the first course's play exists (a generated test course): use the default hero.
+    if (!this.play) return HERO_ANIMS.get(DEFAULT_CHARACTER)?.courseBall ?? CHARACTERS.get(DEFAULT_CHARACTER)!.sprite;
     return this.heroSheet?.courseBall ?? this.play.character.sprite;
   }
 
