@@ -404,3 +404,4 @@ Controller support; desktop packaging; open-world mode; daily seed. (Endless mod
 - 2026-12-08 — Edge dressing step 2 built: seaweed, tide pools, pebbles and driftwood on about a quarter of the rock shelves (wet kinds near the surface, pools on straight-leaning shelves). 760 tests pass.
 - 2026-12-08 — Test build updated (same private link, "DreamCourseDream M8 Build") with edge dressing step 2 (shelf things).
 - 2026-12-08 — Edge dressing step 3 built: rock spires (only behind the island) and half-sunk boulders in small groups off the coast, never in narrow channels, with breathing foam. 763 tests pass.
+- 2026-12-08 — Test build updated (same private link, "DreamCourseDream M8 Build") with edge dressing step 3 (sea rocks).
