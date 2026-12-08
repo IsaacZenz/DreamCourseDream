@@ -54,14 +54,22 @@ export const SHELVES = {
    */
   nextStep: 0.5,
   rings: 3,
-  /** Each step outwards is this many height steps lower than the one behind it. */
-  drop: [1, 3] as const,
+  /** Each step outwards has its high edge this many height steps under the low edge of the one behind it. */
+  drop: [1, 2] as const,
   /**
-   * A shelf top is at least this many steps above the surface (which is at -ISLAND_DEPTH).
-   * The first shelf's top is anywhere from there up to `minDrop` below the cliff top it
-   * touches (owner, 2026-12-08: was 1 or 2 steps above the surface, whatever the cliff).
+   * A shelf's lowest corner is at least this many steps above the surface (which is at
+   * -ISLAND_DEPTH): 0 lets a shelf's low edge run into the water. Its top is anywhere from
+   * there up to `minDrop` below the cliff top it touches (owner, 2026-12-08).
    */
-  lowest: 1,
+  lowest: 0,
+  /**
+   * Owner, 2026-12-08 (sloped shelves): every shelf leans this many steps (2 = steep, the
+   * steepest a tile can be) away from what it stands against, so it reads as rock the ball
+   * would roll off, not a place to land.
+   */
+  slope: 2,
+  /** About this share of shelves lean towards one corner instead of straight out. */
+  tipChance: 0.35,
   /** Shelf tops are always at least this many steps below the ground above them. */
   minDrop: 2,
   /** Shelves come in runs: the pattern changes about every this many tiles along the edge. */

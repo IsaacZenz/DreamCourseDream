@@ -7,7 +7,8 @@ import { ISLAND_DEPTH, SHELVES } from '../src/content/surroundings';
 import { generateAttempt } from '../src/gen/generate';
 import { buildDrawList, islandEdges } from '../src/render/iso';
 import { shelfGround } from '../src/render/shelves';
-import { tileAt, type Course } from '../src/sim/course';
+import { tileAt, type Course, type Tile } from '../src/sim/course';
+import { SHAPES } from '../src/sim/tileShape';
 
 const courses: Course[] = Array.from({ length: 40 }, (_, i) => generateAttempt(`SHELF${i}`, [8, 12, 20, 30][i % 4]!, 0))
   .flatMap((r) => (r.ok ? [r.course] : []));
@@ -34,37 +35,48 @@ describe('cliff shelves', () => {
     }
   });
 
-  it('shelves are flat bare rock, above the surface, at least 2 steps under any cliff they touch, and each outer step lower than a shelf behind it', () => {
+  it('shelves lean steeply away from the island, stay above the surface and at least 2 steps under any cliff they touch, and each outer step sits under the shelf behind it', () => {
     let shelves = 0;
     let second = 0;
-    const heights = new Set<number>();
+    let tipped = 0;
+    const tops = new Set<number>();
     let high = 0;
+    // Owner, 2026-12-08 (sloped shelves): every shelf is a steep slope, never flat.
+    const steep = new Set(SHAPES.filter((id) => id.includes(String(SHELVES.slope))));
     for (const c of courses) {
       const g = shelfGround(c, 'S');
+      const land = (x: number, y: number) => {
+        const n = tileAt(g.course, x, y);
+        return !!n && n.surface !== SHELVES.surface;
+      };
       for (const t of g.course.tiles) {
         if (!t || t.surface !== SHELVES.surface) continue;
         shelves++;
-        expect(t.shape).toBe('0000');
-        expect(t.base).toBeGreaterThanOrEqual(-ISLAND_DEPTH + 1);
-        heights.add(t.base);
-        if (t.base >= -ISLAND_DEPTH + 4) high++;
+        expect(steep.has(t.shape), t.shape).toBe(true);
+        expect(t.base).toBeGreaterThanOrEqual(-ISLAND_DEPTH + SHELVES.lowest);
+        const top = Math.max(...t.corners);
+        tops.add(top);
+        if (top >= -ISLAND_DEPTH + 4) high++;
+        if ([...t.shape].filter((ch) => ch !== '0').length !== 2) tipped++;
+        // Every point the shelf shares with the island is at least minDrop under the island there.
+        const pts = [[t.x, t.y], [t.x + 1, t.y], [t.x + 1, t.y + 1], [t.x, t.y + 1]] as const;
+        const at = (n: Tile, px: number, py: number) => n.corners[px === n.x ? (py === n.y ? 0 : 3) : py === n.y ? 1 : 2]!;
         let touchesIsland = false;
         let lowerThanOne = false;
-        for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]] as const) {
+        for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
           const n = tileAt(g.course, t.x + dx, t.y + dy);
-          if (n && n.surface === SHELVES.surface && n.base > t.base) lowerThanOne = true;
-          if (!n || n.surface === SHELVES.surface) continue;
-          touchesIsland = true;
-          // The edge of that tile facing the shelf (corners are nw, ne, se, sw; the shelf is at -dx, -dy from it).
-          const [nw, ne, se, sw] = n.corners;
-          const edge = dy === -1 ? [sw, se] : dx === -1 ? [se, ne] : dy === 1 ? [nw, ne] : [nw, sw];
-          expect(Math.min(...edge)).toBeGreaterThanOrEqual(t.base + SHELVES.minDrop);
+          if (!n) continue;
+          const shared = pts.map((p, k) => [p, k] as const).filter(([[px, py]]) => px >= n.x && px <= n.x + 1 && py >= n.y && py <= n.y + 1);
+          if (n.surface === SHELVES.surface) {
+            if (dx !== 0 && dy !== 0) continue;
+            if (shared.every(([[px, py], k]) => t.corners[k]! < at(n, px, py))) lowerThanOne = true;
+            continue;
+          }
+          if (dx === 0 || dy === 0) touchesIsland = true;
+          for (const [[px, py], k] of shared) expect(at(n, px, py) - t.corners[k]!).toBeGreaterThanOrEqual(SHELVES.minDrop);
+          // The high side faces the island: a corner it shares with the island is never one of the shelf's low corners... unless it tips to one corner.
+          if ((dx === 0 || dy === 0) && shared.every(([, k]) => t.corners[k]! === t.base)) expect.fail(`shelf at ${t.x},${t.y} leans towards the island`);
         }
-        // A rounded outside corner touches the island diagonally and matches the shelves beside it.
-        const land = (x: number, y: number) => {
-          const n = tileAt(g.course, x, y);
-          return !!n && n.surface !== SHELVES.surface;
-        };
         const corner = [[1, 1], [1, -1], [-1, 1], [-1, -1]].some(([dx, dy]) => land(t.x + dx!, t.y + dy!));
         if (!touchesIsland && !corner) {
           second++;
@@ -74,9 +86,19 @@ describe('cliff shelves', () => {
     }
     expect(shelves).toBeGreaterThan(courses.length * 5);
     expect(second).toBeGreaterThan(0);
-    // Owner, 2026-12-08: higher on tall cliffs, and varied.
-    expect(heights.size).toBeGreaterThanOrEqual(5);
+    // Variety: some lean towards one corner, and the heights vary (owner, 2026-12-08: higher on tall cliffs).
+    expect(tipped).toBeGreaterThan(shelves / 10);
+    expect(tops.size).toBeGreaterThanOrEqual(5);
     expect(high).toBeGreaterThan(shelves / 10);
+  });
+
+  it('the ball is hidden by the slope it falls behind: topAt follows the tilted surface', () => {
+    const g = shelfGround(courses[0]!, 'S');
+    const t = g.course.tiles.find((x) => x && x.surface === SHELVES.surface)!;
+    const rx = t.x - g.pad;
+    const ry = t.y - g.pad;
+    expect(g.topAt(rx + 0.001, ry + 0.001)).toBeCloseTo(t.corners[0], 1);
+    expect(g.topAt(rx + 0.999, ry + 0.999)).toBeCloseTo(t.corners[2], 1);
   });
 
   it('no shelves in gaps between areas (they would look like somewhere to land)', () => {

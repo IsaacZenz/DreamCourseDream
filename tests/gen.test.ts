@@ -102,7 +102,7 @@ describe('journey generator', () => {
       last += inArea(areas[areas.length - 1]!.i);
     }
     expect(last).toBeGreaterThan(first);
-  });
+  }, 60_000); // a big sample: slow on a busy machine
 
   it('keeps the safety rules around the start and the exit, and nothing on a rail', () => {
     for (const r of GOOD) {

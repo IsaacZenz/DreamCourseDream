@@ -214,7 +214,7 @@ bool castTerrain(vec2 s, out vec3 P) {
   float prev = z;
   castNearest = 100.0;
   for (int i = 0; i < 400; i++) {
-    if (z < -0.75) break;
+    if (z < -1.05) break; // down to the surface: rock shelves can reach it (owner, 2026-12-08)
     vec2 g = gridAt(s, z);
     float h = terrainH(g);
     // Over no ground, ground just beside counts as near (the sides of the course); off the course

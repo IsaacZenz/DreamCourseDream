@@ -92,7 +92,7 @@ const defs: readonly SurfaceDef[] = [
   // Milestone 8b (owner, 2026-11-21): dirt paths in towns and at crossroads. Rolls like grass; courses do not use it.
   { id: 'path', name: 'Dirt path', tileSprite: 'tile-path', faceSprite: 'face-earth', canHoldBall: true },
   // Natural edges, part B (owner, 2026-12-07): bare rock shelves below the island's cliffs. Display only: courses never contain it.
-  { id: 'shelf', name: 'Rock shelf', tileSprite: 'tile-shelf', faceSprite: 'face-earth', canHoldBall: false, displayOnly: true },
+  { id: 'shelf', name: 'Rock shelf', tileSprite: 'tile-shelf', faceSprite: 'face-shelf', canHoldBall: false, displayOnly: true },
   { id: 'warp', name: 'Warp', tileSprite: 'tile-warp', faceSprite: 'face-metal', canHoldBall: false, flatOnly: true, needsLink: true, effect: 'warp' },
 ];
 

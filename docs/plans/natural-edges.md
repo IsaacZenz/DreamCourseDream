@@ -188,3 +188,16 @@ Asked after seeing the first shelves ("Make the shelves higher on tall cliffs. I
 - Up to 3 steps outwards (`rings`), each 1 to 3 steps lower than the shelf behind it (`drop`), on about half the open spots (`nextStep: 0.5`; was one second step on 35%). Lone steps are dropped.
 - The drawing copy is moved 3 tiles in (was 2), to make room for three steps.
 - Playtest note: a high front shelf is partway up the cliff, so a ball falling past it disappears there once it is below the shelf's top (it is out of bounds exactly as before).
+
+### 8.2 Owner, 2026-12-08: sloped, rough shelves
+
+Asked so the shelves look even less like somewhere to land ("What if the decorative areas always have a slope on top at varying degrees rather than flat?"). Claude's advice, which the owner took ("Go for it"): slopes alone are a weak signal, because the course is full of slopes the ball lands on, so pair steep slopes with a rough, broken surface. Replaces the flat tops in sections 3 and 8.1:
+
+- **Every shelf is a steep slope** (2 steps, the steepest a tile can be; `slope`), never flat or gentle. Its high side is against what it stands on (the island, or the shelf behind it), so it leans away towards the water. About 35% (`tipChance`) lean towards one corner instead of straight out, so neighbours tilt different ways.
+- **Heights:** every point a shelf shares with the island (edges and diagonal corners) is at least 2 steps (`minDrop`) under the island there, measured at the shelf's high side. A shelf's low edge may now meet the water (`lowest: 0`, was 1 step above it). So shelves sit about 2 steps lower than the flat ones did, showing more cliff above them.
+- **Further steps outwards:** each one's high edge is 1 or 2 steps (`drop`, was 1 to 3) under the low edge of the shelf behind it. With steep slopes there is room for these only on taller cliffs.
+- **Art:** `tile-shelf` is now rough grey rock with jagged cracks (a dark line with a light lip) and loose chips, and no grass tufts. The near-side shelves always face away from the sun, so the light keeps them dark grey: they read as rock in shadow, not ground.
+- **Sides:** shelf sides use a new face style, `face-shelf`, the island's earth wall without the grass hanging over its top edge (a grass fringe on a shelf made it look like turf). Tried and dropped: a separate grey stone side, which came out almost black and stripy under the light.
+- The light's ground search now goes down to the surface (it stopped a quarter of a tile above it), so the lowest shelf corners are lit.
+- A falling ball disappears behind a shelf where it is below the tilted surface at that point (was the flat top).
+- Tests: `tests/shelves.test.ts` checks every shelf is a steep slope, leans away from the island, keeps 2 steps under it everywhere they touch, and that some tip to a corner.

@@ -15,7 +15,7 @@
  */
 import { ISLAND_DEPTH, SHELVES } from '../content/surroundings.ts';
 import { tileAt, type Course, type Tile } from '../sim/course.ts';
-import { shapeOf, type Corners } from '../sim/tileShape.ts';
+import { heightAt, shapeOf, type Corners } from '../sim/tileShape.ts';
 
 /** Tiles of room added on every side of the course for shelves. */
 export const PAD = 3;
@@ -24,7 +24,7 @@ export interface ShelfGround {
   /** The course to draw: real tiles moved by (PAD, PAD), plus the shelves. Never give it to the simulation. */
   readonly course: Course;
   readonly pad: number;
-  /** Shelf top height (steps) at a real-course tile, or null where there is no shelf. */
+  /** Shelf surface height (steps) at a point of the real course's grid, or null where there is no shelf. */
   readonly topAt: (x: number, y: number) => number | null;
   readonly count: number;
 }
@@ -69,17 +69,29 @@ const ORTHO = [
   [0, -1],
   [-1, 0],
 ] as const;
+const DIAG = [
+  [1, 1],
+  [1, -1],
+  [-1, 1],
+  [-1, -1],
+] as const;
+const AROUND = [...ORTHO, ...DIAG] as const;
 
 /**
- * The corners of tile t on the edge it shares with the tile at (dx, dy) from it.
- * Corners are [nw, ne, se, sw]; +x is se on screen, +y is sw.
+ * The grid points of tile (x, y)'s corners, in corner order [nw, ne, se, sw].
+ * +x is se on screen, +y is sw: nw is the point (x, y), se is (x + 1, y + 1).
  */
-function sharedEdge(t: Tile, dx: number, dy: number): [number, number] {
-  const [nw, ne, se, sw] = t.corners;
-  if (dy === 1) return [sw, se];
-  if (dx === 1) return [se, ne];
-  if (dy === -1) return [nw, ne];
-  return [nw, sw];
+const cornerPoints = (x: number, y: number): readonly (readonly [number, number])[] => [
+  [x, y],
+  [x + 1, y],
+  [x + 1, y + 1],
+  [x, y + 1],
+];
+
+/** The height of tile t at grid point (px, py), one of its four corners. */
+function heightAtPoint(t: Tile, px: number, py: number): number {
+  const i = px === t.x ? (py === t.y ? 0 : 3) : py === t.y ? 1 : 2;
+  return t.corners[i]!;
 }
 
 export function shelfGround(course: Course, seed: string): ShelfGround {
@@ -132,46 +144,103 @@ export function shelfGround(course: Course, seed: string): ShelfGround {
   };
   const open = (x: number, y: number) => inGrid(x, y) && !land(x, y) && outside[y * W + x] === 1 && !narrow(x, y);
 
-  // The first ring: open spots next to the island, low enough under every cliff they touch.
-  const top = new Map<number, number>();
-  const ring: number[] = [];
-  // Owner, 2026-12-08: anywhere from just above the surface up to minDrop under the cliff it touches,
-  // so tall cliffs get high shelves. Smooth noise keeps heights similar along a run, varied between runs.
+  // Placed shelves: index → corners.
+  const top = new Map<number, Corners>();
   const lowest = floor + SHELVES.lowest;
-  const highest = new Map<number, number>();
+  const rise = SHELVES.slope;
+
+  /**
+   * Owner, 2026-12-08 (sloped shelves): every shelf leans steeply away from what it stands
+   * against (the island, or the shelf behind it), so it reads as rock the ball would roll off.
+   * Its high corners are the ones touching that ground; a few lean towards one corner instead.
+   * Returns the corners with the top at height 0, or null where no shape fits (ground on
+   * opposite sides).
+   */
+  const shapeFor = (x: number, y: number, against: (nx: number, ny: number) => boolean): number[] | null => {
+    const pts = cornerPoints(x, y);
+    const high = pts.map(([px, py]) => AROUND.some(([dx, dy]) => against(x + dx, y + dy) && cornerPoints(x + dx, y + dy).some(([qx, qy]) => qx === px && qy === py)));
+    const count = high.filter(Boolean).length;
+    if (count === 0 || count === 4) return null;
+    let rel = high.map((h) => (h ? 0 : -rise));
+    // Variety: a straight lean sometimes tips towards one corner (one high, or three high).
+    if (count === 2 && SHELVES.tipChance > 0) {
+      const r = cellHash(s, x, y, 21);
+      const first = high.indexOf(true);
+      const second = high.lastIndexOf(true);
+      if (r < SHELVES.tipChance / 2) {
+        const keep = cellHash(s, x, y, 22) < 0.5 ? first : second;
+        rel = rel.map((_, i) => (i === keep ? 0 : -rise));
+      } else if (r < SHELVES.tipChance) {
+        // Raise the low corner next to one of the high ones.
+        const next = cellHash(s, x, y, 22) < 0.5 ? (second + 1) % 4 : (first + 3) % 4;
+        if (!high[next]) rel[next] = 0;
+      }
+    }
+    const min = Math.min(...rel);
+    return shapeOf(rel.map((v) => v - min) as unknown as Corners) ? rel : null;
+  };
+
+  /**
+   * The highest the top of a shelf of shape `rel` at (x, y) may be: each corner at least
+   * `gap(tile)` steps under every placed tile it touches (null: that tile sets no limit), and its low corners not under
+   * `lowest`. Null if it cannot fit.
+   */
+  const capFor = (x: number, y: number, rel: readonly number[], gap: (t: Tile) => number | null): number | null => {
+    let cap = Infinity;
+    const pts = cornerPoints(x, y);
+    for (const [dx, dy] of AROUND) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (!inGrid(nx, ny)) continue;
+      const n = tiles[ny * W + nx] ?? shelfTile(ny * W + nx);
+      const g = n && gap(n);
+      if (!n || g === null || g === undefined) continue;
+      for (const [k, [px, py]] of pts.entries()) {
+        if (cornerPoints(nx, ny).some(([qx, qy]) => qx === px && qy === py)) cap = Math.min(cap, heightAtPoint(n, px, py) - g - rel[k]!);
+      }
+    }
+    if (cap === Infinity) return null;
+    return cap + Math.min(...rel) >= lowest ? cap : null;
+  };
+  function shelfTile(i: number): Tile | null {
+    const c = top.get(i);
+    return c ? { x: i % W, y: Math.floor(i / W), surface: SHELVES.surface, corners: c, shape: shapeOf(c)!, base: Math.min(...c) } : null;
+  }
+  const place = (i: number, rel: readonly number[], h: number) => top.set(i, rel.map((v) => h + v) as unknown as Corners);
+  // Under the island by minDrop; shelves beside one (not behind it) set no limit.
+  const landGap = (t: Tile) => (t.surface === SHELVES.surface ? null : SHELVES.minDrop);
+
+  // The first ring: open spots next to the island.
+  const ring: { i: number; rel: number[]; cap: number }[] = [];
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
-      if (!open(x, y)) continue;
-      let cap = Infinity;
-      for (const [dx, dy] of ORTHO) {
-        const n = tiles[(y + dy) * W + x + dx];
-        if (!inGrid(x + dx, y + dy) || !n) continue;
-        cap = Math.min(cap, Math.min(...sharedEdge(n, -dx, -dy)) - SHELVES.minDrop);
-      }
-      if (cap === Infinity || cap < lowest) continue;
-      ring.push(y * W + x);
-      highest.set(y * W + x, cap);
+      if (!open(x, y) || !ORTHO.some(([dx, dy]) => land(x + dx, y + dy))) continue;
+      const rel = shapeFor(x, y, land);
+      if (!rel) continue;
+      const cap = capFor(x, y, rel, landGap);
+      if (cap !== null) ring.push({ i: y * W + x, rel, cap });
     }
   }
-  const heightFor = (i: number) => {
-    const cap = highest.get(i)!;
-    return lowest + Math.min(cap - lowest, Math.floor(noise(s, i % W, Math.floor(i / W), 2) * (cap - lowest + 1)));
+  // Owner, 2026-12-08: anywhere from as low as fits up to minDrop under the cliff, so tall cliffs
+  // get high shelves. Smooth noise keeps heights similar along a run, varied between runs.
+  const heightFor = (i: number, rel: readonly number[], cap: number) => {
+    const low = lowest - Math.min(...rel);
+    return low + Math.min(cap - low, Math.floor(noise(s, i % W, Math.floor(i / W), 2) * (cap - low + 1)));
   };
-  for (const i of lowestShare(ring, (i) => noise(s, i % W, Math.floor(i / W), 1), SHELVES.coverage)) top.set(i, heightFor(i));
+  for (const r of lowestShare(ring, (r) => noise(s, r.i % W, Math.floor(r.i / W), 1), SHELVES.coverage)) place(r.i, r.rel, heightFor(r.i, r.rel, r.cap));
   // Round the outside corners: a spot diagonal to the island joins when both spots beside it have shelves.
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       if (!open(x, y) || top.has(y * W + x) || ORTHO.some(([dx, dy]) => land(x + dx, y + dy))) continue;
-      for (const [dx, dy] of [
-        [1, 1],
-        [1, -1],
-        [-1, 1],
-        [-1, -1],
-      ] as const) {
-        if (!land(x + dx, y + dy)) continue;
-        const a = top.get(y * W + x + dx);
-        const b = top.get((y + dy) * W + x);
-        if (a !== undefined && b !== undefined) top.set(y * W + x, Math.min(a, b));
+      for (const [dx, dy] of DIAG) {
+        if (!land(x + dx, y + dy) || !top.has(y * W + x + dx) || !top.has((y + dy) * W + x) || top.has(y * W + x)) continue;
+        const rel = shapeFor(x, y, land);
+        const cap = rel && capFor(x, y, rel, landGap);
+        if (!rel || cap === null || cap === undefined) continue;
+        // No higher than the shelves beside it.
+        const beside = Math.min(Math.max(...top.get(y * W + x + dx)!), Math.max(...top.get((y + dy) * W + x)!));
+        const h = Math.min(heightFor(y * W + x, rel, cap), beside);
+        if (h + Math.min(...rel) >= lowest) place(y * W + x, rel, h);
       }
     }
   }
@@ -179,13 +248,12 @@ export function shelfGround(course: Course, seed: string): ShelfGround {
   const lonely = (i: number) => !ORTHO.some(([dx, dy]) => top.has(i + dy * W + dx) && inGrid((i % W) + dx, Math.floor(i / W) + dy));
   for (const i of [...top.keys()]) if (lonely(i)) top.delete(i);
 
-  // Further steps outwards (owner, 2026-12-08: up to SHELVES.rings in all), each 1 to 3 steps lower than
-  // the shelf behind it and never below SHELVES.lowest; lone ones are dropped.
-  let behind = new Map(top);
-  for (let ring = 2; ring <= SHELVES.rings; ring++) {
+  // Further steps outwards (owner, 2026-12-08: up to SHELVES.rings in all), each leaning away
+  // from the shelf behind it and 1 or 2 steps under its low edge; lone ones are dropped.
+  let behind = new Set(top.keys());
+  for (let r = 2; r <= SHELVES.rings; r++) {
     const spots: number[] = [];
-    for (const [i, h] of behind) {
-      if (h - SHELVES.drop[0] < lowest) continue;
+    for (const i of behind) {
       const x = i % W;
       const y = Math.floor(i / W);
       for (const [dx, dy] of ORTHO) {
@@ -196,29 +264,26 @@ export function shelfGround(course: Course, seed: string): ShelfGround {
         spots.push(j);
       }
     }
-    const next = new Map<number, number>();
-    for (const j of lowestShare(spots, (i) => noise(s, i % W, Math.floor(i / W), 3 + ring), SHELVES.nextStep)) {
+    const next = new Map<number, Corners>();
+    for (const j of lowestShare(spots, (i) => noise(s, i % W, Math.floor(i / W), 3 + r), SHELVES.nextStep)) {
       const x = j % W;
       const y = Math.floor(j / W);
-      // Lower than every shelf of the last step it stands in front of.
-      const tops = ORTHO.map(([dx, dy]) => behind.get((y + dy) * W + x + dx)).filter((v): v is number => v !== undefined);
-      const drop = SHELVES.drop[0] + Math.floor(cellHash(s, x, y, 7 + ring) * (SHELVES.drop[1] - SHELVES.drop[0] + 1));
-      const h = Math.max(lowest, Math.min(...tops) - drop);
-      if (h < Math.min(...tops)) next.set(j, h);
+      const rel = shapeFor(x, y, (nx, ny) => land(nx, ny) || top.has(ny * W + nx));
+      if (!rel) continue;
+      const drop = SHELVES.drop[0] + Math.floor(cellHash(s, x, y, 7 + r) * (SHELVES.drop[1] - SHELVES.drop[0] + 1));
+      const cap = capFor(x, y, rel, (t) => (t.surface === SHELVES.surface ? drop : SHELVES.minDrop));
+      if (cap !== null) next.set(j, rel.map((v) => cap + v) as unknown as Corners);
     }
     for (const j of [...next.keys()]) {
       const x = j % W;
       const y = Math.floor(j / W);
       if (!ORTHO.some(([dx, dy]) => next.has((y + dy) * W + x + dx))) next.delete(j);
     }
-    for (const [j, h] of next) top.set(j, h);
-    behind = next;
+    for (const [j, c] of next) top.set(j, c);
+    behind = new Set(next.keys());
   }
 
-  for (const [i, h] of top) {
-    const corners = [h, h, h, h] as unknown as Corners;
-    tiles[i] = { x: i % W, y: Math.floor(i / W), surface: SHELVES.surface, corners, shape: shapeOf(corners)!, base: h };
-  }
+  for (const i of top.keys()) tiles[i] = shelfTile(i);
   const shift = (p: { x: number; y: number }) => ({ x: p.x + PAD, y: p.y + PAD });
   const display: Course = { ...course, width: W, height: H, tiles, start: shift(course.start), exit: shift(course.exit), objects: [], rails: [], spawns: [], scenery: [] };
   return {
@@ -226,8 +291,8 @@ export function shelfGround(course: Course, seed: string): ShelfGround {
     pad: PAD,
     count: top.size,
     topAt: (x, y) => {
-      const t = tileAt(display, x + PAD, y + PAD);
-      return t && t.surface === SHELVES.surface ? t.base : null;
+      const t = tileAt(display, Math.floor(x) + PAD, Math.floor(y) + PAD);
+      return t && t.surface === SHELVES.surface ? heightAt(t.corners, t.shape, x - Math.floor(x), y - Math.floor(y)) : null;
     },
   };
 }

@@ -124,8 +124,10 @@ const LOOKS: Record<string, SurfaceLook> = {
   // Round 2a: plank bridge. Planks run one way, with dark gaps between them.
   // Milestone 8b: a trodden dirt path with small stones.
   path: { base: '#b08a58', pattern: (x, y) => (hash(x, y, 9) < 0.07 ? -1 : hash(x, y, 10) < 0.04 ? 1 : 0) },
-  // Natural edges, part B: a bare rock shelf below the cliffs, grey-brown with cracks and a few tufts.
-  shelf: { base: '#7a7068', pattern: (x, y) => (hash(x, y, 11) < 0.1 ? -1 : hash(x, y, 12) < 0.05 ? 1 : hash(x, y, 13) < 0.015 ? hex2('#4f8a3a') : 0) },
+  // Natural edges, part B: a bare rock shelf below the cliffs. Owner, 2026-12-08 (sloped shelves): darker
+  // than the course, rough and broken (cracks are drawn on top in drawRockCracks), no grass, so it never
+  // looks like somewhere to land.
+  shelf: { base: '#8e857c', pattern: (x, y) => (hash(x, y, 11) < 0.2 ? -1 : hash(x, y, 12) < 0.07 ? 1 : 0) },
   bridge: { base: '#a87840', pattern: (x, y) => ((x + 2 * y) % 8 === 0 ? -2 : hash(x, y, 7) < 0.1 ? -1 : 0) },
 };
 
@@ -135,6 +137,8 @@ function hex2(h: string): RGBA {
 
 const FACE_LOOKS: Record<string, string> = {
   'face-earth': '#8a5a34',
+  // The rock shelves' sides (owner, 2026-12-08): the same earth, drawn without grass on top.
+  'face-shelf': '#8a5a34',
   'face-sand': '#b08848',
   'face-ice': '#6aa8c8',
   'face-bumper': '#b02c2c',
@@ -219,7 +223,45 @@ function drawTile(surface: string, shape: ShapeId): Image {
   if (surface === 'spring' && shape === '0000') drawSpringPad(img);
   if (surface === 'spikes') drawSpikes(img, rel);
   if (surface === 'warp') drawWarpRing(img);
+  if (surface === 'shelf') drawRockCracks(img, shape);
   return img;
+}
+
+/**
+ * Broken rock (owner, 2026-12-08): a few jagged cracks, each a dark line with a light lip just
+ * above it, and some loose chips. Only drawn over the tile, never outside it. Fixed per shape.
+ */
+function drawRockCracks(img: Image, shape: ShapeId): void {
+  const salt = [...shape].reduce((a, c) => a * 3 + Number(c), 7);
+  const on = (x: number, y: number) => x >= 0 && y >= 0 && x < img.width && y < img.height && img.get(x, y)[3] > 0;
+  const shadeBy = (x: number, y: number, k: number) => {
+    const [r, g, b, a] = img.get(x, y);
+    img.set(x, y, [Math.max(0, Math.min(255, r + k)), Math.max(0, Math.min(255, g + k)), Math.max(0, Math.min(255, b + k)), a]);
+  };
+  for (let c = 0; c < 4; c++) {
+    let x = 4 + Math.floor(hash(c, salt, 31) * 24);
+    let y = 4 + Math.floor(hash(c, salt, 32) * 16);
+    const dir = hash(c, salt, 33) < 0.5 ? 1 : -1;
+    const len = 5 + Math.floor(hash(c, salt, 34) * 7);
+    for (let k = 0; k < len; k++) {
+      if (on(x, y)) shadeBy(x, y, -46);
+      if (on(x, y - 1) && !(k > 0 && hash(k, c, salt) < 0.3)) shadeBy(x, y - 1, 22);
+      x += dir;
+      // Jagged: mostly along the tile's slant, sometimes a step down or up.
+      const r = hash(k, c + 9, salt);
+      if (r < 0.4) y += 1;
+      else if (r < 0.55) y -= 1;
+    }
+  }
+  for (let k = 0; k < 6; k++) {
+    const x = Math.floor(hash(k, salt, 41) * img.width);
+    const y = Math.floor(hash(k, salt, 42) * img.height);
+    if (on(x, y) && on(x + 1, y) && on(x, y + 1)) {
+      shadeBy(x, y, 30);
+      shadeBy(x + 1, y, 10);
+      shadeBy(x, y + 1, -34);
+    }
+  }
 }
 
 /** Inverse of the flat diamond projection: frame pixel → (u, v) inside the tile. */

@@ -2071,7 +2071,7 @@ export class CourseScene extends Phaser.Scene {
       .setDepth(depth)
       .setAlpha(isImmune(this.play) && Math.floor(this.time.now / 70) % 2 ? 0.35 : 1);
     // Natural edges, part B: a ball falling off the edge drops behind the rock shelves, never onto them.
-    const shelfTop = this.shelves?.topAt(tx, ty);
+    const shelfTop = this.shelves?.topAt(b.x, b.y);
     if (shelfTop !== null && shelfTop !== undefined && b.z < shelfTop * STEP_HEIGHT) this.ballImg.setAlpha(0);
     if (g && g.h <= b.z + 0.01 && !inWater) {
       const sp = project(b.x, b.y, g.h / STEP_HEIGHT);

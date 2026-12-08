@@ -974,6 +974,38 @@
         8
       ]
     },
+    "face-shelf-left": {
+      "file": "sprites/face-shelf-left.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "capA",
+        "capB",
+        "capA2",
+        "capB2"
+      ],
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    "face-shelf-right": {
+      "file": "sprites/face-shelf-right.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "capA",
+        "capB",
+        "capA2",
+        "capB2"
+      ],
+      "anchor": [
+        0,
+        8
+      ]
+    },
     "arrow": {
       "file": "sprites/arrow.png",
       "frameWidth": 32,
@@ -10741,6 +10773,38 @@
         8
       ]
     },
+    "face-shelf-left@bog": {
+      "file": "sprites/face-shelf-left@bog.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "capA",
+        "capB",
+        "capA2",
+        "capB2"
+      ],
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    "face-shelf-right@bog": {
+      "file": "sprites/face-shelf-right@bog.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "capA",
+        "capB",
+        "capA2",
+        "capB2"
+      ],
+      "anchor": [
+        0,
+        8
+      ]
+    },
     "rock@bog": {
       "file": "sprites/rock@bog.png",
       "frameWidth": 20,
@@ -11930,6 +11994,38 @@
     },
     "face-wood-right@thornwood": {
       "file": "sprites/face-wood-right@thornwood.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "capA",
+        "capB",
+        "capA2",
+        "capB2"
+      ],
+      "anchor": [
+        0,
+        8
+      ]
+    },
+    "face-shelf-left@thornwood": {
+      "file": "sprites/face-shelf-left@thornwood.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "capA",
+        "capB",
+        "capA2",
+        "capB2"
+      ],
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    "face-shelf-right@thornwood": {
+      "file": "sprites/face-shelf-right@thornwood.png",
       "frameWidth": 16,
       "frameHeight": 16,
       "frames": [
@@ -13147,6 +13243,38 @@
         8
       ]
     },
+    "face-shelf-left@underground": {
+      "file": "sprites/face-shelf-left@underground.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "capA",
+        "capB",
+        "capA2",
+        "capB2"
+      ],
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    "face-shelf-right@underground": {
+      "file": "sprites/face-shelf-right@underground.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "capA",
+        "capB",
+        "capA2",
+        "capB2"
+      ],
+      "anchor": [
+        0,
+        8
+      ]
+    },
     "rock@underground": {
       "file": "sprites/rock@underground.png",
       "frameWidth": 20,
@@ -14350,6 +14478,38 @@
         8
       ]
     },
+    "face-shelf-left@starfall": {
+      "file": "sprites/face-shelf-left@starfall.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "capA",
+        "capB",
+        "capA2",
+        "capB2"
+      ],
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    "face-shelf-right@starfall": {
+      "file": "sprites/face-shelf-right@starfall.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "capA",
+        "capB",
+        "capA2",
+        "capB2"
+      ],
+      "anchor": [
+        0,
+        8
+      ]
+    },
     "rock@starfall": {
       "file": "sprites/rock@starfall.png",
       "frameWidth": 20,
@@ -15539,6 +15699,38 @@
     },
     "face-wood-right@spooky": {
       "file": "sprites/face-wood-right@spooky.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "capA",
+        "capB",
+        "capA2",
+        "capB2"
+      ],
+      "anchor": [
+        0,
+        8
+      ]
+    },
+    "face-shelf-left@spooky": {
+      "file": "sprites/face-shelf-left@spooky.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "capA",
+        "capB",
+        "capA2",
+        "capB2"
+      ],
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    "face-shelf-right@spooky": {
+      "file": "sprites/face-shelf-right@spooky.png",
       "frameWidth": 16,
       "frameHeight": 16,
       "frames": [
