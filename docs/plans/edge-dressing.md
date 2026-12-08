@@ -1,0 +1,137 @@
+# Edge dressing: design sheet
+
+**Status: waiting for the owner's sign-off. Nothing on this sheet is built yet.**
+
+## 1. The idea (owner, 2026-12-08)
+
+After the sloped rock shelves (`docs/plans/natural-edges.md` section 8.2), the owner asked what more could make the island's edges feel natural and interesting, and whether generated decoration should be added. Claude suggested six things. The owner chose all except animated wildlife and splashes ("Let's do all suggestions except for 3"):
+
+1. **Cliff-face details:** moss, hanging roots, vines.
+2. **Rocks out in the sea:** spires and half-sunk boulders off the coast.
+3. ~~Life at the water's edge (splashes, seabirds, jumping fish)~~: **not now** (owner).
+4. **Things on the shelves:** seaweed, tide pools, driftwood, pebbles.
+5. **Waterfalls:** water spilling out of the cliff below a pond.
+6. **Theme versions** of all of the above.
+
+### The guiding rule
+
+Decoration looks natural when it has a reason to be where it is. Every item below has a placement rule tied to its surroundings (roots under trees, moss low down where the spray reaches, waterfalls under ponds). None of them is sprinkled evenly at random.
+
+### What must stay true (all items)
+
+- **Display only.** Nothing here is part of the course. The ball, physics, enemies, the generator and the course checker never see any of it. Going off the edge plays exactly as today.
+- **Never on the course,** never shaped or placed like an obstacle, an enemy or somewhere to land. Sea rocks are pointed or clearly sunk; nothing stands on the course's own tiles.
+- **Fixed by the course seed** (same course, same look, every time), from a hash, never the clock, like the shelves.
+- **Courses only:** generated courses and run courses, the same places that get shelves. Not boss arenas, not hand-built places (owner, 2026-12-08, for shelves: those will be redesigned by hand).
+- **Content is data:** kinds, chances and limits live in `src/content/` (a new `src/content/dressing.ts`). Adding a new kind of decoration does not need logic changes.
+- **Art is swappable:** placeholder art made by `tools/make-placeholder-art.ts`, all original, referred to by sprite id through the manifest. A drawn file in `art/drawn/` replaces any of it.
+- **A switch to compare:** "Edge dressing" in the U panel, or `?dressing=0` in the address, turns all of it off.
+
+## 2. Cliff-face details (item 1)
+
+The organic wall system (`src/render/walls.ts`) already has a **details** layer, painted over the soil and rocks. It is supported but has no art. Today a layer is picked at random for each edge; this adds placement rules on top.
+
+| Detail | Where it may go | Chance there | Look |
+|---|---|---|---|
+| **Hanging roots** | An outer cliff edge whose top tile has a tree on it, or a tree right next to it | 70% | Thin brown roots hanging from the top edge, 2 to 5 steps down, a few loose ends |
+| **Moss streaks** | The lower part of any outer cliff: the bottom 3 steps above the surface (where the spray reaches), and shelf sides | 20% of edges | Dark green streaks and patches, densest near the bottom, thinning upwards |
+| **Vines** | Tall outer cliffs only (6 steps or more from top to surface) | 15% of edges | 1 or 2 leafy vines hanging from the top edge, up to two-thirds of the way down |
+
+- An edge gets at most one detail. Roots win over vines, and vines win over moss.
+- Shelf sides get moss only (no roots or vines: nothing grows on top of them).
+- **Starting numbers** (`DRESSING.walls` in `src/content/dressing.ts`): `rootsChance: 0.7`, `mossChance: 0.2`, `mossBand: 3`, `vineChance: 0.15`, `vineMinHeight: 6`.
+- **Art:** 2 looks each of roots, moss and vines, as wall textures for the left and right faces (the same format as the rock layers).
+
+## 3. Rocks in the sea (item 2)
+
+Loose rocks in the surface around the island, a little way off the coast. They are **sprites** (like scenery), not tiles, so they can have pointed tops and need no tile shapes.
+
+| Kind | Where | Look | Size on screen |
+|---|---|---|---|
+| **Spire** | 2 to 4 tiles out from the island or its shelves | A tall, jagged, pointed sea stack, darker at the waterline, with a foam ring at its foot | 12 to 16 px wide, 24 to 40 px tall |
+| **Boulder** | 1 to 4 tiles out | A half-sunk rounded rock, just breaking the surface, foam round it | 10 to 16 px wide, 6 to 10 px tall |
+
+- **Never in front of the course.** A tall spire could hide the ball or the course edge. **Default:** spires only off the two far sides of the island (up the screen: the -x and -y sides, where the island is in front of them); boulders, which are low, anywhere.
+- **In groups:** 1 to 3 rocks together, a spire usually with a boulder or two beside it.
+- **How many:** about 3 groups per 100 tiles of coastline (`groupsPer100: 3`), at most 8 groups per course.
+- **Not** in channels narrower than 4 tiles between parts of the island (`minChannel`, the same rule as the shelves), so they never look like stepping stones across a gap.
+- **Not** within 1 tile of another rock group, or of the island or its shelves.
+- The foam ring moves gently (2 frames, the same breathing as the foam at the cliff base).
+- **Starting numbers** (`DRESSING.seaRocks`): `distance: [1, 4]`, `spireDistance: [2, 4]`, `groupsPer100: 3`, `maxGroups: 8`, `groupSize: [1, 3]`, `spireShare: 0.4`.
+- **Art:** 2 spire looks, 3 boulder looks.
+
+## 4. Things on the shelves (item 4)
+
+Small sprites on the sloped shelf tops, drawn at the shelf's surface (like scenery on a slope).
+
+| Kind | Where | Weight | Look |
+|---|---|---|---|
+| **Seaweed** | Shelves whose low edge is within 1 step of the surface (wet) | 4 | Dark green-brown fronds draped down the slope towards the water |
+| **Tide pool** | Wet shelves (as seaweed), and only on shelves that lean straight out (2 high corners), so the pool looks level | 2 | A small dark pool with a bright rim and a pebble or two |
+| **Pebbles** | Any shelf | 3 | A few grey and pale stones |
+| **Driftwood** | Any shelf | 1 | A short grey-white branch lying across the slope |
+
+- **How many:** 25% of shelf tiles get one (`shelfChance: 0.25`), picked by the weights among the kinds allowed there. At most one per shelf tile.
+- Never on a shelf right under a waterfall (section 5): that one gets the splash instead.
+- **Art:** 1 look each to start (pebbles can reuse the existing `scenery-pebbles` look, recoloured to grey).
+- **Starting numbers** (`DRESSING.shelves`): `shelfChance: 0.25`, `weights: { seaweed: 4, pool: 2, pebbles: 3, driftwood: 1 }`, `wetWithin: 1`.
+
+## 5. Waterfalls (item 5)
+
+**A catch first:** generated ponds never touch the island's edge (Part A keeps a tile of ground round them), and moving the water to the edge would change the course. So the waterfall does not pour over the top. It **springs out of the cliff face** partway down, below a pond that is close to the edge, as if the water seeps through the rock. That keeps it display only, and it still has an obvious reason to be there.
+
+- **Where:** an outer cliff edge with a pond tile within 2 tiles of its top tile, in a straight line inland.
+- **What:** a narrow stream (6 to 8 px wide) coming out of the cliff 1 to 2 steps below the top, falling to the surface with foam and mist at the bottom. If a shelf is below, it lands on the shelf, and a smaller trickle runs off the shelf's low edge.
+- **Animation:** 4 frames of falling water, looping; the foam at the bottom breathes like the cliff-base foam.
+- **How many:** at most 2 per course (`maxPerCourse: 2`), never on neighbouring edges. Picked among the allowed edges by the seed.
+- **Starting numbers** (`DRESSING.waterfalls`): `pondWithin: 2`, `startBelowTop: [1, 2]`, `maxPerCourse: 2`.
+- **Art:** the stream (left and right face versions, as a tall repeating texture so it fits any cliff height), the foam at its foot, the trickle off a shelf.
+
+## 6. Theme versions (item 6)
+
+Every theme gets every item. To keep the art work sensible, the four main themes get their own shapes; the rest use recolours (the way every sprite is themed today).
+
+| Theme | Cliff details | Sea rocks | Shelf things | Waterfalls |
+|---|---|---|---|---|
+| day | roots, moss, vines (as above) | grey rock spires and boulders, white foam | seaweed, tide pools, pebbles, driftwood | clear blue-white water |
+| bog | roots, **hanging moss strands** in place of vines, slime-green moss | **dead tree snags** and **reed clumps** in place of spires; mossy boulders; mud ring | **reeds** in place of seaweed, **mud pools**, pebbles, rotten logs | murky green-brown water |
+| thornwood | roots, dark moss, **thorny creepers** in place of vines | **giant thorn spikes** in place of spires; boulders wrapped in bramble | **thorny twigs**, dead leaves, pebbles, dark wood | dark, almost black water |
+| starfall | **glowing lichen** in place of moss, roots, **star-flower vines** | **floating crystal shards** in place of spires (no foam: a cloud wisp ring); cloud-wreathed boulders | **crystal shards**, stardust pools, pebbles | **falling stardust** pouring into the clouds |
+| night | day art (night is the day art darkened by the light, as today) | | | |
+| underground, spooky | recolours of the day art (as every sprite is themed today) | | | |
+
+Theme versions are built alongside each item: day first, then the other three main themes.
+
+## 7. Questions for the owner (each has a default)
+
+1. **Tall sea spires only behind the island** (never between the camera and the course), with low boulders anywhere? **Default: yes.**
+2. **How busy:** about 3 rock groups per 100 coastline tiles (max 8), 25% of shelves dressed, at most 2 waterfalls per course? **Default: yes, then tune after playtesting.**
+3. **Waterfalls springing out of the cliff below ponds** (section 5), since the water cannot reach the edge without changing the course? **Default: yes.**
+4. **Hand-built courses and places** get none of this (as with the shelves)? **Default: yes, courses only.**
+5. **Underground and spooky** get recolours only, not their own shapes? **Default: yes.**
+
+## 8. Build order once signed off
+
+Each step goes on the test bench for a playtest before the next one, unless the owner says to carry on.
+
+1. **Cliff details** (section 2), day theme. Fewest new parts: the wall details layer already exists.
+2. **Shelf things** (section 4), day theme.
+3. **Sea rocks** (section 3), day theme.
+4. **Waterfalls** (section 5), day theme.
+5. **Theme versions** (section 6) for bog, thornwood and starfall, then the recolours.
+
+## 9. Tests (planned)
+
+- Same course and seed give the same dressing; the course object the game plays is unchanged (as `tests/shelves.test.ts` does for shelves).
+- Roots only under or beside trees; moss only in the bottom band or on shelf sides; vines only on tall cliffs; at most one detail per edge.
+- Sea rocks: never on or within 1 tile of the island or a shelf, never in a narrow channel, spires only off the far sides, group and course limits kept.
+- Shelf things only on shelves, wet kinds only on wet shelves, tide pools only on straight-leaning shelves, at most one per tile.
+- Waterfalls only below a pond within 2 tiles, at most 2 per course, never on neighbouring edges.
+- With the switch off, the drawing is exactly as today.
+
+## 10. Things the owner will be asked to playtest
+
+- Does anything look like an obstacle, an enemy or somewhere to land?
+- Is it too busy, or too sparse, at play zoom?
+- Does any of it pull your eye while aiming?
+- Does each theme's set feel like it belongs in that theme?

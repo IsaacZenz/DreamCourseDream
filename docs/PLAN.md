@@ -398,3 +398,4 @@ Controller support; desktop packaging; open-world mode; daily seed. (Endless mod
 - 2026-12-08 — Test build updated (same private link, "DreamCourseDream M8 Build") with the higher, more varied shelves.
 - 2026-12-08 — Owner: shelves sloped so they never look like somewhere to land. Every shelf is a steep slope leaning towards the water (some tip to a corner), in rough cracked rock with no grass; shelf sides have no grass fringe (sheet section 8.2). Also gave the slow "busier towards the end" test more time (it timed out on a busy machine). 746 tests pass.
 - 2026-12-08 — Test build updated (same private link, "DreamCourseDream M8 Build") with the sloped, rough shelves.
+- 2026-12-08 — Owner: add edge dressing (cliff moss, roots and vines; sea rocks; shelf seaweed, pools, pebbles, driftwood; waterfalls; theme versions), not wildlife. Design sheet `docs/plans/edge-dressing.md` written; waiting for the owner's sign-off before building.
