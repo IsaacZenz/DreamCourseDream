@@ -53,7 +53,7 @@ Loose rocks in the surface around the island, a little way off the coast. They a
 
 - **Never in front of the course.** A tall spire could hide the ball or the course edge. **Default:** spires only off the two far sides of the island (up the screen: the -x and -y sides, where the island is in front of them); boulders, which are low, anywhere.
 - **In groups:** 1 to 3 rocks together, a spire usually with a boulder or two beside it.
-- **How many:** about 3 groups per 100 tiles of coastline (`groupsPer100: 3`), at most 8 groups per course.
+- **How many:** about 3 groups per 100 tiles of coastline (`groupsPer100: 3`), at most 8 groups per course. **Owner, 2026-12-08: doubled to 6 and 16** (section 14.1).
 - **Not** in channels narrower than 4 tiles between parts of the island (`minChannel`, the same rule as the shelves), so they never look like stepping stones across a gap.
 - **Not** within 1 tile of another rock group, or of the island or its shelves.
 - The foam ring moves gently (2 frames, the same breathing as the foam at the cliff base).
@@ -176,3 +176,7 @@ The owner said "Proceed" after step 2 went on the test build.
 - `src/render/CourseScene.ts`: draws them standing in the surface at the waterline, sorted with the tiles, and breathes their foam with the cliff-base foam (only when animated surroundings are on).
 - **Art:** `sea-spire-1` and `-2` (16 x 40, a craggy stack with a broken top, rock ledges, wet dark foot) and `sea-boulder-1` to `-3` (16 x 12, only the top half above the water), each with two foam frames (`idle`, `idle~1`), recoloured per theme. **Changed while building:** the first spires were plain and ended in a thin needle, and the boulders were only 3 pixels tall; both were redrawn bolder, with an outline and rock ledges.
 - Tests: in `tests/dressing.test.ts`.
+
+### 14.1 Owner, 2026-12-08: more rocks
+
+After playing step 3: "Could probably be more rocks." Doubled: 6 groups per 100 tiles of coastline (`groupsPer100`, was 3), at most 16 per course (`maxGroups`, was 8). A large course now gets about 15 groups (25 to 30 rocks, 5 to 8 of them spires). Everything else is unchanged.

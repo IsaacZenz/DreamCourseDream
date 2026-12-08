@@ -91,8 +91,9 @@ export const DRESSING = {
   seaRocks: {
     distance: [1, 4],
     spireDistance: [2, 4],
-    groupsPer100: 3,
-    maxGroups: 8,
+    // Owner, 2026-12-08: "could probably be more rocks" (was 3 per 100 and at most 8).
+    groupsPer100: 6,
+    maxGroups: 16,
     groupSize: [1, 3],
     spireShare: 0.4,
     minChannel: 4,
