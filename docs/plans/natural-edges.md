@@ -1,6 +1,6 @@
 # Natural edges: design sheet
 
-**Status: waiting for the owner's sign-off (written 2026-12-07). Nothing on this sheet is built yet.**
+**Status: signed off by the owner (2026-12-08) with the changes in section 6. Part A built the same day (section 7); waiting for the owner's playtest. Part B waits for that playtest.**
 
 ## 1. The idea (owner, 2026-12-07)
 
@@ -38,6 +38,7 @@ After an area's rectangle is built, its outline is **worn away**: corners are ro
 | Round the corners | Each corner of the area that faces open air loses a quarter-circle of tiles (pixel-art rounding). | radius 2 to 4 tiles, random per corner (`cornerRadius: [2, 4]`) |
 | Wobble the edges | Each open side gets a smooth in-and-out pattern: a random depth is chosen every few tiles and smoothly blended between. The side is eaten in by that many tiles. | depth 0 to 2 tiles (`edgeDepth: [0, 2]`); a new depth every 3 to 5 tiles (`edgeWavelength: [3, 5]`) |
 | Safety limit | If wearing would leave an area with less than this share of its tiles, the wobble is made shallower and tried again, and finally skipped. | keep at least 80% (`minKeep: 0.8`) |
+| Some stay sharp (owner, 2026-12-08) | Not every edge is worn: a whole area can keep its rectangle, a side can stay straight, a corner can stay square. | whole area 10% (`plainAreaChance: 0.1`), straight side 20% (`straightSideChance: 0.2`), square corner 25% (`squareCornerChance: 0.25`) |
 
 **A better method than random holes:** removing tiles at random looks moth-eaten, not natural. The smooth pattern gives bays and points like a real coastline. That is why the depth is chosen every few tiles and blended, not chosen per tile.
 
@@ -54,8 +55,8 @@ A tile is kept if any of these is true:
 
 1. Areas, passages and the trail are laid out (as today).
 2. Side pockets are added (as today).
-3. **New: outlines are worn away**, keeping everything in 2.2.
-4. Set pieces, trees and interior rails are placed (as today). They already refuse spots next to a missing tile, so they work around the bays without changes.
+3. Set pieces and trees are placed (as today).
+4. **New: outlines are worn away**, keeping everything in 2.2 and the set pieces, trees and drawbridge switches with a tile of plain ground round them. *(Changed while building, 2026-12-08: the sheet first had this before the set pieces, but a moat spans its whole area almost to the edges, so wearing first would have blocked nearly every moat.)*
 5. **Changed: edge treatment** (rails, low rims, bare drops) follows the **real outline**, not the rectangle's side:
    - **Rails** follow the outline tile by tile, turning a rounded corner with a diagonal piece. Rails are already lines through tile centres, and diagonal pieces are already allowed (interior rails use them).
    - **Low rims** raise the edge tiles along the outline, as today.
@@ -81,13 +82,13 @@ outline: {
 ### 2.5 Side effects to know about
 
 - **Every seed gives a different course than before.** Set pieces and enemies land in different spots because the ground has changed. A run saved mid-way before this update would regenerate different courses when continued.
-- **Areas get about 10% smaller** on average (at most 20%). If courses then feel cramped, raise `areaSize` in `src/content/run.ts` by 1. **Default: leave it as it is and see.**
-- **Out of scope:** towns, the crossroads, the cache and boss arenas keep their current shapes. **Default: courses first, other places later if the owner likes the result.**
+- **Areas get about 10% smaller** on average (at most 20%). If courses then feel cramped, raise `areaSize` in `src/content/run.ts` by 1. **Owner, 2026-12-08: playtest first, then decide.**
+- **Out of scope (owner, 2026-12-08):** courses only. Towns, the crossroads, the cache and boss arenas will be redesigned by hand later.
 
 ### 2.6 Tests to add
 
 - The same seed gives the same outline twice (determinism).
-- With `enabled: false`, courses are tile-for-tile the same as today's generator.
+- With `enabled: false`, every area is a full rectangle. *(Also checked once by hand while building: with `enabled: false`, 120 courses, including late-region ones with moats, came out byte-for-byte identical to the generator before this change.)*
 - Over many seeds: no start, exit, passage, pocket, set piece or tree tile is ever removed; every area keeps at least 80%; every course still passes the validator; the rejection rate does not rise noticeably. The rate is reported in the test output.
 - Rails along a worn edge lie only on edge tiles, and every rail piece is straight or diagonal.
 
@@ -147,6 +148,22 @@ Each has a default that will be used if the owner signs off without changing it.
 | Q4 | Should areas grow a little to make up for the lost tiles? | No: playtest first, then raise `areaSize` if needed |
 | Q5 | Build Part B straight after Part A, or wait for a playtest of A? | Wait for a playtest of A |
 
-## 6. Sign-off
+## 6. Sign-off (owner, 2026-12-08)
 
-*(to be filled in by the owner)*
+| # | Owner's answer |
+|---|---|
+| Q1 | The default (0 to 2 tiles, corners 2 to 4), **and some edges and areas should stay sharp, just not all of them.** Added as `plainAreaChance`, `straightSideChance` and `squareCornerChance` (section 2.1). |
+| Q2 | Courses only. The other places will be redesigned by hand in the future. |
+| Q3 | Shelves catching the ball was fine with the owner "if it's not going to make it more complicated". It would: shelves would have to be real ground (validator and bot changes), and a ball on a shelf 2 or more steps below the edge could not climb back (climb limit 2 steps), so it would need a rescue rule. **So shelves stay display only.** |
+| Q4 | Yes to growing areas if needed, but playtest first. |
+| Q5 | Wait for a playtest of Part A before building Part B. |
+
+## 7. Built (2026-12-08): Part A
+
+- `src/gen/outline.ts`: wears one area (corner rounding, smooth bays, tidy-up of one-tile slots and spurs, the 80% and one-piece checks).
+- `src/gen/journey.ts`: calls it after the set pieces; the edge pass (rails, rims, bare drops) now follows the real outline, joining a run diagonally where the outline steps one tile in or out. On a plain rectangle it gives exactly the old runs.
+- `src/content/gen.ts`: the numbers, in `GEN.outline`.
+- Testing aid: add `&edges=0` to a generated test course's address to get the old rectangular areas, to compare. (The two will usually be different courses, since the course checker may accept a different attempt.)
+- Tests: `tests/outline.test.ts`. Also, the "busier towards the end" test in `tests/gen.test.ts` now uses its own sample of 480 courses: its margin is a few percent and the old 160-course sample tied (244 to 244) after this change, though over 800 courses the rule holds as well as before (1,260 to 1,156 enemies).
+- Measured: areas keep 89% of their tiles on average. The share of generator attempts accepted is unchanged (40 courses needed 90 attempts with and without worn edges, none fell back to the safe course).
+- Fixed on the way: a generated test course (`?course=generated`) crashed on its loading screen, because it drew the hero before the course's play existed. This crash was already in the game before this change.

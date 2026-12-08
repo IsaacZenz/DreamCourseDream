@@ -297,6 +297,7 @@ Build in Milestone 4, alongside the other contact rules and obstacles.
 - A Mole can never burrow underneath it.
 - Pieces run along the grid and at 45°.
 - Pressing the bounce-boost key at the moment the ball hits a rail gives a stronger bounce.
+- **Owner, 2026-12-08 (natural edges, `docs/plans/natural-edges.md`):** edge rails follow the course's worn, rounded outline, turning its stepped corners with 45° pieces.
 
 Numbers and the remaining details are in `docs/plans/milestone-5b.md`.
 
@@ -511,6 +512,7 @@ Build in Milestone 3.
 - **Prices:** gear by rarity 10, 15, 25, 35, 50, 70 (owner, 2026-11-15; see `docs/plans/milestone-6.md` section 5.2), stat boost 12 rising by 6, heal 10, first reroll 3.
 - **Budget:** each course has a difficulty budget that rises with each node and jumps after each boss. Enemies, traits, obstacles and hazards each cost budget.
 - **Owner, 2026-11-17: size and toughness scale separately in every region** (DESIGN.md section 10). Course size (areas per journey, area size), threat budget and enemy toughness (region modifiers) are three dials set per region; see `docs/plans/milestone-7.md` section 7.4.
+- **Owner, 2026-12-08: natural course outlines** (sheet `docs/plans/natural-edges.md`, signed off). Courses' areas are worn from rectangles into rounded, bayed outlines, with some areas, sides and corners left sharp. Areas keep about 89% of their tiles; whether to raise `areaSize` to make up for it is left to the owner's playtest. Courses only: other places will be redesigned by hand.
 - **Owner, 2026-11-19 (Milestone 8 round 1):** region three has 4 to 7 areas; a hard course never has more areas than its region's maximum; from region three on the course check's bot also wears Giant's Knuckle, Bastion Plate and Pocket Watch, and has max shots +1 and max health +1 more (sheet section 15a).
 - **Owner, 2026-11-21: regions two and three step up from region one more gently** (region one unchanged: 2 to 5 areas, +1 every 2 nodes, areas 8 to 14 tiles). Region two: 3 to 5 areas, +1 every 3 nodes, areas 8 to 15 tiles. Region three (and endless): 4 to 6 areas, +1 every 3 nodes, areas 9 to 15 tiles. Hard courses still get one area more, never past the maximum.
 - **Owner, 2026-11-18: the course check is relaxed.** The bot plays with a par kit per region (region 1 a fresh ball; region 2 max shots +1, hit damage +1, shot power +10%; region 3 also max shots +2 in all, shot power +20%, max health +2), needs 1 health left, and has 1.5 times the shot limit.
