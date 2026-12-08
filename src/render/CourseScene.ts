@@ -74,6 +74,7 @@ import { LAST_REGION } from '../content/run';
 import { gearBoxes, getPanel, getTuning, preloadAssets, shared } from './shared';
 import { WallPainter } from './wallAtlas';
 import { shelfGround, type ShelfGround } from './shelves';
+import { DRESSING } from '../content/dressing';
 import { CourseLights } from './atmosphere/courseLights';
 import { buildDrawList, bumpTopDepth, courseBounds, DEPTH_PER_DIAGONAL, groundBump, HALF_H, horizonPeak, islandEdges, objectLooks, pickTile, project, tileDepth, tileVariant, type Placement } from './iso';
 import { Surroundings } from './surroundings';
@@ -1269,11 +1270,15 @@ export class CourseScene extends Phaser.Scene {
   private drawGround(course: Course): void {
     // The same course always gets the same walls: generated and run courses by their seed, hand-built ones by name.
     const seed = this.runMode || this.isGenerated ? this.seed : course.name;
-    this.walls = getPanel().organicWalls ? new WallPainter(this, manifest, { seed, theme: this.artTheme, overhang: getPanel().wallOverhang }) : null;
-    const wantShelves = getPanel().cliffShelves && ((this.runMode && !session.run?.current?.arena) || this.isGenerated);
-    this.shelves = wantShelves ? shelfGround(course, seed) : null;
+    // Shelves and edge dressing: generated and run courses only (not boss arenas or hand-built courses).
+    const courseOnly = (this.runMode && !session.run?.current?.arena) || this.isGenerated;
+    this.shelves = getPanel().cliffShelves && courseOnly ? shelfGround(course, seed) : null;
     // The shelves' drawing copy of the course is moved `pad` tiles in; move each placement back.
     const pad = this.shelves?.pad ?? 0;
+    // Edge dressing (owner, 2026-12-08): roots hang under trees, so the wall painter needs to know where they stand.
+    const rootsUnder: readonly string[] = DRESSING.walls.roots.under;
+    const dressing = getPanel().edgeDressing && courseOnly ? { trees: new Set(course.objects.filter((o) => rootsUnder.includes(o.id)).map((o) => `${o.x},${o.y}`)) } : null;
+    this.walls = getPanel().organicWalls ? new WallPainter(this, manifest, { seed, theme: this.artTheme, overhang: getPanel().wallOverhang, dressing }) : null;
     const back = (p: Placement): Placement =>
       pad ? { ...p, y: p.y - 2 * pad * HALF_H, depth: p.depth - 2 * pad * DEPTH_PER_DIAGONAL, tile: { x: p.tile.x - pad, y: p.tile.y - pad } } : p;
     const ground = this.shelves?.course ?? course;

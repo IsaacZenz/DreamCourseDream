@@ -4234,7 +4234,13 @@
         "wall-earth-rocks-sparse-2",
         "wall-earth-rocks-sparse-3",
         "wall-earth-soil-1",
-        "wall-earth-soil-2"
+        "wall-earth-soil-2",
+        "wall-earth-roots-1",
+        "wall-earth-roots-2",
+        "wall-earth-vines-1",
+        "wall-earth-vines-2",
+        "wall-earth-moss-1",
+        "wall-earth-moss-2"
       ],
       "anchor": [
         0,
@@ -4249,7 +4255,13 @@
         128,
         128,
         128,
-        128
+        128,
+        20,
+        20,
+        40,
+        40,
+        12,
+        12
       ]
     },
     "wall-sheet-right": {
@@ -4265,7 +4277,13 @@
         "wall-earth-rocks-sparse-2",
         "wall-earth-rocks-sparse-3",
         "wall-earth-soil-1",
-        "wall-earth-soil-2"
+        "wall-earth-soil-2",
+        "wall-earth-roots-1",
+        "wall-earth-roots-2",
+        "wall-earth-vines-1",
+        "wall-earth-vines-2",
+        "wall-earth-moss-1",
+        "wall-earth-moss-2"
       ],
       "anchor": [
         0,
@@ -4280,7 +4298,13 @@
         128,
         128,
         128,
-        128
+        128,
+        20,
+        20,
+        40,
+        40,
+        12,
+        12
       ]
     },
     "armadillo-gameplay": {
@@ -10965,7 +10989,13 @@
         "wall-earth-rocks-sparse-2",
         "wall-earth-rocks-sparse-3",
         "wall-earth-soil-1",
-        "wall-earth-soil-2"
+        "wall-earth-soil-2",
+        "wall-earth-roots-1",
+        "wall-earth-roots-2",
+        "wall-earth-vines-1",
+        "wall-earth-vines-2",
+        "wall-earth-moss-1",
+        "wall-earth-moss-2"
       ],
       "anchor": [
         0,
@@ -10980,7 +11010,13 @@
         128,
         128,
         128,
-        128
+        128,
+        20,
+        20,
+        40,
+        40,
+        12,
+        12
       ]
     },
     "wall-sheet-right@bog": {
@@ -10996,7 +11032,13 @@
         "wall-earth-rocks-sparse-2",
         "wall-earth-rocks-sparse-3",
         "wall-earth-soil-1",
-        "wall-earth-soil-2"
+        "wall-earth-soil-2",
+        "wall-earth-roots-1",
+        "wall-earth-roots-2",
+        "wall-earth-vines-1",
+        "wall-earth-vines-2",
+        "wall-earth-moss-1",
+        "wall-earth-moss-2"
       ],
       "anchor": [
         0,
@@ -11011,7 +11053,13 @@
         128,
         128,
         128,
-        128
+        128,
+        20,
+        20,
+        40,
+        40,
+        12,
+        12
       ]
     },
     "willow-t01-a@bog": {
@@ -12200,7 +12248,13 @@
         "wall-earth-rocks-sparse-2",
         "wall-earth-rocks-sparse-3",
         "wall-earth-soil-1",
-        "wall-earth-soil-2"
+        "wall-earth-soil-2",
+        "wall-earth-roots-1",
+        "wall-earth-roots-2",
+        "wall-earth-vines-1",
+        "wall-earth-vines-2",
+        "wall-earth-moss-1",
+        "wall-earth-moss-2"
       ],
       "anchor": [
         0,
@@ -12215,7 +12269,13 @@
         128,
         128,
         128,
-        128
+        128,
+        20,
+        20,
+        40,
+        40,
+        12,
+        12
       ]
     },
     "wall-sheet-right@thornwood": {
@@ -12231,7 +12291,13 @@
         "wall-earth-rocks-sparse-2",
         "wall-earth-rocks-sparse-3",
         "wall-earth-soil-1",
-        "wall-earth-soil-2"
+        "wall-earth-soil-2",
+        "wall-earth-roots-1",
+        "wall-earth-roots-2",
+        "wall-earth-vines-1",
+        "wall-earth-vines-2",
+        "wall-earth-moss-1",
+        "wall-earth-moss-2"
       ],
       "anchor": [
         0,
@@ -12246,7 +12312,13 @@
         128,
         128,
         128,
-        128
+        128,
+        20,
+        20,
+        40,
+        40,
+        12,
+        12
       ]
     },
     "willow-t01-a@thornwood": {
@@ -13435,7 +13507,13 @@
         "wall-earth-rocks-sparse-2",
         "wall-earth-rocks-sparse-3",
         "wall-earth-soil-1",
-        "wall-earth-soil-2"
+        "wall-earth-soil-2",
+        "wall-earth-roots-1",
+        "wall-earth-roots-2",
+        "wall-earth-vines-1",
+        "wall-earth-vines-2",
+        "wall-earth-moss-1",
+        "wall-earth-moss-2"
       ],
       "anchor": [
         0,
@@ -13450,7 +13528,13 @@
         128,
         128,
         128,
-        128
+        128,
+        20,
+        20,
+        40,
+        40,
+        12,
+        12
       ]
     },
     "wall-sheet-right@underground": {
@@ -13466,7 +13550,13 @@
         "wall-earth-rocks-sparse-2",
         "wall-earth-rocks-sparse-3",
         "wall-earth-soil-1",
-        "wall-earth-soil-2"
+        "wall-earth-soil-2",
+        "wall-earth-roots-1",
+        "wall-earth-roots-2",
+        "wall-earth-vines-1",
+        "wall-earth-vines-2",
+        "wall-earth-moss-1",
+        "wall-earth-moss-2"
       ],
       "anchor": [
         0,
@@ -13481,7 +13571,13 @@
         128,
         128,
         128,
-        128
+        128,
+        20,
+        20,
+        40,
+        40,
+        12,
+        12
       ]
     },
     "willow-t01-a@underground": {
@@ -14670,7 +14766,13 @@
         "wall-earth-rocks-sparse-2",
         "wall-earth-rocks-sparse-3",
         "wall-earth-soil-1",
-        "wall-earth-soil-2"
+        "wall-earth-soil-2",
+        "wall-earth-roots-1",
+        "wall-earth-roots-2",
+        "wall-earth-vines-1",
+        "wall-earth-vines-2",
+        "wall-earth-moss-1",
+        "wall-earth-moss-2"
       ],
       "anchor": [
         0,
@@ -14685,7 +14787,13 @@
         128,
         128,
         128,
-        128
+        128,
+        20,
+        20,
+        40,
+        40,
+        12,
+        12
       ]
     },
     "wall-sheet-right@starfall": {
@@ -14701,7 +14809,13 @@
         "wall-earth-rocks-sparse-2",
         "wall-earth-rocks-sparse-3",
         "wall-earth-soil-1",
-        "wall-earth-soil-2"
+        "wall-earth-soil-2",
+        "wall-earth-roots-1",
+        "wall-earth-roots-2",
+        "wall-earth-vines-1",
+        "wall-earth-vines-2",
+        "wall-earth-moss-1",
+        "wall-earth-moss-2"
       ],
       "anchor": [
         0,
@@ -14716,7 +14830,13 @@
         128,
         128,
         128,
-        128
+        128,
+        20,
+        20,
+        40,
+        40,
+        12,
+        12
       ]
     },
     "willow-t01-a@starfall": {
@@ -15905,7 +16025,13 @@
         "wall-earth-rocks-sparse-2",
         "wall-earth-rocks-sparse-3",
         "wall-earth-soil-1",
-        "wall-earth-soil-2"
+        "wall-earth-soil-2",
+        "wall-earth-roots-1",
+        "wall-earth-roots-2",
+        "wall-earth-vines-1",
+        "wall-earth-vines-2",
+        "wall-earth-moss-1",
+        "wall-earth-moss-2"
       ],
       "anchor": [
         0,
@@ -15920,7 +16046,13 @@
         128,
         128,
         128,
-        128
+        128,
+        20,
+        20,
+        40,
+        40,
+        12,
+        12
       ]
     },
     "wall-sheet-right@spooky": {
@@ -15936,7 +16068,13 @@
         "wall-earth-rocks-sparse-2",
         "wall-earth-rocks-sparse-3",
         "wall-earth-soil-1",
-        "wall-earth-soil-2"
+        "wall-earth-soil-2",
+        "wall-earth-roots-1",
+        "wall-earth-roots-2",
+        "wall-earth-vines-1",
+        "wall-earth-vines-2",
+        "wall-earth-moss-1",
+        "wall-earth-moss-2"
       ],
       "anchor": [
         0,
@@ -15951,7 +16089,13 @@
         128,
         128,
         128,
-        128
+        128,
+        20,
+        20,
+        40,
+        40,
+        12,
+        12
       ]
     },
     "willow-t01-a@spooky": {

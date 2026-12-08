@@ -8,7 +8,9 @@
  * lives in Phaser's texture manager, so it is kept across scene restarts.
  */
 import Phaser from 'phaser';
+import { DRESSING } from '../content/dressing';
 import { WALL_STYLES, rockKind } from '../content/walls';
+import { pickWallDetail } from './dressing';
 import { FACE_H, FACE_W, type FaceFrameName } from './faceShapes';
 import type { Placement } from './iso';
 import { themedSprite, type Manifest } from './manifest';
@@ -107,6 +109,8 @@ export interface WallPainterOptions {
   /** The theme, or null for day. */
   readonly theme: string | null;
   readonly overhang: boolean;
+  /** Edge dressing (owner, 2026-12-08): where the trees stand ("x,y" of the course's tiles), or null for no dressing. */
+  readonly dressing?: { readonly trees: ReadonlySet<string> } | null;
 }
 
 /** Paints the face bands of one scene. Make one per drawing of the ground. */
@@ -133,6 +137,19 @@ export class WallPainter {
     return this.manifest.sprites[sheet]?.frames.includes(id) ? `${sheet}#${id}` : null;
   }
 
+  /** The edge's dressing detail as hang / foot layers (edge dressing, owner 2026-12-08). */
+  private dressingFor(p: Placement): { hang: string | null; foot: string | null } {
+    const w = p.wall!;
+    const trees = this.opts.dressing?.trees;
+    if (!trees) return { hang: null, foot: null };
+    const { x, y } = p.tile;
+    let nearTree = false;
+    for (let dy = -1; dy <= 1 && !nearTree; dy++) for (let dx = -1; dx <= 1 && !nearTree; dx++) nearTree = trees.has(`${x + dx},${y + dy}`);
+    const d = pickWallDetail(DRESSING.walls, this.seed, x, y, w.side, { material: w.material, outer: w.outer, height: w.height / 4, nearTree });
+    const id = d ? this.resolve(d.sprite, w.side) : null;
+    return { hang: d?.anchor === 'top' ? id : null, foot: d?.anchor === 'foot' ? id : null };
+  }
+
   /** The look of one edge, with sprite ids resolved for side and theme (null: this material has no wall style, or its art is missing). */
   private lookFor(p: Placement): WallLook | null {
     const w = p.wall!;
@@ -150,6 +167,7 @@ export class WallPainter {
           rocks: this.resolve(raw.rocks, w.side),
           detail: this.resolve(raw.detail, w.side),
           overhang: this.opts.overhang ? this.resolve(raw.overhang, w.side) : null,
+          ...this.dressingFor(p),
         };
       }
     }
@@ -178,9 +196,16 @@ export class WallPainter {
     const get = (id: string | null) => (id ? texturePixels(this.scene, this.manifest, id) : null);
     const soil = get(look.soil);
     if (!soil) return null;
-    const layers = { soil, rocks: get(look.rocks), detail: get(look.detail), overhang: get(look.overhang) };
-    const b = { side: p.wall.side, frame: p.frame as FaceFrameName, depth: p.wall.depth, topFrame: p.wall.topFrame };
-    const key = bandKey(b, look, { soil: soil.height, rocks: layers.rocks?.height ?? 1, detail: layers.detail?.height ?? 1, overhang: layers.overhang?.height ?? 0 });
+    const layers = { soil, rocks: get(look.rocks), detail: get(look.detail), overhang: get(look.overhang), hang: get(look.hang ?? null), foot: get(look.foot ?? null) };
+    const b = { side: p.wall.side, frame: p.frame as FaceFrameName, depth: p.wall.depth, topFrame: p.wall.topFrame, height: p.wall.height };
+    const key = bandKey(b, look, {
+      soil: soil.height,
+      rocks: layers.rocks?.height ?? 1,
+      detail: layers.detail?.height ?? 1,
+      overhang: layers.overhang?.height ?? 0,
+      hang: layers.hang?.height ?? 0,
+      foot: layers.foot?.height ?? 0,
+    });
     return cells.get(key) ?? addCell(this.scene, key, composeBand(b, look, layers));
   }
 

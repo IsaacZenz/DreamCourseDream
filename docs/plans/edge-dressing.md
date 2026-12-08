@@ -1,6 +1,6 @@
 # Edge dressing: design sheet
 
-**Status: waiting for the owner's sign-off. Nothing on this sheet is built yet.**
+**Status: signed off by the owner (2026-12-08) with every default in section 7. Step 1 (cliff details) built the same day (section 11) and put on the test build; waiting for the owner's playtest before step 2.**
 
 ## 1. The idea (owner, 2026-12-08)
 
@@ -135,3 +135,20 @@ Each step goes on the test bench for a playtest before the next one, unless the 
 - Is it too busy, or too sparse, at play zoom?
 - Does any of it pull your eye while aiming?
 - Does each theme's set feel like it belongs in that theme?
+
+## 11. Sign-off (owner, 2026-12-08)
+
+The owner signed the sheet off as written ("Proceed"), so every default in section 7 stands: tall spires only off the far sides, the starting numbers, waterfalls springing from the cliff, courses only, recolours for underground and spooky.
+
+## 12. Built (2026-12-08): step 1, cliff details
+
+- `src/content/dressing.ts`: `DRESSING.walls`, the numbers and texture ids of section 2 (roots under `willow`, `dead-tree` and `stump`).
+- `src/render/dressing.ts`: `pickWallDetail`, the placing rules (outside walls only; roots near a tree win, then vines on tall cliffs, then moss; shelf sides moss only). Fixed by the course seed, the tile and the side.
+- `src/render/iso.ts`: each face band now knows its edge's full height and whether it is an **outside wall** (nothing in front of it but the surface or a rock shelf). Cliffs between two parts of the course get no details.
+- `src/render/walls.ts`: two new wall layers. A **hang** layer (roots, vines) lines its first row up with each column's top line, like the grass overhang; a **foot** layer (moss) lines its last row up with the wall's foot. Both are painted once, never repeated down the wall.
+- `src/render/wallAtlas.ts` and `src/render/CourseScene.ts`: the wall painter gets the tree positions and the switch. **Trees:** generated trees usually stand a tile in from the edge, so "right next to it" means any of the 8 tiles round the edge's tile.
+- **Art:** placeholder textures made by the art script, packed into the existing wall sheets: `wall-earth-roots-1/2` (16 x 20), `wall-earth-vines-1/2` (16 x 40), `wall-earth-moss-1/2` (16 x 12). A drawn file `art/drawn/<id>-left.png` / `-right.png` replaces any of them. Theme versions are the usual recolours for now (step 5 gives bog, thornwood and starfall their own).
+- **Changed while building:** the first art was too dark and thin to see under the light; the roots, vines (2 pixels thick, 3-pixel leaves) and moss were made brighter and bolder.
+- **Switch:** "Edge dressing" in the U panel, or `?dressing=0` in the address.
+- **Testing aid:** test courses only get trees with `&region=2` (or 3) in the address, e.g. `?course=generated&seed=T12&budget=30&region=2`, which has a willow by the front edge.
+- Tests: `tests/dressing.test.ts`. The two wall-art tests in `tests/walls.test.ts` now check only the textures that come from drawn files.

@@ -2306,12 +2306,112 @@ function applyDrawn(file: string): void {
  * `heights`. One sheet per side and theme keeps the number of files small.
  */
 const WALL_FILE = /^(wall-.+)-(left|right)\.png$/u;
+
+// ---------------------------------------------------------------------------
+// Edge dressing, step 1 (owner, 2026-12-08; sheet docs/plans/edge-dressing.md section 2):
+// placeholder cliff details. Each is drawn as it hangs, unsheared: the wall painter lines its
+// row 0 up with each column's top line (roots, vines) or its last row with the foot (moss).
+// A drawn file art/drawn/<id>-<side>.png replaces any of them.
+
+/** Thin roots hanging from the top edge, 2 to 5 steps down, with a few loose ends. */
+function drawWallRoots(look: number, side: number): Image {
+  const H = 20;
+  const img = new Image(16, H);
+  const dark = hex2('#5a3a22');
+  const mid = hex2('#8a6240');
+  const light = hex2('#b48a5c');
+  const strands = 4 + (look % 2);
+  for (let k = 0; k < strands; k++) {
+    let x = 1 + Math.floor(hash(k, look, 50 + side) * 14);
+    const len = 7 + Math.floor(hash(k, look, 51) * (H - 7));
+    for (let y = 0; y < len; y++) {
+      img.set(x, y, y > len - 3 ? mid : light);
+      // Two pixels thick near the top, a dark shadow side.
+      if (y < len - 4 && x + 1 < 16) img.set(x + 1, y, dark);
+      // Wander a pixel sideways now and then.
+      const r = hash(y, k, 53 + look);
+      if (r < 0.18 && x > 0) x--;
+      else if (r > 0.82 && x < 15) x++;
+      // A short side root.
+      if (y > 3 && hash(y, k, 54 + look) < 0.08) for (let j = 1; j <= 3; j++) if (x + j < 16) img.set(x + j, y + j, mid);
+    }
+  }
+  return img;
+}
+
+/** One or two leafy vines hanging from the top edge. */
+function drawWallVines(look: number, side: number): Image {
+  const H = 40;
+  const img = new Image(16, H);
+  const stem = hex2('#3a6a2a');
+  const leaf = hex2('#5aa040');
+  const leafLight = hex2('#8cd060');
+  const count = look === 1 ? 1 : 2;
+  for (let k = 0; k < count; k++) {
+    let x = count === 1 ? 7 : 3 + k * 8 + Math.floor(hash(k, look, 60 + side) * 3);
+    const len = 24 + Math.floor(hash(k, look, 61) * (H - 24));
+    for (let y = 0; y < len; y++) {
+      img.set(x, y, stem);
+      if (x + 1 < 16) img.set(x + 1, y, stem);
+      if (y % 3 === k) {
+        // A leaf of 3 x 2 pixels, alternating sides, lit on top.
+        const dir = (Math.floor(y / 3) + k) % 2 === 0 ? 1 : -1;
+        const at = dir > 0 ? x + 2 : x - 1;
+        for (let j = 0; j < 3; j++) {
+          const lx = at + j * dir;
+          if (lx < 0 || lx >= 16) continue;
+          img.set(lx, y, j === 1 ? leafLight : leaf);
+          if (y + 1 < H) img.set(lx, y + 1, leaf);
+        }
+      }
+      const r = hash(y, k, 62 + look);
+      if (r < 0.15 && x > 1) x--;
+      else if (r > 0.85 && x < 14) x++;
+    }
+  }
+  return img;
+}
+
+/** Moss in the bottom 3 steps of a cliff: densest at the foot, thinning upwards in streaks. */
+function drawWallMoss(look: number, side: number): Image {
+  const H = 12;
+  const img = new Image(16, H);
+  const cols = [hex2('#356a26'), hex2('#4f8f36'), hex2('#78b84c')];
+  // Each column's moss reaches a different height (streaks), smooth-ish along the wall.
+  const reach = Array.from({ length: 16 }, (_, x) => Math.floor((0.35 + 0.65 * hash(Math.floor(x / 3), look, 70 + side)) * H));
+  for (let x = 0; x < 16; x++) {
+    for (let y = 0; y < H; y++) {
+      const up = H - 1 - y;
+      if (up >= reach[x]!) continue;
+      const fade = up / Math.max(1, reach[x]!);
+      if (hash(x, y, 71 + look) < fade * 0.55) continue;
+      const c = hash(x, y, 72 + look);
+      img.set(x, y, c < 0.3 ? cols[0]! : c < 0.85 ? cols[1]! : cols[2]!);
+    }
+  }
+  return img;
+}
+
+/** Placeholder wall details, by texture id (without the side). */
+const WALL_PLACEHOLDERS: Record<string, (side: number) => Image> = {
+  'wall-earth-roots-1': (s) => drawWallRoots(1, s),
+  'wall-earth-roots-2': (s) => drawWallRoots(2, s),
+  'wall-earth-vines-1': (s) => drawWallVines(1, s),
+  'wall-earth-vines-2': (s) => drawWallVines(2, s),
+  'wall-earth-moss-1': (s) => drawWallMoss(1, s),
+  'wall-earth-moss-2': (s) => drawWallMoss(2, s),
+};
+
 function packWalls(): void {
   for (const side of ['left', 'right'] as const) {
-    const parts = drawnFiles
+    const drawn = drawnFiles
       .map((f) => WALL_FILE.exec(f))
       .filter((m): m is RegExpExecArray => !!m && m[2] === side)
       .map((m) => ({ id: m[1]!, img: decodePng(readFileSync(join(DRAWN, m[0])), `art/drawn/${m[0]}`) }));
+    const made = Object.entries(WALL_PLACEHOLDERS)
+      .filter(([id]) => !drawn.some((d) => d.id === id))
+      .map(([id, draw]) => ({ id, img: draw(side === 'left' ? 0 : 1) }));
+    const parts = [...drawn, ...made];
     if (!parts.length) continue;
     for (const p of parts) if (p.img.width !== 16) throw new Error(`art/drawn/${p.id}-${side}.png must be 16 pixels wide (it is ${p.img.width}).`);
     const h = Math.max(...parts.map((p) => p.img.height));

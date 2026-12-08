@@ -109,6 +109,8 @@ export class TuningPanel {
   animatedSurroundings = true;
   /** Natural edges, part B (owner, 2026-12-07): rock shelves below the cliffs of generated courses (off: plain cliffs, for comparing; `?shelves=0`). */
   cliffShelves = typeof window === 'undefined' || new URLSearchParams(window.location.search).get('shelves') !== '0';
+  /** Edge dressing (owner, 2026-12-08): moss, roots, vines and the rest round the island's edges (off: none, for comparing; `?dressing=0`). */
+  edgeDressing = typeof window === 'undefined' || new URLSearchParams(window.location.search).get('dressing') !== '0';
   /** Round 3: draw every map node (off: only the path taken and the next choices). */
   wholeMap = false;
   /**
@@ -214,6 +216,11 @@ export class TuningPanel {
       shelves.textContent = `Cliff shelves: ${this.cliffShelves ? 'ON' : 'off'}`;
       this.onTheme?.();
     });
+    const dressing = this.button(`Edge dressing: ${this.edgeDressing ? 'ON' : 'off'}`, () => {
+      this.edgeDressing = !this.edgeDressing;
+      dressing.textContent = `Edge dressing: ${this.edgeDressing ? 'ON' : 'off'}`;
+      this.onTheme?.();
+    });
     const whole = this.button('Show the whole map: off', () => {
       this.wholeMap = !this.wholeMap;
       whole.textContent = `Show the whole map: ${this.wholeMap ? 'ON' : 'off'}`;
@@ -236,7 +243,7 @@ export class TuningPanel {
       const loop = (window as unknown as { __game?: { loop: { actualFps: number } } }).__game?.loop;
       if (loop && this.visible) fps.textContent = `Frames per second: ${Math.round(loop.actualFps)}`;
     }, 500);
-    head.append(copy, reset, scenery, theme, bot, mapScreen, bumps, walls, overhang, surround, shelves, whole, lighting, air, fps);
+    head.append(copy, reset, scenery, theme, bot, mapScreen, bumps, walls, overhang, surround, shelves, dressing, whole, lighting, air, fps);
     this.root.appendChild(head);
     const lab = buildLightLab(this.lightLab, () => this.lightTheme, (replace) => (replace ? this.onTheme?.() : this.onLight?.(false)), (text, onClick) => this.button(text, onClick));
     this.labRefresh = lab.refresh;

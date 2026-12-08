@@ -43,6 +43,12 @@ export interface WallLook {
   readonly rocks: string | null;
   readonly detail: string | null;
   readonly overhang: string | null;
+  /**
+   * Edge dressing (owner, 2026-12-08): a detail hanging from the edge's top line (roots, vines),
+   * or one standing on its foot (moss). Drawn once, never repeated down the wall.
+   */
+  readonly hang?: string | null;
+  readonly foot?: string | null;
   /** Where each layer's texture starts, in rows (taken modulo the texture's height). */
   readonly soilShift: number;
   readonly rockShift: number;
@@ -57,6 +63,8 @@ export interface WallBand {
   readonly depth: number;
   /** The frame of the edge's top band (a cap on a sloping edge, else "full"). */
   readonly topFrame: FaceFrameName;
+  /** Rows from the edge's top anchor down to its foot: 4 per height step (needed for a foot detail). */
+  readonly height?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -116,6 +124,8 @@ export interface WallLayers {
   readonly rocks: Pixels | null;
   readonly detail: Pixels | null;
   readonly overhang: Pixels | null;
+  readonly hang?: Pixels | null;
+  readonly foot?: Pixels | null;
 }
 
 const mod = (a: number, n: number) => ((a % n) + n) % n;
@@ -165,13 +175,35 @@ export function overhangReach(side: FaceSide, topFrame: FaceFrameName, overhangH
 }
 
 /**
+ * The foot of an edge in each column, in edge rows (exclusive): the bottom of its lowest band.
+ * An edge `height` rows tall has its lowest band's anchor at height - 4.
+ */
+export function edgeFootRows(side: FaceSide, height: number): Int16Array {
+  const full = maskTopRows(side, 'full');
+  const out = new Int16Array(FACE_W);
+  for (let x = 0; x < FACE_W; x++) out[x] = height + full[x]!;
+  return out;
+}
+
+/** Whether a detail `h` rows tall hanging from the top can reach a band at this depth. */
+function hangReaches(band: WallBand, h: number): boolean {
+  return band.depth < overhangReach(band.side, band.topFrame, h);
+}
+
+/** Whether a detail `h` rows tall standing on the foot can reach a band at this depth. */
+function footReaches(band: WallBand, h: number): boolean {
+  return band.height !== undefined && band.depth + FACE_H > band.height - h;
+}
+
+/**
  * The 16x16 RGBA picture for one band. Only pixels inside the band's mask are
  * painted, so the band fits its neighbours exactly as the old sprites did.
  */
 export function composeBand(band: WallBand, look: WallLook, layers: WallLayers): Uint8ClampedArray {
   const out = new Uint8ClampedArray(FACE_W * FACE_H * 4);
   const mask = faceMask(band.side, band.frame);
-  const top = layers.overhang ? edgeTopRows(band.side, band.topFrame) : null;
+  const top = layers.overhang || layers.hang ? edgeTopRows(band.side, band.topFrame) : null;
+  const foot = layers.foot && band.height !== undefined ? edgeFootRows(band.side, band.height) : null;
   for (let y = 0; y < FACE_H; y++) {
     const row = y + band.depth;
     for (let x = 0; x < FACE_W; x++) {
@@ -181,6 +213,14 @@ export function composeBand(band: WallBand, look: WallLook, layers: WallLayers):
       over(out, i, s, x % s.width, mod(row + look.soilShift, s.height));
       if (layers.rocks) over(out, i, layers.rocks, x % layers.rocks.width, mod(row + look.rockShift, layers.rocks.height));
       if (layers.detail) over(out, i, layers.detail, x % layers.detail.width, mod(row + look.detailShift, layers.detail.height));
+      if (layers.foot && foot) {
+        const d = row - (foot[x]! - layers.foot.height);
+        if (d >= 0 && d < layers.foot.height) over(out, i, layers.foot, x % layers.foot.width, d);
+      }
+      if (layers.hang && top) {
+        const d = row - top[x]!;
+        if (d >= 0 && d < layers.hang.height) over(out, i, layers.hang, x % layers.hang.width, d);
+      }
       if (layers.overhang && top) {
         const d = row - top[x]!;
         if (d >= 0 && d < layers.overhang.height) over(out, i, layers.overhang, x % layers.overhang.width, d);
@@ -194,11 +234,14 @@ export function composeBand(band: WallBand, look: WallLook, layers: WallLayers):
  * A name for what composeBand would paint, so identical bands share one
  * frame. Two bands with the same key are pixel-for-pixel the same.
  */
-export function bandKey(band: WallBand, look: WallLook, heights: { soil: number; rocks: number; detail: number; overhang: number }): string {
+export function bandKey(band: WallBand, look: WallLook, heights: { soil: number; rocks: number; detail: number; overhang: number; hang?: number; foot?: number }): string {
   const parts = [band.side, band.frame, `${look.soil}:${mod(band.depth + look.soilShift, heights.soil)}`];
   parts.push(look.rocks ? `${look.rocks}:${mod(band.depth + look.rockShift, heights.rocks)}` : '-');
   parts.push(look.detail ? `${look.detail}:${mod(band.depth + look.detailShift, heights.detail)}` : '-');
   const reach = look.overhang && heights.overhang > 0 ? overhangReach(band.side, band.topFrame, heights.overhang) : 0;
   parts.push(look.overhang && band.depth < reach ? `${look.overhang}:${band.topFrame}:${band.depth}` : '-');
+  // Edge dressing: only bands the detail can reach differ from plain ones.
+  if (look.hang && heights.hang && hangReaches(band, heights.hang)) parts.push(`h:${look.hang}:${band.topFrame}:${band.depth}`);
+  if (look.foot && heights.foot && footReaches(band, heights.foot)) parts.push(`f:${look.foot}:${band.height! - band.depth}`);
   return parts.join('|');
 }

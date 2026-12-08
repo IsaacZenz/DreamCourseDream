@@ -64,14 +64,19 @@ export interface FaceWallInfo {
   readonly depth: number;
   /** The frame of the edge's top band. */
   readonly topFrame: FaceFrame;
+  /** Rows from the edge's top anchor down to its foot: 4 per height step. */
+  readonly height: number;
+  /** Edge dressing (owner, 2026-12-08): the island's outside wall (nothing in front but the surface, or a rock shelf). */
+  readonly outer: boolean;
 }
 
 /** The wall info for each band of one edge (the last band is the top one). */
-function edgeWall(material: string, side: 'left' | 'right', bands: readonly FaceBand[]): FaceWallInfo[] {
+function edgeWall(material: string, side: 'left' | 'right', bands: readonly FaceBand[], outer: boolean): FaceWallInfo[] {
   if (!bands.length) return [];
   const topBand = bands[bands.length - 1]!;
   const r = topBand.k + topBand.size;
-  return bands.map((b) => ({ material, side, depth: (r - (b.k + b.size)) * STEP_PX, topFrame: topBand.frame }));
+  const height = (r - bands[0]!.k) * STEP_PX;
+  return bands.map((b) => ({ material, side, depth: (r - (b.k + b.size)) * STEP_PX, topFrame: topBand.frame, height, outer }));
 }
 
 /** Depth slots inside one tile. Each diagonal gets DEPTH_PER_DIAGONAL units. */
@@ -152,7 +157,7 @@ export function buildDrawList(course: Course, opts: DrawOptions = {}): Placement
       // Lower-left face: edge sw → se, neighbour below-left is (x, y + 1) whose nw, ne match.
       const left = tileAt(course, x, y + 1);
       const leftBands = faceBands(sw, se, left?.corners[0] ?? FLOOR_HEIGHT, left?.corners[1] ?? FLOOR_HEIGHT);
-      const leftWall = edgeWall(def.faceSprite, 'left', leftBands);
+      const leftWall = edgeWall(def.faceSprite, 'left', leftBands, !left || !!surfaceOf(left).displayOnly);
       leftBands.forEach((band, i) => {
         const p = project(x, y + 1, band.k + band.size);
         out.push({ sprite: `${def.faceSprite}-left`, frame: band.frame, ...p, depth: tileDepth(x, y, 'face'), kind: 'face', tile, wall: leftWall[i]! });
@@ -160,7 +165,7 @@ export function buildDrawList(course: Course, opts: DrawOptions = {}): Placement
       // Lower-right face: edge se → ne, neighbour below-right is (x + 1, y) whose sw, nw match.
       const right = tileAt(course, x + 1, y);
       const rightBands = faceBands(se, ne, right?.corners[3] ?? FLOOR_HEIGHT, right?.corners[0] ?? FLOOR_HEIGHT);
-      const rightWall = edgeWall(def.faceSprite, 'right', rightBands);
+      const rightWall = edgeWall(def.faceSprite, 'right', rightBands, !right || !!surfaceOf(right).displayOnly);
       rightBands.forEach((band, i) => {
         const p = project(x + 1, y + 1, band.k + band.size);
         out.push({ sprite: `${def.faceSprite}-right`, frame: band.frame, ...p, depth: tileDepth(x, y, 'face'), kind: 'face', tile, wall: rightWall[i]! });
