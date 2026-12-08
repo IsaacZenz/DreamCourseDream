@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DRESSING } from '../src/content/dressing';
-import { pickWallDetail, seaRocks, shelfThings, type EdgeFacts } from '../src/render/dressing';
+import { pickWallDetail, seaRocks, shelfThings, waterfalls, type EdgeFacts } from '../src/render/dressing';
 import { ISLAND_DEPTH } from '../src/content/surroundings';
 import { tileAt } from '../src/sim/course';
 import { FACE_FRAMES, FACE_H, FACE_W, type FaceSide } from '../src/render/faceShapes';
@@ -308,5 +308,71 @@ describe('rocks in the sea (step 3)', () => {
     expect(seaRocks(R, g.course, g.pad, seed)).toEqual(seaRocks(R, g.course, g.pad, seed));
     const manifest = JSON.parse(readFileSync('assets/manifest.json', 'utf8')) as Manifest;
     for (const id of [...R.spires, ...R.boulders]) expect(manifest.sprites[id]?.frames).toEqual(['idle', 'idle~1']);
+  });
+});
+
+describe('waterfalls (step 4)', () => {
+  const F = DRESSING.waterfalls;
+  const cases = Array.from({ length: 30 }, (_, i) => generateAttempt(`WF${i}`, [12, 20, 30][i % 3]!, 0))
+    .map((r, i) => (r.ok ? { g: shelfGround(r.course, `WF${i}`), seed: `WF${i}` } : null))
+    .filter((c) => c !== null);
+
+  it('shows up on a fair share of courses, at most two each, never on neighbouring edges', () => {
+    let with1 = 0;
+    for (const { g, seed } of cases) {
+      const falls = waterfalls(F, g.course, g.pad, seed);
+      expect(falls.length).toBeLessThanOrEqual(F.maxPerCourse);
+      if (falls.length) with1++;
+      for (const a of falls) for (const b of falls) if (a !== b) expect(Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))).toBeGreaterThan(1);
+    }
+    // About 1 course in 4 across sizes (small courses have fewer ponds); 1 in 2 on big ones.
+    expect(with1).toBeGreaterThan(cases.length / 6);
+  });
+
+  it('only on a flat-topped outside cliff, tall enough, below a pond close inland', () => {
+    for (const { g, seed } of cases) {
+      const at = (x: number, y: number) => tileAt(g.course, x + g.pad, y + g.pad);
+      for (const f of waterfalls(F, g.course, g.pad, seed)) {
+        const t = at(f.x, f.y)!;
+        expect(t.surface).not.toBe('shelf');
+        const [, ne, se, sw] = t.corners;
+        const [a, b] = f.side === 'left' ? [sw, se] : [se, ne];
+        expect(a).toBe(b);
+        const front = f.side === 'left' ? at(f.x, f.y + 1) : at(f.x + 1, f.y);
+        expect(!front || front.surface === 'shelf').toBe(true);
+        expect(!!f.shelf).toBe(!!front);
+        expect(a - f.foot.z).toBeGreaterThanOrEqual(F.minHeight);
+        expect(f.start).toBeGreaterThanOrEqual(1);
+        expect(f.start).toBeLessThanOrEqual(F.startBelowTop[1]);
+        const inland = Array.from({ length: F.pondWithin }, (_, i) => (f.side === 'left' ? at(f.x, f.y - 1 - i) : at(f.x - 1 - i, f.y)));
+        expect(inland.some((p) => !!p && (F.ponds as readonly string[]).includes(p.surface))).toBe(true);
+        // Nothing but shelves straight in front of it on screen, so the stream is never hidden.
+        for (let k = 1; k <= 3; k++) {
+          for (const [dx, dy] of f.side === 'left' ? [[k, k], [k, k + 1]] : [[k, k], [k + 1, k]]) {
+            const o = at(f.x + dx!, f.y + dy!);
+            expect(!o || o.surface === 'shelf').toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it('keeps the shelf it lands on bare', () => {
+    for (const { g, seed } of cases) {
+      const landing = new Set(waterfalls(F, g.course, g.pad, seed).flatMap((f) => (f.shelf ? [`${f.shelf.x},${f.shelf.y}`] : [])));
+      for (const th of shelfThings(DRESSING.shelves, g, seed, (x, y) => landing.has(`${x},${y}`))) expect(landing.has(`${Math.floor(th.x)},${Math.floor(th.y)}`)).toBe(false);
+    }
+  });
+
+  it('is fixed by the seed, and has art for the stream and the splash', () => {
+    const { g, seed } = cases[0]!;
+    expect(waterfalls(F, g.course, g.pad, seed)).toEqual(waterfalls(F, g.course, g.pad, seed));
+    const manifest = JSON.parse(readFileSync('assets/manifest.json', 'utf8')) as Manifest;
+    for (const side of ['left', 'right']) {
+      const e = manifest.sprites[`${F.sprite}-${side}`]!;
+      expect(e.frames).toEqual(['full', 'full~1', 'full~2', 'full~3', 'start', 'start~1', 'start~2', 'start~3']);
+      expect([e.frameWidth, e.frameHeight]).toEqual([FACE_W, FACE_H]);
+    }
+    expect(manifest.sprites[F.foam]?.frames).toEqual(['idle', 'idle~1']);
   });
 });

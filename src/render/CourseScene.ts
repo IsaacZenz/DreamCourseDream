@@ -75,9 +75,9 @@ import { gearBoxes, getPanel, getTuning, preloadAssets, shared } from './shared'
 import { WallPainter } from './wallAtlas';
 import { shelfGround, type ShelfGround } from './shelves';
 import { DRESSING } from '../content/dressing';
-import { seaRocks, shelfThings } from './dressing';
+import { seaRocks, shelfThings, waterfalls, type Waterfall } from './dressing';
 import { CourseLights } from './atmosphere/courseLights';
-import { buildDrawList, bumpTopDepth, courseBounds, DEPTH_PER_DIAGONAL, FLOOR_HEIGHT, groundBump, HALF_H, horizonPeak, islandEdges, objectLooks, pickTile, project, tileDepth, tileVariant, type Placement } from './iso';
+import { buildDrawList, bumpTopDepth, courseBounds, DEPTH_PER_DIAGONAL, FLOOR_HEIGHT, groundBump, HALF_H, horizonPeak, islandEdges, objectLooks, pickTile, project, STEP_PX, tileDepth, tileVariant, type Placement } from './iso';
 import { Surroundings } from './surroundings';
 import { EDGE_VARIANTS, HORIZON, SURROUND_SPRITES } from '../content/surroundings';
 import { frameIndex, themedSprite, type Manifest } from './manifest';
@@ -833,6 +833,8 @@ export class CourseScene extends Phaser.Scene {
     }
     for (const [img, at] of this.worldOf) if (img.active) sprites.push({ img, ...at, occludes: img !== this.exitImg, ...(enemyImgs.has(img) && { glow: getPanel().lightLab.enemyGlow }) });
     for (const p of this.atmo.standing) sprites.push({ img: p.img, x: p.x, y: p.y, z: this.groundZ(p.x, p.y), occludes: true });
+    // Edge dressing, step 4: waterfalls are lit as their own things, with a glow so cliff shade never greys them.
+    for (const f of this.fallsLit) if (f.img.active) sprites.push({ ...f, occludes: false, glow: DRESSING.waterfalls.glow });
     // The hero's light follows the ball as drawn (between steps), so light and sprite move as one.
     const b = this.ballDrawn ?? ballNow(this.play);
     const glowing = this.play.enemies.filter((e) => !e.defeated && !e.burrowed).map((e) => ({ x: e.x, y: e.y, z: e.z / STEP_HEIGHT / 4, sprite: e.def.sprite }));
@@ -1283,13 +1285,24 @@ export class CourseScene extends Phaser.Scene {
     const back = (p: Placement): Placement =>
       pad ? { ...p, y: p.y - 2 * pad * HALF_H, depth: p.depth - 2 * pad * DEPTH_PER_DIAGONAL, tile: { x: p.tile.x - pad, y: p.tile.y - pad } } : p;
     const ground = this.shelves?.course ?? course;
-    for (const p of buildDrawList(ground)) if (p.kind !== 'exit') this.place(back(p));
+    // Edge dressing, step 4 (owner, 2026-12-08): water springing out of the cliff below a pond.
+    const falls = dressing ? waterfalls(DRESSING.waterfalls, ground, pad, seed) : [];
+    this.fallsLit = [];
+    const fallAt = new Map(falls.map((f) => [`${f.x},${f.y},${f.side}`, f]));
+    for (const p of buildDrawList(ground)) {
+      if (p.kind === 'exit') continue;
+      const q = back(p);
+      this.place(q);
+      if (q.wall && fallAt.size) this.placeFalls(q, fallAt.get(`${q.tile.x},${q.tile.y},${q.wall.side}`));
+    }
     // Owner, 2026-11-29: foam (mud, vines, wisps) where the cliffs meet the surface around the island.
     for (const p of islandEdges(ground, SURROUND_SPRITES.edge, EDGE_VARIANTS)) this.place(back(p));
     this.walls?.flush();
     // Edge dressing, step 2 (owner, 2026-12-08): seaweed, tide pools, pebbles and driftwood on the shelves.
     if (dressing && this.shelves) {
-      for (const th of shelfThings(DRESSING.shelves, this.shelves, seed)) {
+      // No thing on a shelf a waterfall lands on: the splash is there.
+      const landing = new Set(falls.flatMap((f) => (f.shelf ? [`${f.shelf.x},${f.shelf.y}`] : [])));
+      for (const th of shelfThings(DRESSING.shelves, this.shelves, seed, (x, y) => landing.has(`${x},${y}`))) {
         const p = project(th.x, th.y, th.z);
         const img = this.makeSprite(th.sprite).setPosition(Math.round(p.x), Math.round(p.y)).setDepth(tileDepth(Math.floor(th.x), Math.floor(th.y), 'arrow') + 0.5);
         this.tileImgs.push(img);
@@ -1305,6 +1318,30 @@ export class CourseScene extends Phaser.Scene {
         if (getPanel().animatedSurroundings && entry.frames.includes('idle~1')) this.animated.push({ img, frame: 'idle', entry });
       }
     }
+  }
+
+  /** The waterfalls' images and where they stand (grid; height in tiles), for the light. */
+  private fallsLit: { img: Phaser.GameObjects.Image; x: number; y: number; z: number }[] = [];
+
+  /** One band of a waterfall's stream over a cliff face band, and the splash at its foot (edge dressing, step 4). */
+  private placeFalls(p: Placement, f: Waterfall | undefined): void {
+    if (!f || !p.wall || p.wall.depth < f.start * STEP_PX) return;
+    const def = DRESSING.waterfalls;
+    const animate = getPanel().animatedSurroundings;
+    const band = this.makeSprite(`${def.sprite}-${f.side}`, p.wall.depth === f.start * STEP_PX ? 'start' : 'full').setPosition(p.x, p.y).setDepth(p.depth + 0.5);
+    this.tileImgs.push(band);
+    this.fallsLit.push({ img: band, x: f.foot.x, y: f.foot.y, z: f.foot.z / 4 });
+    const entry = manifest.sprites[this.sprite(`${def.sprite}-${f.side}`)]!;
+    if (animate) this.animated.push({ img: band, frame: p.wall.depth === f.start * STEP_PX ? 'start' : 'full', entry });
+    // The splash once per waterfall: with the band at the edge's foot.
+    if (p.wall.depth + STEP_PX < p.wall.height) return;
+    const at = project(f.foot.x, f.foot.y, f.foot.z);
+    const front = f.side === 'left' ? [f.x, f.y + 1] : [f.x + 1, f.y];
+    const foam = this.makeSprite(def.foam).setPosition(Math.round(at.x), Math.round(at.y)).setDepth(tileDepth(front[0]!, front[1]!, 'exit'));
+    this.tileImgs.push(foam);
+    this.fallsLit.push({ img: foam, x: f.foot.x, y: f.foot.y, z: f.foot.z / 4 });
+    const foamEntry = manifest.sprites[this.sprite(def.foam)]!;
+    if (animate) this.animated.push({ img: foam, frame: 'idle', entry: foamEntry });
   }
 
   /** Round 2b: the visual theme on this course ("day" is the plain sprites). */

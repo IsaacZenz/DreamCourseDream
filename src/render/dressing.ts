@@ -3,7 +3,7 @@
  * the display-only decorations go. No Phaser here, so it runs in Node and has
  * tests. The numbers and sprite ids are in src/content/dressing.ts.
  */
-import type { SeaRockDressing, ShelfDressing, ShelfThingDef, WallDressing } from '../content/dressing.ts';
+import type { SeaRockDressing, ShelfDressing, ShelfThingDef, WallDressing, WaterfallDressing } from '../content/dressing.ts';
 import { ISLAND_DEPTH, SHELVES } from '../content/surroundings.ts';
 import { tileAt, type Course } from '../sim/course.ts';
 import { heightAt } from '../sim/tileShape.ts';
@@ -234,6 +234,74 @@ export function seaRocks(def: SeaRockDressing, ground: Course, pad: number, seed
       if (boulderOk(j) && clear(j, group)) add(j, 'boulder', group);
     }
     group++;
+  }
+  return out;
+}
+
+/** A waterfall springing out of one cliff edge. */
+export interface Waterfall {
+  /** The edge's tile, in the real course's grid. */
+  readonly x: number;
+  readonly y: number;
+  readonly side: FaceSide;
+  /** Steps below the top of the cliff where the water comes out. */
+  readonly start: number;
+  /** The foot of the stream: the middle of the edge's bottom, in the real grid, and its height in steps. */
+  readonly foot: { readonly x: number; readonly y: number; readonly z: number };
+  /** The shelf it lands on (real grid), or null when it falls straight into the surface. */
+  readonly shelf: { readonly x: number; readonly y: number } | null;
+}
+
+/**
+ * Step 4 (sheet section 5): at most `maxPerCourse` waterfalls, each on an outside cliff edge with a
+ * flat top, tall enough, below a pond at most `pondWithin` tiles inland. Never on neighbouring edges.
+ * `ground` is the ground as drawn (with its shelves, moved `pad` tiles in). Fixed by the seed.
+ */
+export function waterfalls(def: WaterfallDressing, ground: Course, pad: number, seed: string): Waterfall[] {
+  const s = hashNum(`dressing/falls/${seed}`);
+  const floor = -ISLAND_DEPTH;
+  const pond = (x: number, y: number) => {
+    const t = tileAt(ground, x, y);
+    return !!t && def.ponds.includes(t.surface);
+  };
+  const found: { x: number; y: number; side: FaceSide; foot: Waterfall['foot']; shelf: Waterfall['shelf']; top: number; r: number }[] = [];
+  for (const t of ground.tiles) {
+    if (!t || t.surface === SHELVES.surface || def.ponds.includes(t.surface)) continue;
+    const [, ne, se, sw] = t.corners;
+    for (const side of ['left', 'right'] as const) {
+      // Left face: the sw → se edge, in front (x, y + 1), inland -y. Right face: se → ne, in front (x + 1, y), inland -x.
+      const [a, b] = side === 'left' ? [sw, se] : [se, ne];
+      if (a !== b) continue;
+      const [fx, fy] = side === 'left' ? [t.x, t.y + 1] : [t.x + 1, t.y];
+      const front = tileAt(ground, fx, fy);
+      if (front && front.surface !== SHELVES.surface) continue;
+      const [na, nb] = !front ? [floor, floor] : side === 'left' ? [front.corners[0], front.corners[1]] : [front.corners[3], front.corners[0]];
+      if (a - Math.max(na, nb) < def.minHeight) continue;
+      // Changed while building: nothing may stand straight in front of the stream on screen (a notch in the
+      // cliff with ground beside the mouth hid it). Those are the tiles one, two, three diagonals down the screen.
+      let hidden = false;
+      for (let k = 1; k <= 3 && !hidden; k++) {
+        for (const [dx, dy] of side === 'left' ? [[k, k], [k, k + 1]] : [[k, k], [k + 1, k]]) {
+          const o = tileAt(ground, t.x + dx!, t.y + dy!);
+          if (o && o.surface !== SHELVES.surface) hidden = true;
+        }
+      }
+      if (hidden) continue;
+      let near = false;
+      for (let d = 1; d <= def.pondWithin && !near; d++) near = side === 'left' ? pond(t.x, t.y - d) : pond(t.x - d, t.y);
+      if (!near) continue;
+      const foot = side === 'left' ? { x: t.x + 0.5 - pad, y: t.y + 1 - pad, z: (na + nb) / 2 } : { x: t.x + 1 - pad, y: t.y + 0.5 - pad, z: (na + nb) / 2 };
+      found.push({ x: t.x - pad, y: t.y - pad, side, foot, shelf: front ? { x: fx - pad, y: fy - pad } : null, top: a, r: tileRandom(s, t.x, t.y, side === 'left' ? 1 : 2) });
+    }
+  }
+  found.sort((p, q) => p.r - q.r);
+  const out: Waterfall[] = [];
+  for (const f of found) {
+    if (out.length >= def.maxPerCourse) break;
+    if (out.some((o) => Math.abs(o.x - f.x) <= 1 && Math.abs(o.y - f.y) <= 1)) continue;
+    const [lo, hi] = def.startBelowTop;
+    const start = Math.min(lo + Math.floor(tileRandom(s, f.x, f.y, 3) * (hi - lo + 1)), f.top - f.foot.z - 2);
+    out.push({ x: f.x, y: f.y, side: f.side, start, foot: f.foot, shelf: f.shelf });
   }
   return out;
 }

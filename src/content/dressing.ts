@@ -69,6 +69,27 @@ export interface SeaRockDressing {
   readonly boulders: readonly string[];
 }
 
+/** Step 4 (sheet section 5): water springing out of the cliff below a pond. */
+export interface WaterfallDressing {
+  /** A pond tile at most this many tiles inland of the edge's tile, in a straight line. */
+  readonly pondWithin: number;
+  /** The stream comes out this many steps below the top of the cliff (picked per waterfall). */
+  readonly startBelowTop: readonly [number, number];
+  readonly maxPerCourse: number;
+  /** Only cliffs at least this many steps tall (so the stream has room to fall). */
+  readonly minHeight: number;
+  /** Surfaces that count as a pond. */
+  readonly ponds: readonly string[];
+  /** The stream's band sprite (with "-left" / "-right"), and the foam at its foot. */
+  readonly sprite: string;
+  readonly foam: string;
+  /**
+   * The light never darkens the water below this share of how it is drawn (0.5 = as drawn): the foot
+   * of a cliff is usually in shade, and shaded like the rock the stream turned grey.
+   */
+  readonly glow: number;
+}
+
 export const DRESSING = {
   walls: {
     roots: { chance: 0.7, sprites: ['wall-earth-roots-1', 'wall-earth-roots-2'], under: ['willow', 'dead-tree', 'stump'] },
@@ -102,4 +123,14 @@ export const DRESSING = {
     spires: ['sea-spire-1', 'sea-spire-2'],
     boulders: ['sea-boulder-1', 'sea-boulder-2', 'sea-boulder-3'],
   } satisfies SeaRockDressing,
+  waterfalls: {
+    pondWithin: 2,
+    startBelowTop: [1, 2],
+    maxPerCourse: 2,
+    minHeight: 4,
+    ponds: ['water'],
+    sprite: 'falls',
+    foam: 'falls-foam',
+    glow: 0.42,
+  } satisfies WaterfallDressing,
 } as const;

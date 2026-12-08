@@ -1354,6 +1354,57 @@
         35
       ]
     },
+    "falls-left": {
+      "file": "sprites/falls-left.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "full~1",
+        "full~2",
+        "full~3",
+        "start",
+        "start~1",
+        "start~2",
+        "start~3"
+      ],
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    "falls-right": {
+      "file": "sprites/falls-right.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "full~1",
+        "full~2",
+        "full~3",
+        "start",
+        "start~1",
+        "start~2",
+        "start~3"
+      ],
+      "anchor": [
+        0,
+        8
+      ]
+    },
+    "falls-foam": {
+      "file": "sprites/falls-foam.png",
+      "frameWidth": 16,
+      "frameHeight": 10,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        7
+      ]
+    },
     "sea-boulder-1": {
       "file": "sprites/sea-boulder-1.png",
       "frameWidth": 16,
@@ -11148,6 +11199,57 @@
         35
       ]
     },
+    "falls-left@bog": {
+      "file": "sprites/falls-left@bog.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "full~1",
+        "full~2",
+        "full~3",
+        "start",
+        "start~1",
+        "start~2",
+        "start~3"
+      ],
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    "falls-right@bog": {
+      "file": "sprites/falls-right@bog.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "full~1",
+        "full~2",
+        "full~3",
+        "start",
+        "start~1",
+        "start~2",
+        "start~3"
+      ],
+      "anchor": [
+        0,
+        8
+      ]
+    },
+    "falls-foam@bog": {
+      "file": "sprites/falls-foam@bog.png",
+      "frameWidth": 16,
+      "frameHeight": 10,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        7
+      ]
+    },
     "sea-boulder-1@bog": {
       "file": "sprites/sea-boulder-1@bog.png",
       "frameWidth": 16,
@@ -12518,6 +12620,57 @@
       "anchor": [
         8,
         35
+      ]
+    },
+    "falls-left@thornwood": {
+      "file": "sprites/falls-left@thornwood.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "full~1",
+        "full~2",
+        "full~3",
+        "start",
+        "start~1",
+        "start~2",
+        "start~3"
+      ],
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    "falls-right@thornwood": {
+      "file": "sprites/falls-right@thornwood.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "full~1",
+        "full~2",
+        "full~3",
+        "start",
+        "start~1",
+        "start~2",
+        "start~3"
+      ],
+      "anchor": [
+        0,
+        8
+      ]
+    },
+    "falls-foam@thornwood": {
+      "file": "sprites/falls-foam@thornwood.png",
+      "frameWidth": 16,
+      "frameHeight": 10,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        7
       ]
     },
     "sea-boulder-1@thornwood": {
@@ -13892,6 +14045,57 @@
         35
       ]
     },
+    "falls-left@underground": {
+      "file": "sprites/falls-left@underground.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "full~1",
+        "full~2",
+        "full~3",
+        "start",
+        "start~1",
+        "start~2",
+        "start~3"
+      ],
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    "falls-right@underground": {
+      "file": "sprites/falls-right@underground.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "full~1",
+        "full~2",
+        "full~3",
+        "start",
+        "start~1",
+        "start~2",
+        "start~3"
+      ],
+      "anchor": [
+        0,
+        8
+      ]
+    },
+    "falls-foam@underground": {
+      "file": "sprites/falls-foam@underground.png",
+      "frameWidth": 16,
+      "frameHeight": 10,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        7
+      ]
+    },
     "sea-boulder-1@underground": {
       "file": "sprites/sea-boulder-1@underground.png",
       "frameWidth": 16,
@@ -15264,6 +15468,57 @@
         35
       ]
     },
+    "falls-left@starfall": {
+      "file": "sprites/falls-left@starfall.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "full~1",
+        "full~2",
+        "full~3",
+        "start",
+        "start~1",
+        "start~2",
+        "start~3"
+      ],
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    "falls-right@starfall": {
+      "file": "sprites/falls-right@starfall.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "full~1",
+        "full~2",
+        "full~3",
+        "start",
+        "start~1",
+        "start~2",
+        "start~3"
+      ],
+      "anchor": [
+        0,
+        8
+      ]
+    },
+    "falls-foam@starfall": {
+      "file": "sprites/falls-foam@starfall.png",
+      "frameWidth": 16,
+      "frameHeight": 10,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        7
+      ]
+    },
     "sea-boulder-1@starfall": {
       "file": "sprites/sea-boulder-1@starfall.png",
       "frameWidth": 16,
@@ -16634,6 +16889,57 @@
       "anchor": [
         8,
         35
+      ]
+    },
+    "falls-left@spooky": {
+      "file": "sprites/falls-left@spooky.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "full~1",
+        "full~2",
+        "full~3",
+        "start",
+        "start~1",
+        "start~2",
+        "start~3"
+      ],
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    "falls-right@spooky": {
+      "file": "sprites/falls-right@spooky.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "full~1",
+        "full~2",
+        "full~3",
+        "start",
+        "start~1",
+        "start~2",
+        "start~3"
+      ],
+      "anchor": [
+        0,
+        8
+      ]
+    },
+    "falls-foam@spooky": {
+      "file": "sprites/falls-foam@spooky.png",
+      "frameWidth": 16,
+      "frameHeight": 10,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        7
       ]
     },
     "sea-boulder-1@spooky": {

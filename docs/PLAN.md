@@ -407,3 +407,4 @@ Controller support; desktop packaging; open-world mode; daily seed. (Endless mod
 - 2026-12-08 — Test build updated (same private link, "DreamCourseDream M8 Build") with edge dressing step 3 (sea rocks).
 - 2026-12-08 — Owner: more sea rocks. Rock groups doubled to 6 per 100 coastline tiles, at most 16 per course (sheet section 14.1).
 - 2026-12-08 — Test build updated (same private link, "DreamCourseDream M8 Build") with the extra sea rocks.
+- 2026-12-08 — Edge dressing step 4 built: waterfalls springing out of the outside cliffs below ponds (at most 2 per course, never hidden behind ground, lit with a glow so shade never greys them), with an animated stream and splash (sheet section 15). 767 tests pass.

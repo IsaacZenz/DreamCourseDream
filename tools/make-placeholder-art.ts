@@ -809,6 +809,68 @@ function drawSeaBoulder(look: number, phase: number): Image {
   return img;
 }
 
+// Edge dressing, step 4 (owner, 2026-12-08; sheet docs/plans/edge-dressing.md section 5): water
+// springing out of a cliff below a pond. The stream is drawn one face band at a time (16 x FACE_H, the
+// same anchors as the faces), so it fits any cliff height: 'full' bands stack, the 'start' band has
+// the crack the water comes out of. Four frames of light streaks moving down, one row per frame.
+
+/** One band of falling water on a left or right face. */
+function drawFallsBand(side: 'left' | 'right', start: boolean, phase: number): Image {
+  const img = new Image(16, FACE_H);
+  // Drawn bright: the foot of a cliff is usually in shade, and the light darkens it by about half.
+  const deep = hex2('#5a9ee6');
+  const blue = hex2('#8ccaf8');
+  const light = hex2('#c4eaff');
+  const white = hex2('#ffffff');
+  const crack = hex2('#1c1e24');
+  for (let c = 3; c <= 12; c++) {
+    // The band's top edge at this column (the face is a parallelogram one step tall).
+    const top = side === 'left' ? Math.floor(c / 2) : Math.floor((16 - c) / 2);
+    const edge = c === 3 || c === 12;
+    for (let r = 0; r < 4; r++) {
+      const y = top + r;
+      if (start && r === 0) {
+        // The crack in the rock the water comes out of (a little wider than the stream).
+        img.set(c, y, crack);
+        continue;
+      }
+      if (start && r === 1 && edge) continue;
+      // Streaks: one bright row in four, staggered by column, moving down a row each frame.
+      const streak = (r - phase - ((c * 3) % 4) + 8) % 4 === 0;
+      let col = edge ? deep : c <= 5 ? light : blue;
+      if (streak && !edge) col = c <= 8 ? white : light;
+      if (start && r === 1 && !edge) col = white;
+      img.set(c, y, col);
+    }
+  }
+  return img;
+}
+
+/** The splash where a waterfall meets the surface or a shelf: a churned patch and spray. */
+function drawFallsFoam(phase: number): Image {
+  const img = new Image(16, 10);
+  const white = hex2('#f0f8ff');
+  const pale = hex2('#a8d8f0');
+  const cx = 8;
+  const cy = 7;
+  for (let y = 4; y < 10; y++) {
+    for (let x = 0; x < 16; x++) {
+      const d = ((x + 0.5 - cx) / 7.5) ** 2 + ((y + 0.5 - cy) / 2.6) ** 2;
+      if (d > 1) continue;
+      const h = hash(x, y * 7 + phase, 87);
+      if (d > 0.7 && h < 0.3) continue;
+      img.set(x, y, h < 0.75 ? white : pale);
+    }
+  }
+  // Spray above the splash.
+  for (let k = 0; k < 9; k++) {
+    const x = 3 + Math.floor(hash(k, phase, 88) * 10);
+    const y = Math.floor(hash(k, phase, 89) * 5);
+    img.set(x, y, hash(k, phase, 90) < 0.5 ? white : pale);
+  }
+  return img;
+}
+
 function drawRock(): Image {
   const img = new Image(20, 14);
   blob(img, 10, 8, 10, 6.5, '#8c8478');
@@ -1392,7 +1454,7 @@ const THEMES: Record<string, { sky: string; recolour?: Recolour }> = {
  * and so on) replaces the recolour. The day look stays exactly as supplied.
  */
 const themed = (id: string) =>
-  !id.endsWith('~n') && /^(tile-|face-|scenery-|wall-|willow-|shelf-|sea-)/.test(id) || ['water-shore', 'rock', 'stump', 'dead-tree', 'low-wall', 'drawbridge-up'].includes(id);
+  !id.endsWith('~n') && /^(tile-|face-|scenery-|wall-|willow-|shelf-|sea-|falls-)/.test(id) || ['water-shore', 'rock', 'stump', 'dead-tree', 'low-wall', 'drawbridge-up'].includes(id);
 
 function recolourImage(src: Image, f: Recolour): Image {
   const out = new Image(src.width, src.height);
@@ -1509,6 +1571,11 @@ emit('drawbridge-up', drawDrawbridgeUp(), 32, 28, ['idle'], [16, 22]);
 for (const k of ['tuft', 'flowers', 'pebbles', 'mushrooms', 'leaves', 'bones']) emit(`scenery-${k}`, drawScenery(k), 12, 8, ['idle'], [6, 6]);
 for (const k of ['seaweed', 'pool', 'pebbles', 'driftwood']) emit(`shelf-${k}`, drawShelfThing(k), 14, 10, ['idle'], [7, 7]);
 for (const n of [1, 2]) emit(`sea-spire-${n}`, sheet([drawSeaSpire(n, 0), drawSeaSpire(n, 1)]), 16, 40, ['idle', 'idle~1'], [8, 35]);
+for (const side of ['left', 'right'] as const) {
+  const bands = [0, 1, 2, 3].map((k) => drawFallsBand(side, false, k)).concat([0, 1, 2, 3].map((k) => drawFallsBand(side, true, k)));
+  emit(`falls-${side}`, sheet(bands), 16, FACE_H, ['full', 'full~1', 'full~2', 'full~3', 'start', 'start~1', 'start~2', 'start~3'], side === 'left' ? [0, 0] : [0, 8]);
+}
+emit('falls-foam', sheet([drawFallsFoam(0), drawFallsFoam(1)]), 16, 10, ['idle', 'idle~1'], [8, 7]);
 for (const n of [1, 2, 3]) emit(`sea-boulder-${n}`, sheet([drawSeaBoulder(n, 0), drawSeaBoulder(n, 1)]), 16, 12, ['idle', 'idle~1'], [8, 9]);
 emit('scenery-fireflies', sheet([0, 1, 2, 3].map(drawFireflies)), 14, 12, ['0', '1', '2', '3'], [7, 18]);
 // Round 9L (owner, 2026-11-26): light props. Named light-* so themes don't recolour them (they glow).
@@ -2607,7 +2674,7 @@ for (const f of drawnFiles) if (!f.includes('@') && !f.includes('~n') && !WALL_F
  * turning away towards the edge. A hand-made art/drawn/<id>~n.png wins.
  * Flat things (tiles, walls, scenery lying on the ground) and HUD pictures get none.
  */
-const NO_NORMALS = /^(surround-|tile-|face-|wall-|shelf-|sea-|room-|font|icon-|upgrade-|perm-|node-|trait-|rank-|scenery-|arrow|splash|water-|cracked-|danger-|target-|facing-|alert|cursor|place-tee|ball-shadow)/;
+const NO_NORMALS = /^(surround-|tile-|face-|wall-|shelf-|sea-|falls-|room-|font|icon-|upgrade-|perm-|node-|trait-|rank-|scenery-|arrow|splash|water-|cracked-|danger-|target-|facing-|alert|cursor|place-tee|ball-shadow)/;
 
 function normalMap(src: Image, fw: number, fh: number): Image {
   const out = new Image(src.width, src.height);

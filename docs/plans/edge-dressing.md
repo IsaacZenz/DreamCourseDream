@@ -1,6 +1,6 @@
 # Edge dressing: design sheet
 
-**Status: signed off by the owner (2026-12-08) with every default in section 7. Step 1 (cliff details, section 12) and step 2 (shelf things, section 13) and step 3 (sea rocks, section 14) built the same day and put on the test build; waiting for the owner's playtest before step 4.**
+**Status: signed off by the owner (2026-12-08) with every default in section 7. Step 1 (cliff details, section 12) and step 2 (shelf things, section 13) and step 3 (sea rocks, section 14) and step 4 (waterfalls, section 15) built the same day and put on the test build; waiting for the owner's playtest before step 5 (theme versions).**
 
 ## 1. The idea (owner, 2026-12-08)
 
@@ -180,3 +180,19 @@ The owner said "Proceed" after step 2 went on the test build.
 ### 14.1 Owner, 2026-12-08: more rocks
 
 After playing step 3: "Could probably be more rocks." Doubled: 6 groups per 100 tiles of coastline (`groupsPer100`, was 3), at most 16 per course (`maxGroups`, was 8). A large course now gets about 15 groups (25 to 30 rocks, 5 to 8 of them spires). Everything else is unchanged.
+
+## 15. Built (2026-12-08): step 4, waterfalls
+
+The owner said "Proceed" after the extra rocks went on the test build.
+
+![Three waterfalls: on a left cliff, on a right cliff, and on a short one](waterfalls.png)
+
+- `DRESSING.waterfalls` in `src/content/dressing.ts`: the numbers of section 5 (`pondWithin: 2`, `startBelowTop: [1, 2]`, `maxPerCourse: 2`), plus `minHeight: 4` (only cliffs at least 4 steps tall, so the stream has room to fall), which surfaces count as a pond, the sprite ids, and `glow` (below).
+- `waterfalls` in `src/render/dressing.ts`: picks the edges. An edge qualifies when it is the island's outside wall (nothing in front but the surface or a shelf), its top is flat, it is tall enough, and a pond lies 1 or 2 tiles straight inland. At most 2 per course, never on neighbouring edges, picked by the seed. The water comes out 1 or 2 steps below the top.
+- **Changed while building:** a waterfall in a narrow notch of the cliff was hidden by the ground beside the notch, which stands in front of it on screen. Now nothing but shelves may stand in the three diagonals straight in front of the stream.
+- **Changed while building:** the foot of a cliff is usually in shade, and the light shaded the stream like the rock, so it came out grey. The stream and its splash are now lit as their own things, with a glow floor (`glow: 0.42`, where 0.5 means "as drawn", the same idea as the enemies' faint glow), so they always read as water.
+- `src/render/CourseScene.ts`: draws one band of stream over each cliff band below the spout, with the splash at the edge's foot (on the surface or on the shelf). The stream's streaks move down and the splash breathes, only when animated surroundings are on. A shelf a waterfall lands on gets no shelf thing (step 2's `skip` rule).
+- **Art:** `falls-left` and `falls-right` (16 x 16, the same size and anchors as the cliff bands, so the stream fits any cliff height): frames `full` and `start` (the band with the crack the water comes out of), each with 3 more frames of streaks moving down. `falls-foam` (16 x 10, two frames). Recoloured per theme. Drawn bright on purpose (see the light change above).
+- **Not built (simplified):** the small trickle running off a shelf's low edge (section 5). The splash on the shelf reads well enough without it; it can be added if the owner misses it.
+- How often: on big courses about half get at least one waterfall; across all sizes about 1 course in 4, because small courses have fewer ponds.
+- Tests: in `tests/dressing.test.ts`.
