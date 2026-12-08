@@ -34,9 +34,11 @@ describe('cliff shelves', () => {
     }
   });
 
-  it('shelves are flat bare rock, low (1 or 2 steps above the surface), and at least 2 steps under any cliff they touch', () => {
+  it('shelves are flat bare rock, above the surface, at least 2 steps under any cliff they touch, and each outer step lower than a shelf behind it', () => {
     let shelves = 0;
     let second = 0;
+    const heights = new Set<number>();
+    let high = 0;
     for (const c of courses) {
       const g = shelfGround(c, 'S');
       for (const t of g.course.tiles) {
@@ -44,19 +46,37 @@ describe('cliff shelves', () => {
         shelves++;
         expect(t.shape).toBe('0000');
         expect(t.base).toBeGreaterThanOrEqual(-ISLAND_DEPTH + 1);
-        expect(t.base).toBeLessThanOrEqual(-ISLAND_DEPTH + SHELVES.height[1]);
+        heights.add(t.base);
+        if (t.base >= -ISLAND_DEPTH + 4) high++;
         let touchesIsland = false;
+        let lowerThanOne = false;
         for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]] as const) {
           const n = tileAt(g.course, t.x + dx, t.y + dy);
+          if (n && n.surface === SHELVES.surface && n.base > t.base) lowerThanOne = true;
           if (!n || n.surface === SHELVES.surface) continue;
           touchesIsland = true;
-          expect(Math.min(...n.corners)).toBeGreaterThanOrEqual(t.base + SHELVES.minDrop);
+          // The edge of that tile facing the shelf (corners are nw, ne, se, sw; the shelf is at -dx, -dy from it).
+          const [nw, ne, se, sw] = n.corners;
+          const edge = dy === -1 ? [sw, se] : dx === -1 ? [se, ne] : dy === 1 ? [nw, ne] : [nw, sw];
+          expect(Math.min(...edge)).toBeGreaterThanOrEqual(t.base + SHELVES.minDrop);
         }
-        if (!touchesIsland) second++;
+        // A rounded outside corner touches the island diagonally and matches the shelves beside it.
+        const land = (x: number, y: number) => {
+          const n = tileAt(g.course, x, y);
+          return !!n && n.surface !== SHELVES.surface;
+        };
+        const corner = [[1, 1], [1, -1], [-1, 1], [-1, -1]].some(([dx, dy]) => land(t.x + dx!, t.y + dy!));
+        if (!touchesIsland && !corner) {
+          second++;
+          expect(lowerThanOne, `outer step at ${t.x},${t.y}`).toBe(true);
+        }
       }
     }
     expect(shelves).toBeGreaterThan(courses.length * 5);
     expect(second).toBeGreaterThan(0);
+    // Owner, 2026-12-08: higher on tall cliffs, and varied.
+    expect(heights.size).toBeGreaterThanOrEqual(5);
+    expect(high).toBeGreaterThan(shelves / 10);
   });
 
   it('no shelves in gaps between areas (they would look like somewhere to land)', () => {

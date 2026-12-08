@@ -48,10 +48,20 @@ export const SHELVES = {
   surface: 'shelf',
   /** About this share of the outer edge has a shelf. */
   coverage: 0.4,
-  /** About this share of those gets a second, lower step outside it. */
-  secondStep: 0.35,
-  /** Shelf tops sit this many steps above the surface (which is at -ISLAND_DEPTH); a second step is one lower. */
-  height: [1, 2] as const,
+  /**
+   * Owner, 2026-12-08: higher on tall cliffs, more varied. Outside a shelf, about this share
+   * of the open spots get a lower step, and so on outwards, up to `rings` steps in all.
+   */
+  nextStep: 0.5,
+  rings: 3,
+  /** Each step outwards is this many height steps lower than the one behind it. */
+  drop: [1, 3] as const,
+  /**
+   * A shelf top is at least this many steps above the surface (which is at -ISLAND_DEPTH).
+   * The first shelf's top is anywhere from there up to `minDrop` below the cliff top it
+   * touches (owner, 2026-12-08: was 1 or 2 steps above the surface, whatever the cliff).
+   */
+  lowest: 1,
   /** Shelf tops are always at least this many steps below the ground above them. */
   minDrop: 2,
   /** Shelves come in runs: the pattern changes about every this many tiles along the edge. */

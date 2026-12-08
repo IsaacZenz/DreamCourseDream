@@ -179,3 +179,12 @@ Each has a default that will be used if the owner signs off without changing it.
 - Art: one new placeholder sprite, `tile-shelf` (grey-brown rock with cracks and a few tufts), recoloured per theme like every tile. Changed from section 3.3: no separate `shelf-face` sprite, the shelf sides use the existing cliff texture.
 - Switch: "Cliff shelves" in the U panel, or `?shelves=0` in the address, to compare.
 - Tests: `tests/shelves.test.ts`.
+
+### 8.1 Owner, 2026-12-08: higher on tall cliffs, more varied
+
+Asked after seeing the first shelves ("Make the shelves higher on tall cliffs. I want it more varied"). Replaces the heights in section 3.1:
+
+- A first shelf's top is anywhere from 1 step above the surface (`lowest`) up to 2 steps (`minDrop`) below the cliff edge it touches, by smooth noise, so heights are similar along a run and differ between runs. Tall cliffs get high shelves; low cliffs still get low ones.
+- Up to 3 steps outwards (`rings`), each 1 to 3 steps lower than the shelf behind it (`drop`), on about half the open spots (`nextStep: 0.5`; was one second step on 35%). Lone steps are dropped.
+- The drawing copy is moved 3 tiles in (was 2), to make room for three steps.
+- Playtest note: a high front shelf is partway up the cliff, so a ball falling past it disappears there once it is below the shelf's top (it is out of bounds exactly as before).
