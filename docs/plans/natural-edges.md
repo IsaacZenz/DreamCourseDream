@@ -1,6 +1,6 @@
 # Natural edges: design sheet
 
-**Status: signed off by the owner (2026-12-08) with the changes in section 6. Part A built the same day (section 7); waiting for the owner's playtest. Part B waits for that playtest.**
+**Status: signed off by the owner (2026-12-08) with the changes in section 6. Part A built the same day (section 7) and put on the test build; the owner said "good, proceed". Part B built the same day (section 8); waiting for the owner's playtest.**
 
 ## 1. The idea (owner, 2026-12-07)
 
@@ -167,3 +167,15 @@ Each has a default that will be used if the owner signs off without changing it.
 - Tests: `tests/outline.test.ts`. Also, the "busier towards the end" test in `tests/gen.test.ts` now uses its own sample of 480 courses: its margin is a few percent and the old 160-course sample tied (244 to 244) after this change, though over 800 courses the rule holds as well as before (1,260 to 1,156 enemies).
 - Measured: areas keep 89% of their tiles on average. The share of generator attempts accepted is unchanged (40 courses needed 90 attempts with and without worn edges, none fell back to the safe course).
 - Fixed on the way: a generated test course (`?course=generated`) crashed on its loading screen, because it drew the hero before the course's play existed. This crash was already in the game before this change.
+
+## 8. Built (2026-12-08): Part B
+
+- `src/render/shelves.ts`: makes a **drawing copy** of the course, moved 2 tiles in from the corner to make room, with flat `shelf` tiles round the island. The ordinary drawing code draws them like any ground: tops, cliff faces (the organic earth wall texture, so they match the cliff above), foam at their foot, and the shader light. The course the game plays is never changed.
+- Where they go, as signed off: open water next to the island (not holes inside it, and not channels narrower than 4 tiles, such as gaps between areas), at least 2 steps under any cliff they touch, 40% of the edge, runs only (a lone shelf is dropped), outside corners rounded, and 35% of the high shelves get a second step outside them. Fixed by the course seed and the tile.
+- `src/content/surfaces.ts`: the `shelf` surface is marked **display only**, and the course reader refuses a course that uses it, so the game logic can never see one.
+- `src/render/atmosphere/lightB.ts`: the shader light takes where the course's corner is in its height picture (`uOrigin`), so it lights the shelves too. Fog still lies on the course's own lowest ground.
+- A ball falling off the edge disappears behind a shelf once it drops below the shelf's top.
+- Boss arenas and hand-built courses get no shelves (courses only, owner Q2).
+- Art: one new placeholder sprite, `tile-shelf` (grey-brown rock with cracks and a few tufts), recoloured per theme like every tile. Changed from section 3.3: no separate `shelf-face` sprite, the shelf sides use the existing cliff texture.
+- Switch: "Cliff shelves" in the U panel, or `?shelves=0` in the address, to compare.
+- Tests: `tests/shelves.test.ts`.
