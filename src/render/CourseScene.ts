@@ -73,8 +73,9 @@ import { BLUE_STARS } from '../content/progress';
 import { LAST_REGION } from '../content/run';
 import { gearBoxes, getPanel, getTuning, preloadAssets, shared } from './shared';
 import { WallPainter } from './wallAtlas';
+import { shelfGround, type ShelfGround } from './shelves';
 import { CourseLights } from './atmosphere/courseLights';
-import { buildDrawList, bumpTopDepth, courseBounds, groundBump, horizonPeak, islandEdges, objectLooks, pickTile, project, tileDepth, tileVariant, type Placement } from './iso';
+import { buildDrawList, bumpTopDepth, courseBounds, DEPTH_PER_DIAGONAL, groundBump, HALF_H, horizonPeak, islandEdges, objectLooks, pickTile, project, tileDepth, tileVariant, type Placement } from './iso';
 import { Surroundings } from './surroundings';
 import { EDGE_VARIANTS, HORIZON, SURROUND_SPRITES } from '../content/surroundings';
 import { frameIndex, themedSprite, type Manifest } from './manifest';
@@ -809,7 +810,7 @@ export class CourseScene extends Phaser.Scene {
       // Step B2: the sun and the lights that never move have their shadows from the ground baked once, here.
       const sky = SKY_B[this.theme] ?? SKY_B.day!;
       const fixed = { sunDir: sky.sun, lights: this.atmo.fixedLights((x, y) => this.groundZ(x, y)) };
-      this.lightB = new LightB(this, course, OVERLAY_DEPTH - 40, `lightb-${++CourseScene.lightBCount}`, getPanel().lightQuality === 'light' ? 'light' : 'full', fixed);
+      this.lightB = new LightB(this, this.shelves?.course ?? course, OVERLAY_DEPTH - 40, `lightb-${++CourseScene.lightBCount}`, getPanel().lightQuality === 'light' ? 'light' : 'full', fixed, this.shelves?.pad ?? 0);
     }
   }
 
@@ -1258,14 +1259,27 @@ export class CourseScene extends Phaser.Scene {
   /** Owner, 2026-11-26: paints the walls with organic textures (null when switched off in the U panel). */
   private walls: WallPainter | null = null;
 
+  /**
+   * Natural edges, part B (owner, 2026-12-07): the rock shelves below this course's cliffs, or
+   * null. Display only. Generated and run courses only (not boss arenas or hand-built courses).
+   */
+  private shelves: ShelfGround | null = null;
+
   /** Draw every tile, face and overlay of the ground. */
   private drawGround(course: Course): void {
     // The same course always gets the same walls: generated and run courses by their seed, hand-built ones by name.
     const seed = this.runMode || this.isGenerated ? this.seed : course.name;
     this.walls = getPanel().organicWalls ? new WallPainter(this, manifest, { seed, theme: this.artTheme, overhang: getPanel().wallOverhang }) : null;
-    for (const p of buildDrawList(course)) if (p.kind !== 'exit') this.place(p);
+    const wantShelves = getPanel().cliffShelves && ((this.runMode && !session.run?.current?.arena) || this.isGenerated);
+    this.shelves = wantShelves ? shelfGround(course, seed) : null;
+    // The shelves' drawing copy of the course is moved `pad` tiles in; move each placement back.
+    const pad = this.shelves?.pad ?? 0;
+    const back = (p: Placement): Placement =>
+      pad ? { ...p, y: p.y - 2 * pad * HALF_H, depth: p.depth - 2 * pad * DEPTH_PER_DIAGONAL, tile: { x: p.tile.x - pad, y: p.tile.y - pad } } : p;
+    const ground = this.shelves?.course ?? course;
+    for (const p of buildDrawList(ground)) if (p.kind !== 'exit') this.place(back(p));
     // Owner, 2026-11-29: foam (mud, vines, wisps) where the cliffs meet the surface around the island.
-    for (const p of islandEdges(course, SURROUND_SPRITES.edge, EDGE_VARIANTS)) this.place(p);
+    for (const p of islandEdges(ground, SURROUND_SPRITES.edge, EDGE_VARIANTS)) this.place(back(p));
     this.walls?.flush();
   }
 
@@ -2056,6 +2070,9 @@ export class CourseScene extends Phaser.Scene {
       .setPosition(snapPx(p.x, moving), snapPx(p.y, moving))
       .setDepth(depth)
       .setAlpha(isImmune(this.play) && Math.floor(this.time.now / 70) % 2 ? 0.35 : 1);
+    // Natural edges, part B: a ball falling off the edge drops behind the rock shelves, never onto them.
+    const shelfTop = this.shelves?.topAt(tx, ty);
+    if (shelfTop !== null && shelfTop !== undefined && b.z < shelfTop * STEP_HEIGHT) this.ballImg.setAlpha(0);
     if (g && g.h <= b.z + 0.01 && !inWater) {
       const sp = project(b.x, b.y, g.h / STEP_HEIGHT);
       sp.y -= this.bumpAt(b.x, b.y);

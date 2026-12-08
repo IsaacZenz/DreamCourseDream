@@ -107,6 +107,8 @@ export class TuningPanel {
   wallOverhang = true;
   /** Owner, 2026-11-29: the sea, swamp, clouds and sky around each island move (off: a still picture, for slow machines). */
   animatedSurroundings = true;
+  /** Natural edges, part B (owner, 2026-12-07): rock shelves below the cliffs of generated courses (off: plain cliffs, for comparing; `?shelves=0`). */
+  cliffShelves = typeof window === 'undefined' || new URLSearchParams(window.location.search).get('shelves') !== '0';
   /** Round 3: draw every map node (off: only the path taken and the next choices). */
   wholeMap = false;
   /**
@@ -207,6 +209,11 @@ export class TuningPanel {
       surround.textContent = `Animated surroundings: ${this.animatedSurroundings ? 'ON' : 'off'}`;
       this.onTheme?.();
     });
+    const shelves = this.button(`Cliff shelves: ${this.cliffShelves ? 'ON' : 'off'}`, () => {
+      this.cliffShelves = !this.cliffShelves;
+      shelves.textContent = `Cliff shelves: ${this.cliffShelves ? 'ON' : 'off'}`;
+      this.onTheme?.();
+    });
     const whole = this.button('Show the whole map: off', () => {
       this.wholeMap = !this.wholeMap;
       whole.textContent = `Show the whole map: ${this.wholeMap ? 'ON' : 'off'}`;
@@ -229,7 +236,7 @@ export class TuningPanel {
       const loop = (window as unknown as { __game?: { loop: { actualFps: number } } }).__game?.loop;
       if (loop && this.visible) fps.textContent = `Frames per second: ${Math.round(loop.actualFps)}`;
     }, 500);
-    head.append(copy, reset, scenery, theme, bot, mapScreen, bumps, walls, overhang, surround, whole, lighting, air, fps);
+    head.append(copy, reset, scenery, theme, bot, mapScreen, bumps, walls, overhang, surround, shelves, whole, lighting, air, fps);
     this.root.appendChild(head);
     const lab = buildLightLab(this.lightLab, () => this.lightTheme, (replace) => (replace ? this.onTheme?.() : this.onLight?.(false)), (text, onClick) => this.button(text, onClick));
     this.labRefresh = lab.refresh;

@@ -37,6 +37,30 @@ export const EDGE_VARIANTS = 4;
 export const ISLAND_DEPTH = 4;
 
 /**
+ * Natural edges, part B (owner, 2026-12-07; sheet docs/plans/natural-edges.md
+ * section 3): bare rock shelves stepping down from the island's outer cliffs
+ * towards the surface, so the island looks like rough rock, not a cut-out
+ * block. Display only: the simulation never sees them, and going off the
+ * edge plays exactly as before.
+ */
+export const SHELVES = {
+  /** The display-only surface the shelves are drawn with (src/content/surfaces.ts). */
+  surface: 'shelf',
+  /** About this share of the outer edge has a shelf. */
+  coverage: 0.4,
+  /** About this share of those gets a second, lower step outside it. */
+  secondStep: 0.35,
+  /** Shelf tops sit this many steps above the surface (which is at -ISLAND_DEPTH); a second step is one lower. */
+  height: [1, 2] as const,
+  /** Shelf tops are always at least this many steps below the ground above them. */
+  minDrop: 2,
+  /** Shelves come in runs: the pattern changes about every this many tiles along the edge. */
+  cell: 4,
+  /** No shelves in a channel narrower than this (tiles), such as a gap between two areas: they would look like somewhere to land. */
+  minChannel: 4,
+} as const;
+
+/**
  * The horizon (owner, 2026-11-29: an isometric horizon, "a giant diamond
  * corner"). The whole surface is one huge isometric diamond and you see its
  * far corner: two lines along the isometric diagonals (2 pixels across for 1
