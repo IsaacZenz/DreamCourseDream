@@ -397,3 +397,4 @@ Controller support; desktop packaging; open-world mode; daily seed. (Endless mod
 - 2026-12-08 — Owner: shelves higher on tall cliffs, more varied. First shelf anywhere from 1 step above the surface to 2 steps under the cliff it touches; up to 3 steps outwards, each 1 to 3 steps lower (sheet section 8.1). 745 tests pass.
 - 2026-12-08 — Test build updated (same private link, "DreamCourseDream M8 Build") with the higher, more varied shelves.
 - 2026-12-08 — Owner: shelves sloped so they never look like somewhere to land. Every shelf is a steep slope leaning towards the water (some tip to a corner), in rough cracked rock with no grass; shelf sides have no grass fringe (sheet section 8.2). Also gave the slow "busier towards the end" test more time (it timed out on a busy machine). 746 tests pass.
+- 2026-12-08 — Test build updated (same private link, "DreamCourseDream M8 Build") with the sloped, rough shelves.
