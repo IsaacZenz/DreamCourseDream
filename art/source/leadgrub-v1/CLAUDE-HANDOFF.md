@@ -1,0 +1,1 @@
+Leadgrub v1 — Anchor ability carrier. Native transparent 18x16 cells, pivot [9,14]. Use SW for both facings; stationary, no attack. Register strips in assets/manifest.json and enemyAnims.ts using existing grubSheet or grubAnims helper. Keep normal-map generation consistent with other grubs. Last hurt frame is standard idle; last defeat frame is empty. No baked shadows.
