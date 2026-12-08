@@ -43,6 +43,32 @@ export interface ShelfDressing {
   readonly kinds: readonly ShelfThingDef[];
 }
 
+/** Step 3 (sheet section 3): loose rocks in the surface a little way off the coast. */
+export interface SeaRockDressing {
+  /** How far out a boulder may stand: tiles of open surface between it and the island or its shelves. */
+  readonly distance: readonly [number, number];
+  /** The same for a spire (never right against the coast). */
+  readonly spireDistance: readonly [number, number];
+  /** Rock groups per 100 tiles of coastline, and at most this many per course. */
+  readonly groupsPer100: number;
+  readonly maxGroups: number;
+  readonly groupSize: readonly [number, number];
+  /** Share of groups led by a spire (where a spire may stand). */
+  readonly spireShare: number;
+  /** No rocks in a channel narrower than this (tiles) between parts of the island: they would look like stepping stones. */
+  readonly minChannel: number;
+  /**
+   * Owner, 2026-12-08 (Q1): tall spires only where the island is in front of them on screen,
+   * so they never stand between the camera and the course. "In front" means island within this
+   * many tiles straight down the screen.
+   */
+  readonly behindReach: number;
+  /** Behind the island, rocks keep at least this much open surface between them and it (so none peeks over its top edge). */
+  readonly behindGap: number;
+  readonly spires: readonly string[];
+  readonly boulders: readonly string[];
+}
+
 export const DRESSING = {
   walls: {
     roots: { chance: 0.7, sprites: ['wall-earth-roots-1', 'wall-earth-roots-2'], under: ['willow', 'dead-tree', 'stump'] },
@@ -62,4 +88,17 @@ export const DRESSING = {
       { id: 'driftwood', sprite: 'shelf-driftwood', weight: 1 },
     ],
   } satisfies ShelfDressing,
+  seaRocks: {
+    distance: [1, 4],
+    spireDistance: [2, 4],
+    groupsPer100: 3,
+    maxGroups: 8,
+    groupSize: [1, 3],
+    spireShare: 0.4,
+    minChannel: 4,
+    behindReach: 8,
+    behindGap: 2,
+    spires: ['sea-spire-1', 'sea-spire-2'],
+    boulders: ['sea-boulder-1', 'sea-boulder-2', 'sea-boulder-3'],
+  } satisfies SeaRockDressing,
 } as const;

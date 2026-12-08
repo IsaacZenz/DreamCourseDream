@@ -716,6 +716,99 @@ function drawShelfThing(kind: string): Image {
   return img;
 }
 
+// Edge dressing, step 3 (owner, 2026-12-08; sheet docs/plans/edge-dressing.md section 3): rocks in the
+// sea. Drawn standing in the water: the anchor is the waterline at the rock's middle. Two frames, the
+// foam ring breathing like the foam at the cliff base.
+
+/** Foam round a rock's foot: a broken ring, shifted a pixel between the frames. */
+function seaFoam(img: Image, cx: number, cy: number, rx: number, ry: number, phase: number): void {
+  const white = hex2('#f0f8ff');
+  const pale = hex2('#a8d8f0');
+  for (let a = 0; a < 48; a++) {
+    const t = (a / 48) * Math.PI * 2;
+    if (hash(a, phase, 80) < 0.25) continue;
+    const x = Math.round(cx + Math.cos(t) * (rx + (phase && a % 3 === 0 ? 1 : 0)));
+    const y = Math.round(cy + Math.sin(t) * ry);
+    if (x < 0 || y < 0 || x >= img.width || y >= img.height) continue;
+    // Only in front of the rock (the lower half) and beside it: the back half is hidden behind it.
+    if (y < cy - 1 && img.get(x, y)[3] > 0) continue;
+    img.set(x, y, hash(a, phase, 81) < 0.6 ? white : pale);
+  }
+}
+
+/**
+ * Paint a rock from a silhouette: each row's left and right edge. Lit on the left (light from the
+ * upper left), shaded on the right, dark rock strata every few rows, a dark outline, and a wet dark
+ * band just above the waterline.
+ */
+function paintRock(img: Image, rows: ReadonlyMap<number, readonly [number, number]>, waterline: number, salt: number): void {
+  const light = hex2('#c4bcae');
+  const mid = hex2('#968e80');
+  const shade = hex2('#686256');
+  const deep = hex2('#48443c');
+  const line = hex2('#24221f');
+  const wet = hex2('#34343a');
+  const inside = (x: number, y: number) => {
+    const r = rows.get(y);
+    return !!r && x >= r[0] && x <= r[1];
+  };
+  for (const [y, [l, r]] of rows) {
+    for (let x = l; x <= r; x++) {
+      const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1);
+      const t = (x - l) / Math.max(1, r - l);
+      let c = t < 0.3 ? light : t < 0.65 ? mid : t < 0.85 ? shade : deep;
+      // Strata: a darker ledge line every few rows, broken here and there.
+      if ((y + salt) % 5 === 0 && hash(x, y, 84 + salt) < 0.75) c = t < 0.3 ? mid : deep;
+      if (waterline - y < 2) c = wet;
+      img.set(x, y, edge ? line : c);
+    }
+  }
+}
+
+/** A tall, craggy sea stack with a broken top, so it never looks like somewhere to land. */
+function drawSeaSpire(look: number, phase: number): Image {
+  const W = 16;
+  const H = 40;
+  const base = 35;
+  const img = new Image(W, H);
+  const tall = look === 1 ? 30 : 23;
+  const top = base - tall;
+  const rows = new Map<number, readonly [number, number]>();
+  for (let y = top; y <= base; y++) {
+    const t = (y - top) / tall;
+    // Wider towards the water, stepping in at each ledge, leaning a little.
+    const step = Math.floor((y - top) / 4);
+    const half = 2.2 + 5 * t ** 0.85 + (hash(step, look, 85) - 0.5) * 1.6;
+    const centre = 8 + (look === 1 ? 1 : -1) * (1 - t) * 1.5;
+    rows.set(y, [Math.max(0, Math.round(centre - half)), Math.min(W - 1, Math.round(centre + half) - 1)]);
+  }
+  // A broken top: two crags of different heights instead of one point.
+  const [l0, r0] = rows.get(top)!;
+  for (let k = 1; k <= 3; k++) rows.set(top - k, [l0, Math.min(r0, l0 + 2 - Math.floor(k / 2))]);
+  for (let k = 1; k <= 1; k++) rows.set(top - k, [rows.get(top - k)![0], Math.max(rows.get(top - k)![1], r0 - 1)]);
+  paintRock(img, rows, base, look);
+  seaFoam(img, 8, base, 7.5, 2, phase);
+  return img;
+}
+
+/** A half-sunk rounded rock, just breaking the surface: only the top half shows. */
+function drawSeaBoulder(look: number, phase: number): Image {
+  const img = new Image(16, 12);
+  const w = [6.5, 5.5, 4.5][look - 1]!;
+  const h = [6, 5, 4][look - 1]!;
+  const water = 9;
+  const rows = new Map<number, readonly [number, number]>();
+  for (let y = 0; y <= water; y++) {
+    const dy = (water + 0.5 - y) / h;
+    if (dy > 1) continue;
+    const half = w * Math.sqrt(1 - dy * dy) + (hash(y, look, 86) < 0.3 ? -0.6 : 0);
+    rows.set(y, [Math.round(8 - half), Math.round(8 + half) - 1]);
+  }
+  paintRock(img, rows, water, look + 3);
+  seaFoam(img, 8, water + 0.5, w + 1, 1.5, phase);
+  return img;
+}
+
 function drawRock(): Image {
   const img = new Image(20, 14);
   blob(img, 10, 8, 10, 6.5, '#8c8478');
@@ -1299,7 +1392,7 @@ const THEMES: Record<string, { sky: string; recolour?: Recolour }> = {
  * and so on) replaces the recolour. The day look stays exactly as supplied.
  */
 const themed = (id: string) =>
-  !id.endsWith('~n') && /^(tile-|face-|scenery-|wall-|willow-|shelf-)/.test(id) || ['water-shore', 'rock', 'stump', 'dead-tree', 'low-wall', 'drawbridge-up'].includes(id);
+  !id.endsWith('~n') && /^(tile-|face-|scenery-|wall-|willow-|shelf-|sea-)/.test(id) || ['water-shore', 'rock', 'stump', 'dead-tree', 'low-wall', 'drawbridge-up'].includes(id);
 
 function recolourImage(src: Image, f: Recolour): Image {
   const out = new Image(src.width, src.height);
@@ -1415,6 +1508,8 @@ emit('linked-gate', sheet([drawLinkedGate(true), drawLinkedGate(false)]), 32, 26
 emit('drawbridge-up', drawDrawbridgeUp(), 32, 28, ['idle'], [16, 22]);
 for (const k of ['tuft', 'flowers', 'pebbles', 'mushrooms', 'leaves', 'bones']) emit(`scenery-${k}`, drawScenery(k), 12, 8, ['idle'], [6, 6]);
 for (const k of ['seaweed', 'pool', 'pebbles', 'driftwood']) emit(`shelf-${k}`, drawShelfThing(k), 14, 10, ['idle'], [7, 7]);
+for (const n of [1, 2]) emit(`sea-spire-${n}`, sheet([drawSeaSpire(n, 0), drawSeaSpire(n, 1)]), 16, 40, ['idle', 'idle~1'], [8, 35]);
+for (const n of [1, 2, 3]) emit(`sea-boulder-${n}`, sheet([drawSeaBoulder(n, 0), drawSeaBoulder(n, 1)]), 16, 12, ['idle', 'idle~1'], [8, 9]);
 emit('scenery-fireflies', sheet([0, 1, 2, 3].map(drawFireflies)), 14, 12, ['0', '1', '2', '3'], [7, 18]);
 // Round 9L (owner, 2026-11-26): light props. Named light-* so themes don't recolour them (they glow).
 emit('light-mushroom', drawGlowMushroom(), 12, 10, ['idle'], [6, 8]);
@@ -2512,7 +2607,7 @@ for (const f of drawnFiles) if (!f.includes('@') && !f.includes('~n') && !WALL_F
  * turning away towards the edge. A hand-made art/drawn/<id>~n.png wins.
  * Flat things (tiles, walls, scenery lying on the ground) and HUD pictures get none.
  */
-const NO_NORMALS = /^(surround-|tile-|face-|wall-|shelf-|room-|font|icon-|upgrade-|perm-|node-|trait-|rank-|scenery-|arrow|splash|water-|cracked-|danger-|target-|facing-|alert|cursor|place-tee|ball-shadow)/;
+const NO_NORMALS = /^(surround-|tile-|face-|wall-|shelf-|sea-|room-|font|icon-|upgrade-|perm-|node-|trait-|rank-|scenery-|arrow|splash|water-|cracked-|danger-|target-|facing-|alert|cursor|place-tee|ball-shadow)/;
 
 function normalMap(src: Image, fw: number, fh: number): Image {
   const out = new Image(src.width, src.height);

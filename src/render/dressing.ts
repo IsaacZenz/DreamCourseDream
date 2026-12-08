@@ -3,8 +3,9 @@
  * the display-only decorations go. No Phaser here, so it runs in Node and has
  * tests. The numbers and sprite ids are in src/content/dressing.ts.
  */
-import type { ShelfDressing, ShelfThingDef, WallDressing } from '../content/dressing.ts';
+import type { SeaRockDressing, ShelfDressing, ShelfThingDef, WallDressing } from '../content/dressing.ts';
 import { ISLAND_DEPTH, SHELVES } from '../content/surroundings.ts';
+import { tileAt, type Course } from '../sim/course.ts';
 import { heightAt } from '../sim/tileShape.ts';
 import type { ShelfGround } from './shelves.ts';
 import type { FaceSide } from './faceShapes.ts';
@@ -90,6 +91,149 @@ export function shelfThings(def: ShelfDressing, g: ShelfGround, seed: string, sk
     const u = 0.5 + (tileRandom(s, x, y, 3) * 2 - 1) * def.jitter;
     const v = 0.5 + (tileRandom(s, x, y, 4) * 2 - 1) * def.jitter;
     out.push({ x: x + u, y: y + v, z: heightAt(t.corners, t.shape, u, v), kind: kind.id, sprite: kind.sprite });
+  }
+  return out;
+}
+
+/** A rock standing in the surface: where (the real course's grid), what. */
+export interface SeaRock {
+  readonly x: number;
+  readonly y: number;
+  readonly kind: 'spire' | 'boulder';
+  readonly sprite: string;
+  /** Which group it belongs to. */
+  readonly group: number;
+}
+
+/**
+ * Step 3 (sheet section 3): small groups of rocks in the open surface off the coast.
+ * `ground` is the ground as drawn (with its shelves, moved `pad` tiles in); the rocks keep clear of
+ * all of it. Tall spires only where the island is in front of them on screen; boulders anywhere.
+ * Never in a narrow channel, never next to the ground or another group. Fixed by the seed.
+ */
+export function seaRocks(def: SeaRockDressing, ground: Course, pad: number, seed: string): SeaRock[] {
+  const s = hashNum(`dressing/sea/${seed}`);
+  // Room round the drawn ground for the furthest rock.
+  const M = def.distance[1] + 2;
+  const W = ground.width + 2 * M;
+  const H = ground.height + 2 * M;
+  const land = (x: number, y: number) => !!tileAt(ground, x - M, y - M);
+  const inGrid = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H;
+  // Open surface: joined to the picture's edge (not a hole inside the island).
+  const open = new Uint8Array(W * H);
+  const queue: number[] = [0];
+  open[0] = 1;
+  while (queue.length) {
+    const i = queue.pop()!;
+    const x = i % W;
+    const y = Math.floor(i / W);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (inGrid(nx, ny) && !open[ny * W + nx] && !land(nx, ny)) {
+        open[ny * W + nx] = 1;
+        queue.push(ny * W + nx);
+      }
+    }
+  }
+  // Tiles of open surface between a spot and the nearest ground (Chebyshev distance - 1).
+  const gap = new Int16Array(W * H).fill(-1);
+  const ring: number[] = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (land(x, y)) ring.push(y * W + x);
+  for (const i of ring) gap[i] = -2;
+  let frontier = ring;
+  for (let d = 0; frontier.length && d <= def.distance[1]; d++) {
+    const next: number[] = [];
+    for (const i of frontier) {
+      const x = i % W;
+      const y = Math.floor(i / W);
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (!inGrid(nx, ny) || gap[ny * W + nx] !== -1) continue;
+          gap[ny * W + nx] = d;
+          next.push(ny * W + nx);
+        }
+      }
+    }
+    frontier = next;
+  }
+  const narrow = (x: number, y: number) => {
+    for (const [ax, ay] of [
+      [1, 0],
+      [0, 1],
+    ] as const) {
+      let a = 0;
+      let b = 0;
+      for (let d = 1; d <= def.minChannel && !a; d++) if (land(x - ax * d, y - ay * d)) a = d;
+      for (let d = 1; d <= def.minChannel && !b; d++) if (land(x + ax * d, y + ay * d)) b = d;
+      if (a && b && a + b - 1 < def.minChannel) return true;
+    }
+    return false;
+  };
+  // The island straight down the screen from here (larger x + y, about the same x - y).
+  const behind = (x: number, y: number) => {
+    for (let k = 1; k <= def.behindReach; k++) if (land(x + k, y + k) || land(x + k, y + k - 1) || land(x + k - 1, y + k)) return true;
+    return false;
+  };
+  const fits = (i: number, [lo, hi]: readonly [number, number]) => open[i] === 1 && gap[i]! >= lo && gap[i]! <= hi && !narrow(i % W, Math.floor(i / W));
+  // Changed while building: right behind the island a boulder peeks over its top edge and looks like it
+  // sits on the grass, so behind the island boulders keep a wider gap.
+  const boulderOk = (i: number) => fits(i, def.distance) && (gap[i]! >= def.behindGap || !behind(i % W, Math.floor(i / W)));
+  const spireOk = (i: number) => fits(i, def.spireDistance) && behind(i % W, Math.floor(i / W));
+
+  // Coastline: open spots right against the ground.
+  let coast = 0;
+  for (let i = 0; i < W * H; i++) if (open[i] && gap[i] === 0) coast++;
+  const groups = Math.min(def.maxGroups, Math.round((coast * def.groupsPer100) / 100));
+
+  const rand = (i: number, salt: number) => tileRandom(s, i % W, Math.floor(i / W), salt);
+  const candidates = [];
+  for (let i = 0; i < W * H; i++) if (boulderOk(i)) candidates.push(i);
+  candidates.sort((a, b) => rand(a, 1) - rand(b, 1));
+  const taken = new Map<number, number>();
+  // Never within a tile of another group's rock.
+  const clear = (i: number, group: number) => {
+    const x = i % W;
+    const y = Math.floor(i / W);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const g = taken.get((y + dy) * W + x + dx);
+      if (g !== undefined && (g !== group || (dx === 0 && dy === 0))) return false;
+    }
+    return true;
+  };
+  const out: SeaRock[] = [];
+  const pick = (list: readonly string[], i: number, salt: number) => list[Math.floor(rand(i, salt) * list.length)]!;
+  const add = (i: number, kind: 'spire' | 'boulder', group: number) => {
+    taken.set(i, group);
+    const sprite = kind === 'spire' ? pick(def.spires, i, 5) : pick(def.boulders, i, 6);
+    out.push({ x: (i % W) - M - pad + 0.5, y: Math.floor(i / W) - M - pad + 0.5, kind, sprite, group });
+  };
+  // Each group first decides whether a spire leads it (spireShare), then takes the next free spot
+  // where that rock may stand; spires need a spot behind the island, which is rarer.
+  const spireSpots = candidates.filter(spireOk);
+  let group = 0;
+  for (let tries = 0; group < groups && tries < groups * 4; tries++) {
+    const wantSpire = spireSpots.length > 0 && tileRandom(s, group, tries, 2) < def.spireShare;
+    const i = (wantSpire ? spireSpots : candidates).find((c) => clear(c, group));
+    if (i === undefined) {
+      if (wantSpire) continue;
+      break;
+    }
+    add(i, wantSpire ? 'spire' : 'boulder', group);
+    // The rest of the group: boulders beside the first rock.
+    const size = def.groupSize[0] + Math.floor(rand(i, 3) * (def.groupSize[1] - def.groupSize[0] + 1));
+    const x = i % W;
+    const y = Math.floor(i / W);
+    const around = [-1 - W, -W, 1 - W, -1, 1, W - 1, W, W + 1].map((d) => i + d).sort((a, b) => rand(a, 4) - rand(b, 4));
+    for (const j of around) {
+      if (out.filter((r) => r.group === group).length >= size) break;
+      const jx = j % W;
+      if (Math.abs(jx - x) > 1 || Math.abs(Math.floor(j / W) - y) > 1) continue;
+      if (boulderOk(j) && clear(j, group)) add(j, 'boulder', group);
+    }
+    group++;
   }
   return out;
 }

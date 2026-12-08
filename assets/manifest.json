@@ -1328,6 +1328,71 @@
         7
       ]
     },
+    "sea-spire-1": {
+      "file": "sprites/sea-spire-1.png",
+      "frameWidth": 16,
+      "frameHeight": 40,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        35
+      ]
+    },
+    "sea-spire-2": {
+      "file": "sprites/sea-spire-2.png",
+      "frameWidth": 16,
+      "frameHeight": 40,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        35
+      ]
+    },
+    "sea-boulder-1": {
+      "file": "sprites/sea-boulder-1.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
+    "sea-boulder-2": {
+      "file": "sprites/sea-boulder-2.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
+    "sea-boulder-3": {
+      "file": "sprites/sea-boulder-3.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
     "scenery-fireflies": {
       "file": "sprites/scenery-fireflies.png",
       "frameWidth": 14,
@@ -11057,6 +11122,71 @@
         7
       ]
     },
+    "sea-spire-1@bog": {
+      "file": "sprites/sea-spire-1@bog.png",
+      "frameWidth": 16,
+      "frameHeight": 40,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        35
+      ]
+    },
+    "sea-spire-2@bog": {
+      "file": "sprites/sea-spire-2@bog.png",
+      "frameWidth": 16,
+      "frameHeight": 40,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        35
+      ]
+    },
+    "sea-boulder-1@bog": {
+      "file": "sprites/sea-boulder-1@bog.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
+    "sea-boulder-2@bog": {
+      "file": "sprites/sea-boulder-2@bog.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
+    "sea-boulder-3@bog": {
+      "file": "sprites/sea-boulder-3@bog.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
     "scenery-fireflies@bog": {
       "file": "sprites/scenery-fireflies@bog.png",
       "frameWidth": 14,
@@ -12362,6 +12492,71 @@
       "anchor": [
         7,
         7
+      ]
+    },
+    "sea-spire-1@thornwood": {
+      "file": "sprites/sea-spire-1@thornwood.png",
+      "frameWidth": 16,
+      "frameHeight": 40,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        35
+      ]
+    },
+    "sea-spire-2@thornwood": {
+      "file": "sprites/sea-spire-2@thornwood.png",
+      "frameWidth": 16,
+      "frameHeight": 40,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        35
+      ]
+    },
+    "sea-boulder-1@thornwood": {
+      "file": "sprites/sea-boulder-1@thornwood.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
+    "sea-boulder-2@thornwood": {
+      "file": "sprites/sea-boulder-2@thornwood.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
+    "sea-boulder-3@thornwood": {
+      "file": "sprites/sea-boulder-3@thornwood.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
       ]
     },
     "scenery-fireflies@thornwood": {
@@ -13671,6 +13866,71 @@
         7
       ]
     },
+    "sea-spire-1@underground": {
+      "file": "sprites/sea-spire-1@underground.png",
+      "frameWidth": 16,
+      "frameHeight": 40,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        35
+      ]
+    },
+    "sea-spire-2@underground": {
+      "file": "sprites/sea-spire-2@underground.png",
+      "frameWidth": 16,
+      "frameHeight": 40,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        35
+      ]
+    },
+    "sea-boulder-1@underground": {
+      "file": "sprites/sea-boulder-1@underground.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
+    "sea-boulder-2@underground": {
+      "file": "sprites/sea-boulder-2@underground.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
+    "sea-boulder-3@underground": {
+      "file": "sprites/sea-boulder-3@underground.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
     "scenery-fireflies@underground": {
       "file": "sprites/scenery-fireflies@underground.png",
       "frameWidth": 14,
@@ -14978,6 +15238,71 @@
         7
       ]
     },
+    "sea-spire-1@starfall": {
+      "file": "sprites/sea-spire-1@starfall.png",
+      "frameWidth": 16,
+      "frameHeight": 40,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        35
+      ]
+    },
+    "sea-spire-2@starfall": {
+      "file": "sprites/sea-spire-2@starfall.png",
+      "frameWidth": 16,
+      "frameHeight": 40,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        35
+      ]
+    },
+    "sea-boulder-1@starfall": {
+      "file": "sprites/sea-boulder-1@starfall.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
+    "sea-boulder-2@starfall": {
+      "file": "sprites/sea-boulder-2@starfall.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
+    "sea-boulder-3@starfall": {
+      "file": "sprites/sea-boulder-3@starfall.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
     "scenery-fireflies@starfall": {
       "file": "sprites/scenery-fireflies@starfall.png",
       "frameWidth": 14,
@@ -16283,6 +16608,71 @@
       "anchor": [
         7,
         7
+      ]
+    },
+    "sea-spire-1@spooky": {
+      "file": "sprites/sea-spire-1@spooky.png",
+      "frameWidth": 16,
+      "frameHeight": 40,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        35
+      ]
+    },
+    "sea-spire-2@spooky": {
+      "file": "sprites/sea-spire-2@spooky.png",
+      "frameWidth": 16,
+      "frameHeight": 40,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        35
+      ]
+    },
+    "sea-boulder-1@spooky": {
+      "file": "sprites/sea-boulder-1@spooky.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
+    "sea-boulder-2@spooky": {
+      "file": "sprites/sea-boulder-2@spooky.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
+    "sea-boulder-3@spooky": {
+      "file": "sprites/sea-boulder-3@spooky.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
       ]
     },
     "scenery-fireflies@spooky": {

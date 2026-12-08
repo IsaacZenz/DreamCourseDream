@@ -1,6 +1,6 @@
 # Edge dressing: design sheet
 
-**Status: signed off by the owner (2026-12-08) with every default in section 7. Step 1 (cliff details, section 12) and step 2 (shelf things, section 13) built the same day and put on the test build; waiting for the owner's playtest before step 3.**
+**Status: signed off by the owner (2026-12-08) with every default in section 7. Step 1 (cliff details, section 12) and step 2 (shelf things, section 13) and step 3 (sea rocks, section 14) built the same day and put on the test build; waiting for the owner's playtest before step 4.**
 
 ## 1. The idea (owner, 2026-12-08)
 
@@ -162,4 +162,17 @@ The owner said "Proceed" after step 1 went on the test build.
 - `src/render/CourseScene.ts`: draws them with the ground, lying on the shelf like scenery, only when the switch is on and the course has shelves.
 - **Art:** `shelf-seaweed`, `shelf-pool`, `shelf-pebbles`, `shelf-driftwood` (14 x 10), recoloured per theme. **Changed while building:** the first versions were dark and blended into the shaded rock; they are now lighter, with a dark outline (pale pebbles and bleached driftwood, olive seaweed with lit tips, a bright pool). Pebbles were drawn fresh rather than reusing `scenery-pebbles`, which was too small and dark here.
 - Measured over 72 courses: about 25% of shelves get a thing. Pebbles turn up most, because only about a quarter of shelves are wet enough for seaweed or a pool.
+- Tests: in `tests/dressing.test.ts`.
+
+## 14. Built (2026-12-08): step 3, rocks in the sea
+
+The owner said "Proceed" after step 2 went on the test build.
+
+- `DRESSING.seaRocks` in `src/content/dressing.ts`: the numbers of section 3. **Distance** counts the open surface between a rock and the drawn ground (island and shelves): boulders 1 to 4 tiles, spires 2 to 4.
+- `seaRocks` in `src/render/dressing.ts`: finds the open surface round the drawn ground (not holes inside the island), keeps out of channels narrower than 4 tiles, and counts the coastline (open spots right against the ground) for the number of groups: 3 per 100 coastline tiles, at most 8.
+- **Spires only behind the island (owner Q1):** a spot counts as behind when the island is straight down the screen from it within 8 tiles (`behindReach`), so a spire can never stand between the camera and the course. **Changed while building:** picking spots at random almost never found one, so each group now first decides whether a spire leads it (40%), then takes the next free spot where that rock may stand. About a third of groups end up with a spire.
+- **Changed while building:** right behind the island, a boulder peeked over its top edge and looked like it sat on the grass. Behind the island, rocks now keep at least 2 tiles of open surface between them and it (`behindGap: 2`).
+- Groups: 1 to 3 rocks, the leader plus boulders right beside it; no rock touches another group's.
+- `src/render/CourseScene.ts`: draws them standing in the surface at the waterline, sorted with the tiles, and breathes their foam with the cliff-base foam (only when animated surroundings are on).
+- **Art:** `sea-spire-1` and `-2` (16 x 40, a craggy stack with a broken top, rock ledges, wet dark foot) and `sea-boulder-1` to `-3` (16 x 12, only the top half above the water), each with two foam frames (`idle`, `idle~1`), recoloured per theme. **Changed while building:** the first spires were plain and ended in a thin needle, and the boulders were only 3 pixels tall; both were redrawn bolder, with an outline and rock ledges.
 - Tests: in `tests/dressing.test.ts`.

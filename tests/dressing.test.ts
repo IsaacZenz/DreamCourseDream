@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DRESSING } from '../src/content/dressing';
-import { pickWallDetail, shelfThings, type EdgeFacts } from '../src/render/dressing';
+import { pickWallDetail, seaRocks, shelfThings, type EdgeFacts } from '../src/render/dressing';
 import { ISLAND_DEPTH } from '../src/content/surroundings';
 import { tileAt } from '../src/sim/course';
 import { FACE_FRAMES, FACE_H, FACE_W, type FaceSide } from '../src/render/faceShapes';
@@ -232,5 +232,81 @@ describe('things on the shelves (step 2)', () => {
   it('has art for every kind', () => {
     const manifest = JSON.parse(readFileSync('assets/manifest.json', 'utf8')) as Manifest;
     for (const k of S.kinds) expect(manifest.sprites[k.sprite], k.sprite).toBeDefined();
+  });
+});
+
+describe('rocks in the sea (step 3)', () => {
+  const R = DRESSING.seaRocks;
+  const cases = Array.from({ length: 30 }, (_, i) => generateAttempt(`SR${i}`, [12, 20, 30][i % 3]!, 0))
+    .flatMap((r) => (r.ok ? [{ g: shelfGround(r.course, 'S'), seed: `SR${r.course.name}` }] : []));
+  /** Tiles of open surface between a spot and the nearest ground (the drawn ground: island and shelves). */
+  const gapTo = (g: ReturnType<typeof shelfGround>, x: number, y: number) => {
+    for (let d = 0; d <= 10; d++) {
+      for (let dy = -d; dy <= d; dy++) for (let dx = -d; dx <= d; dx++) if (tileAt(g.course, x + dx + g.pad, y + dy + g.pad)) return d - 1;
+    }
+    return 99;
+  };
+  const behind = (g: ReturnType<typeof shelfGround>, x: number, y: number) => {
+    const land = (a: number, b: number) => !!tileAt(g.course, a + g.pad, b + g.pad);
+    for (let k = 1; k <= R.behindReach; k++) if (land(x + k, y + k) || land(x + k, y + k - 1) || land(x + k - 1, y + k)) return true;
+    return false;
+  };
+
+  it('stand in open surface, clear of the ground, spires only behind the island, in small groups kept apart', () => {
+    let spires = 0;
+    let rocks = 0;
+    for (const { g, seed } of cases) {
+      const list = seaRocks(R, g.course, g.pad, seed);
+      rocks += list.length;
+      const groups = new Map<number, typeof list>();
+      for (const r of list) groups.set(r.group, [...(groups.get(r.group) ?? []), r]);
+      expect(groups.size).toBeLessThanOrEqual(R.maxGroups);
+      for (const members of groups.values()) {
+        expect(members.length).toBeGreaterThanOrEqual(1);
+        expect(members.length).toBeLessThanOrEqual(R.groupSize[1]);
+      }
+      for (const r of list) {
+        const x = Math.floor(r.x);
+        const y = Math.floor(r.y);
+        expect(tileAt(g.course, x + g.pad, y + g.pad)).toBeNull();
+        const gap = gapTo(g, x, y);
+        const range = r.kind === 'spire' ? R.spireDistance : R.distance;
+        expect(gap).toBeGreaterThanOrEqual(range[0]);
+        expect(gap).toBeLessThanOrEqual(range[1]);
+        if (behind(g, x, y)) expect(gap).toBeGreaterThanOrEqual(R.behindGap);
+        if (r.kind === 'spire') {
+          spires++;
+          expect(behind(g, x, y), `spire at ${x},${y} in front of the island`).toBe(true);
+        }
+        // No two groups touch.
+        for (const o of list) if (o.group !== r.group) expect(Math.max(Math.abs(o.x - r.x), Math.abs(o.y - r.y))).toBeGreaterThanOrEqual(2);
+      }
+    }
+    expect(rocks).toBeGreaterThan(cases.length * 3);
+    expect(spires).toBeGreaterThan(cases.length / 2);
+  });
+
+  it('never in a narrow channel between parts of the island', () => {
+    for (const { g, seed } of cases) {
+      const land = (a: number, b: number) => !!tileAt(g.course, a + g.pad, b + g.pad);
+      for (const r of seaRocks(R, g.course, g.pad, seed)) {
+        const x = Math.floor(r.x);
+        const y = Math.floor(r.y);
+        for (const [ax, ay] of [[1, 0], [0, 1]] as const) {
+          let a = 0;
+          let b = 0;
+          for (let d = 1; d <= R.minChannel && !a; d++) if (land(x - ax * d, y - ay * d)) a = d;
+          for (let d = 1; d <= R.minChannel && !b; d++) if (land(x + ax * d, y + ay * d)) b = d;
+          if (a && b) expect(a + b - 1).toBeGreaterThanOrEqual(R.minChannel);
+        }
+      }
+    }
+  });
+
+  it('is fixed by the seed, and has art for every look', () => {
+    const { g, seed } = cases[0]!;
+    expect(seaRocks(R, g.course, g.pad, seed)).toEqual(seaRocks(R, g.course, g.pad, seed));
+    const manifest = JSON.parse(readFileSync('assets/manifest.json', 'utf8')) as Manifest;
+    for (const id of [...R.spires, ...R.boulders]) expect(manifest.sprites[id]?.frames).toEqual(['idle', 'idle~1']);
   });
 });

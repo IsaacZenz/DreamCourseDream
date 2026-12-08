@@ -75,9 +75,9 @@ import { gearBoxes, getPanel, getTuning, preloadAssets, shared } from './shared'
 import { WallPainter } from './wallAtlas';
 import { shelfGround, type ShelfGround } from './shelves';
 import { DRESSING } from '../content/dressing';
-import { shelfThings } from './dressing';
+import { seaRocks, shelfThings } from './dressing';
 import { CourseLights } from './atmosphere/courseLights';
-import { buildDrawList, bumpTopDepth, courseBounds, DEPTH_PER_DIAGONAL, groundBump, HALF_H, horizonPeak, islandEdges, objectLooks, pickTile, project, tileDepth, tileVariant, type Placement } from './iso';
+import { buildDrawList, bumpTopDepth, courseBounds, DEPTH_PER_DIAGONAL, FLOOR_HEIGHT, groundBump, HALF_H, horizonPeak, islandEdges, objectLooks, pickTile, project, tileDepth, tileVariant, type Placement } from './iso';
 import { Surroundings } from './surroundings';
 import { EDGE_VARIANTS, HORIZON, SURROUND_SPRITES } from '../content/surroundings';
 import { frameIndex, themedSprite, type Manifest } from './manifest';
@@ -1293,6 +1293,16 @@ export class CourseScene extends Phaser.Scene {
         const p = project(th.x, th.y, th.z);
         const img = this.makeSprite(th.sprite).setPosition(Math.round(p.x), Math.round(p.y)).setDepth(tileDepth(Math.floor(th.x), Math.floor(th.y), 'arrow') + 0.5);
         this.tileImgs.push(img);
+      }
+    }
+    // Edge dressing, step 3 (owner, 2026-12-08): rock spires and boulders in the surface off the coast.
+    if (dressing) {
+      for (const r of seaRocks(DRESSING.seaRocks, ground, pad, seed)) {
+        const p = project(r.x, r.y, FLOOR_HEIGHT);
+        const img = this.makeSprite(r.sprite).setPosition(Math.round(p.x), Math.round(p.y)).setDepth(tileDepth(Math.floor(r.x), Math.floor(r.y), 'exit'));
+        this.tileImgs.push(img);
+        const entry = manifest.sprites[this.sprite(r.sprite)]!;
+        if (getPanel().animatedSurroundings && entry.frames.includes('idle~1')) this.animated.push({ img, frame: 'idle', entry });
       }
     }
   }
