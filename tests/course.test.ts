@@ -35,7 +35,8 @@ describe('test courses', () => {
     const r = parseCourse(TEST_COURSES.find((c) => c.id === 'slopes-surfaces')!.data);
     if (!r.ok) throw new Error(r.errors.join('\n'));
     const tiles = r.course.tiles.filter((t) => t !== null);
-    expect(new Set(tiles.map((t) => t.surface))).toEqual(new Set(SURFACES.keys()));
+    // (Display-only surfaces, such as the rock shelves below the cliffs, can never be in a course.)
+    expect(new Set(tiles.map((t) => t.surface))).toEqual(new Set([...SURFACES.values()].filter((s) => !s.displayOnly).map((s) => s.id)));
     // A format 1 file: its one-step slopes are read as steep (two-step) slopes.
     expect(new Set(tiles.map((t) => t.shape))).toEqual(new Set(SHAPES.filter((s) => !s.includes('1'))));
     expect(r.course.tiles.some((t) => t === null)).toBe(true); // has an out-of-bounds hole

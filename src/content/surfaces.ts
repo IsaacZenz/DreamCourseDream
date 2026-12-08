@@ -36,6 +36,8 @@ export interface SurfaceDef {
    * - shoreSprite: drawn along each edge where this surface meets other ground (frames ne, se, sw, nw).
    */
   readonly checker?: boolean;
+  /** Natural edges, part B (owner, 2026-12-07): drawn by the display only (rock shelves); a course may never contain it. */
+  readonly displayOnly?: boolean;
   readonly overlayFrames?: number;
   readonly deepOverlaySprite?: string;
   readonly shoreSprite?: string;
@@ -89,6 +91,8 @@ const defs: readonly SurfaceDef[] = [
   { id: 'bridge', name: 'Bridge', tileSprite: 'tile-bridge', faceSprite: 'face-wood', canHoldBall: true },
   // Milestone 8b (owner, 2026-11-21): dirt paths in towns and at crossroads. Rolls like grass; courses do not use it.
   { id: 'path', name: 'Dirt path', tileSprite: 'tile-path', faceSprite: 'face-earth', canHoldBall: true },
+  // Natural edges, part B (owner, 2026-12-07): bare rock shelves below the island's cliffs. Display only: courses never contain it.
+  { id: 'shelf', name: 'Rock shelf', tileSprite: 'tile-shelf', faceSprite: 'face-earth', canHoldBall: false, displayOnly: true },
   { id: 'warp', name: 'Warp', tileSprite: 'tile-warp', faceSprite: 'face-metal', canHoldBall: false, flatOnly: true, needsLink: true, effect: 'warp' },
 ];
 

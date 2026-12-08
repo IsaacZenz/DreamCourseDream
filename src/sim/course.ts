@@ -181,6 +181,10 @@ function parseLegend(raw: unknown, errors: string[]): Map<string, LegendEntry> {
       errors.push(`${where}: unknown surface "${entry.surface}". Known: ${[...SURFACES.keys()].join(', ')}.`);
       continue;
     }
+    if (def.displayOnly) {
+      errors.push(`${where}: "${entry.surface}" is drawn by the display only and cannot be part of a course.`);
+      continue;
+    }
     const out: LegendEntry = { surface: def.id };
     if (def.needsDir) {
       if (!DIRECTIONS.includes(entry.dir as Direction)) {
