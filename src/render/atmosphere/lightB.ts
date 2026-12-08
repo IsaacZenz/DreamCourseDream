@@ -27,6 +27,7 @@ import { triangles } from '../../sim/tileShape';
 import { groundBump } from '../iso';
 import { RENDER_SCALE, VIEW_HEIGHT, VIEW_WIDTH } from '../config';
 import { SPARKLE_SURFACES, type AirB } from '../../content/atmosphere';
+import { SHELVES } from '../../content/surroundings';
 
 /** The sprite mask, in art pixels: big enough for the view zoomed out to about 0.38 (the overview). */
 const MASK_W = 1024;
@@ -59,8 +60,12 @@ export function registerLightBlend(game: Phaser.Game): void {
 
 /** The ground's heights, shared by the frame shader and the bake shader. Needs uGrid, uHeight. */
 const GROUND_GLSL = `
+// Natural edges, part B (owner, 2026-12-07): where the course's grid point (0, 0) is in the
+// height texture, so ground drawn just outside the course (the rock shelves) can be lit too.
+uniform vec2 uOrigin;
 // Ground height (tiles) at grid point g, and the tile's ground-bump lift (tiles); far below when there is no ground.
 vec2 terrainHL(vec2 g) {
+  g += uOrigin;
   if (g.x < 0.0 || g.y < 0.0 || g.x >= uGrid.x || g.y >= uGrid.y) return vec2(-100.0, 0.0);
   vec2 t = floor(g);
   // Two texels per tile, red/green/blue only: (nw, ne, se) then (sw, fold, lift).
@@ -129,7 +134,7 @@ float seesAlong(vec3 P, vec3 dir, float maxT) {
 }
 void main () {
   // outTexCoord's y runs bottom to top; the frame shader reads this picture the same way.
-  vec2 g = vec2(outTexCoord.x, 1.0 - outTexCoord.y) * uGrid;
+  vec2 g = vec2(outTexCoord.x, 1.0 - outTexCoord.y) * uGrid - uOrigin;
   float h = terrainH(g);
   if (h < -50.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
   vec3 P = vec3(g, h + 0.03);
@@ -215,7 +220,7 @@ bool castTerrain(vec2 s, out vec3 P) {
     // Over no ground, ground just beside counts as near (the sides of the course); off the course
     // these lookups return at once, so open sky stays cheap.
     float hn = h;
-    if (h < -50.0 && g.x > -0.1 && g.y > -0.1 && g.x < uGrid.x + 0.1 && g.y < uGrid.y + 0.1) hn = max(max(terrainH(g + vec2(0.06, 0.0)), terrainH(g - vec2(0.06, 0.0))), max(terrainH(g + vec2(0.0, 0.06)), terrainH(g - vec2(0.0, 0.06))));
+    if (h < -50.0 && g.x > -0.1 - uOrigin.x && g.y > -0.1 - uOrigin.y && g.x < uGrid.x - uOrigin.x + 0.1 && g.y < uGrid.y - uOrigin.y + 0.1) hn = max(max(terrainH(g + vec2(0.06, 0.0)), terrainH(g - vec2(0.06, 0.0))), max(terrainH(g + vec2(0.0, 0.06)), terrainH(g - vec2(0.0, 0.06))));
     castNearest = min(castNearest, z - hn);
     if (h >= z) {
       float lo = z;
@@ -314,7 +319,7 @@ float visible(vec3 P, vec3 dir, float maxT, float self, vec2 lightXY, float isPo
 // the four nearest grid points blended, so shadow edges stay smooth on screen.
 float bakedBit(vec2 g, float k) {
   vec2 size = uGrid * uBakeT;
-  vec2 f = g * uBakeT - 0.5;
+  vec2 f = (g + uOrigin) * uBakeT - 0.5;
   vec2 i0 = floor(f);
   vec2 w = f - i0;
   float ch = floor(k / 8.0);
@@ -575,7 +580,7 @@ void main () {
   }
   // Sparkle: a few art pixels on water and ice twinkle.
   if (hit && !sprite && uSparkle > 0.001) {
-    vec2 t = floor(P.xy);
+    vec2 t = floor(P.xy) + uOrigin;
     vec2 uv = vec2((t.x + 0.5) / uGrid.x, 1.0 - (t.y + 0.5) / uGrid.y);
     if (texture2D(uInfo, uv).r > 0.5 && terrainH(P.xy) - P.z < 0.03) {
       float h = hash2(floor(s));
@@ -686,7 +691,16 @@ export class LightB {
    * `fixed`: the sun's direction and the lights that never move, for the bake
    * (step B2): their shadows from the ground are worked out once, here.
    */
-  constructor(scene: Phaser.Scene, course: Course, depth: number, key: string, quality: 'full' | 'light' = 'full', fixed?: { sunDir: readonly [number, number, number]; lights: readonly PointLight[] }) {
+  constructor(
+    scene: Phaser.Scene,
+    course: Course,
+    depth: number,
+    key: string,
+    quality: 'full' | 'light' = 'full',
+    fixed?: { sunDir: readonly [number, number, number]; lights: readonly PointLight[] },
+    /** Natural edges, part B: `course` is a drawing copy moved this many tiles in (room for the shelves). */
+    origin = 0,
+  ) {
     this.scene = scene;
     this.gridW = course.width;
     this.gridH = course.height;
@@ -728,6 +742,8 @@ export class LightB {
         id.data[i + 3] = 255;
         if (!t) continue;
         if (SPARKLE_SURFACES.includes(t.surface)) id.data[i] = 255;
+        // Fog lies on the lowest ground of the course itself, not on the shelves below it.
+        if (t.surface === SHELVES.surface) continue;
         low = Math.min(low, Math.min(...t.corners) / 4);
       }
     }
@@ -763,6 +779,7 @@ export class LightB {
           setupUniforms: (set: (name: string, value: unknown) => void) => {
             set('uHeight', 0);
             set('uGrid', [gw, gh]);
+            set('uOrigin', [origin, origin]);
             set('uZMax', zm);
             set('uSunDir', dir);
             set('uSunOn', 1);
@@ -806,6 +823,7 @@ export class LightB {
             set('uMaskOrigin', st.maskOrigin);
             set('uMaskSize', [MASK_W, MASK_H]);
             set('uGrid', [gridW, gridH]);
+            set('uOrigin', [origin, origin]);
             set('uZMax', zMax);
             set('uScroll', st.scroll);
             set('uAmbient', st.sun.ambient);
@@ -864,6 +882,7 @@ export class LightB {
             set('uMaskOrigin', st.maskOrigin);
             set('uMaskSize', [MASK_W, MASK_H]);
             set('uGrid', [gridW, gridH]);
+            set('uOrigin', [origin, origin]);
             set('uZMax', zMax);
             set('uZMin', zMin);
             set('uScroll', st.scroll);
