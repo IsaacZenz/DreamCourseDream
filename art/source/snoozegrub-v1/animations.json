@@ -1,0 +1,47 @@
+{
+  "id": "snoozegrub",
+  "frameWidth": 18,
+  "frameHeight": 16,
+  "anchor": [
+    9,
+    14
+  ],
+  "facing": "sw",
+  "animations": {
+    "idle": {
+      "file": "snoozegrub-idle-sw.png",
+      "frames": 6,
+      "durationsMs": [
+        500,
+        230,
+        140,
+        420,
+        160,
+        230
+      ],
+      "playback": "loop"
+    },
+    "hurt": {
+      "file": "snoozegrub-hurt-sw.png",
+      "frames": 3,
+      "durationsMs": [
+        140,
+        100,
+        450
+      ],
+      "playback": "once"
+    },
+    "defeat": {
+      "file": "snoozegrub-defeat-sw.png",
+      "frames": 5,
+      "durationsMs": [
+        120,
+        130,
+        160,
+        120,
+        450
+      ],
+      "playback": "once"
+    }
+  }
+}

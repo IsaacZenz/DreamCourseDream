@@ -1,0 +1,77 @@
+{
+  "frameWidth": 20,
+  "frameHeight": 16,
+  "directionOrder": [
+    "N",
+    "NE",
+    "E",
+    "SE",
+    "S",
+    "SW",
+    "W",
+    "NW"
+  ],
+  "animations": {
+    "idle": {
+      "file": "trapjaw-idle-8dir.png",
+      "framesPerDirection": 5,
+      "frameDurationsMs": [
+        700,
+        140,
+        300,
+        140,
+        500
+      ],
+      "loop": true
+    },
+    "attack": {
+      "file": "trapjaw-attack-8dir.png",
+      "framesPerDirection": 6,
+      "frameDurationsMs": [
+        220,
+        280,
+        70,
+        120,
+        100,
+        220
+      ],
+      "loop": false
+    },
+    "hurt": {
+      "file": "trapjaw-hurt-8dir.png",
+      "framesPerDirection": 5,
+      "frameDurationsMs": [
+        300,
+        100,
+        110,
+        120,
+        500
+      ],
+      "loop": false
+    },
+    "defeat": {
+      "file": "trapjaw-defeat-8dir.png",
+      "framesPerDirection": 6,
+      "frameDurationsMs": [
+        250,
+        110,
+        150,
+        150,
+        100,
+        450
+      ],
+      "loop": false
+    }
+  },
+  "enemyId": "trapjaw",
+  "anchor": [
+    10,
+    14
+  ],
+  "turn": {
+    "mode": "directional idle pose sequence",
+    "stepMs": 80,
+    "shortestArc": true,
+    "interruptible": true
+  }
+}

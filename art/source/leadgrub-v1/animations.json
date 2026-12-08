@@ -1,0 +1,47 @@
+{
+  "id": "leadgrub",
+  "frameWidth": 18,
+  "frameHeight": 16,
+  "anchor": [
+    9,
+    14
+  ],
+  "facing": "sw",
+  "animations": {
+    "idle": {
+      "file": "leadgrub-idle-sw.png",
+      "frames": 6,
+      "durationsMs": [
+        500,
+        230,
+        140,
+        420,
+        160,
+        230
+      ],
+      "playback": "loop"
+    },
+    "hurt": {
+      "file": "leadgrub-hurt-sw.png",
+      "frames": 3,
+      "durationsMs": [
+        140,
+        100,
+        450
+      ],
+      "playback": "once"
+    },
+    "defeat": {
+      "file": "leadgrub-defeat-sw.png",
+      "frames": 5,
+      "durationsMs": [
+        120,
+        130,
+        160,
+        120,
+        450
+      ],
+      "playback": "once"
+    }
+  }
+}

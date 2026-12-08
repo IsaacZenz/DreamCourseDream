@@ -47,8 +47,8 @@ import {
   type EnemyState,
 } from '../sim/play';
 import { STATUSES } from '../content/statuses';
-import { BURROW_ANIMS, ENEMY_ANIMS } from '../content/enemyAnims';
-import { BurrowAnimator, burrowView, EnemyAnimator, frameStart, LaunchWatch, screenFacing, stepsToKnock } from './enemyAnim';
+import { BURROW_ANIMS, DIR_ANIMS, ENEMY_ANIMS } from '../content/enemyAnims';
+import { BiteWatch, biterOf, BurrowAnimator, burrowView, DirAnimator, dirRow, EnemyAnimator, frameStart, LaunchWatch, screenFacing, stepsToKnock } from './enemyAnim';
 import { RANKS, TRAITS, TRAIT_RULES } from '../content/enemyMods';
 import { ELEMENT_IDS, OBJECTS, RAIL } from '../content/objects';
 import { GROUND_BUMPS, SCENERY } from '../content/scenery';
@@ -368,6 +368,9 @@ export class CourseScene extends Phaser.Scene {
   private launches = new LaunchWatch();
   /** Owner, 2026-12-02 (Mole Cricket v2 art): burrowing enemies with animation strips, by uid. */
   private burrowAnims = new Map<string, BurrowAnimator>();
+  /** Owner, 2026-12-07 (Trapjaw v1 art): eight-direction enemies, by uid, and the bites seen coming for them. */
+  private dirAnims = new Map<string, DirAnimator>();
+  private bites = new BiteWatch();
   private exitImg: Phaser.GameObjects.Image | null = null;
   /** Owner, 2026-11-26: the drop through the hatch at the end of a won course (null: not started). */
   private hatchDrop: { start: number; from: { x: number; y: number }; done: boolean } | null = null;
@@ -568,6 +571,8 @@ export class CourseScene extends Phaser.Scene {
     this.enemyAnims = new Map();
     this.launches = new LaunchWatch();
     this.burrowAnims = new Map();
+    this.dirAnims = new Map();
+    this.bites = new BiteWatch();
     this.shadowImg = this.makeSprite('ball-shadow');
     const heroSheet = HERO_ANIMS.get(this.play.character.id);
     this.heroSheet = heroSheet ?? null;
@@ -1633,7 +1638,36 @@ export class CourseScene extends Phaser.Scene {
   /** A damaged enemy that survived plays its hurt strip (the red recoil). */
   private hurtAnim(uid: string): void {
     const e = this.play.enemies.find((x) => x.uid === uid);
-    if (e && !e.defeated) (this.enemyAnimFor(e) ?? this.burrowAnimFor(e))?.hurt(this.simMs());
+    if (e && !e.defeated) (this.enemyAnimFor(e) ?? this.burrowAnimFor(e) ?? this.dirAnimFor(e))?.hurt(this.simMs());
+  }
+
+  /**
+   * Owner, 2026-12-07 (Trapjaw v1 art): an eight-direction enemy's picture,
+   * brought up to this moment. It faces the game's facing (turning through
+   * the directions in between); a bite seen coming opens its jaws in time.
+   */
+  private dirAnimFor(e: PlayState['enemies'][number]): DirAnimator | undefined {
+    const sheet = DIR_ANIMS.get(e.def.id);
+    if (!sheet) return undefined;
+    let a = this.dirAnims.get(e.uid);
+    if (!a) {
+      a = new DirAnimator(sheet, dirRow(e.fx, e.fy));
+      this.dirAnims.set(e.uid, a);
+    }
+    const now = this.simMs();
+    a.update(now, dirRow(e.fx, e.fy));
+    if (!e.defeated) this.bites.due(e, a, now);
+    return a;
+  }
+
+  /** A game event that may be a bite by an eight-direction enemy: its jaws snap on this step. */
+  private biteAnim(ev: PlayEvent): void {
+    const uid = biterOf(this.play, ev);
+    if (!uid) return;
+    const e = this.play.enemies.find((x) => x.uid === uid);
+    if (!e || !DIR_ANIMS.has(e.def.id)) return;
+    this.bites.forget(uid);
+    this.dirAnimFor(e)?.bitten(this.simMs());
   }
 
   /** Owner, 2026-12-02: a burrowing enemy's picture (the Mole Cricket), brought up to this moment. */
@@ -1726,7 +1760,8 @@ export class CourseScene extends Phaser.Scene {
     const graves = (this.graves ??= new Map());
     for (const f of this.play.flags) {
       // Owner, 2026-11-29: an animated enemy's gravestone waits until its defeat strip has played.
-      const dying = this.enemyAnims.get(f.uid.replace(/^flag:/, '')) ?? this.burrowAnims.get(f.uid.replace(/^flag:/, ''));
+      const uid = f.uid.replace(/^flag:/, '');
+      const dying = this.enemyAnims.get(uid) ?? this.burrowAnims.get(uid) ?? this.dirAnims.get(uid);
       if (dying && !dying.removed) continue;
       let g = graves.get(f.uid);
       if (!g) {
@@ -1850,6 +1885,7 @@ export class CourseScene extends Phaser.Scene {
       else show(b.uid, b.def.sprite, b.x, b.y, b.z);
     }
     this.launches.look(play);
+    this.bites.look(play, DIR_ANIMS);
     for (const e of play.enemies) {
       // Round 4: the centipede's body round the edge (it stays as the wall once beaten). Its head is drawn only while it is up.
       if (e.coil) {
@@ -1857,13 +1893,14 @@ export class CourseScene extends Phaser.Scene {
         if (e.defeated || e.coil.head !== 'up') continue;
       }
       const anim = this.enemyAnimFor(e);
+      const dir = this.dirAnimFor(e);
       // Owner, 2026-12-02: a burrowing enemy with strips (the Mole Cricket); its launch hole marks the takeoff spot until it lands.
       const burrow = this.burrowAnimFor(e);
       const hole = burrow?.hole;
       if (hole) show(`${e.uid}:hole`, BURROW_ANIMS.get(e.def.id)!.launchHole, hole.x, hole.y, hole.z, { depth: tileDepth(Math.floor(hole.x), Math.floor(hole.y), 'shadow') });
       if (e.defeated) {
         // An animated enemy stays until its defeat strip has played once.
-        const f = anim?.frame(this.simMs()) ?? burrow?.frame(this.simMs());
+        const f = anim?.frame(this.simMs()) ?? burrow?.frame(this.simMs()) ?? dir?.frame(this.simMs());
         if (f) {
           show(e.uid, f.art, e.x, e.y, e.z, { frame: manifest.sprites[f.art]?.frames[f.frame] ?? '0' });
           // Owner, 2026-12-05 (Glowmoth v1): a floating enemy's ground shadow stays while it falls.
@@ -1889,7 +1926,7 @@ export class CourseScene extends Phaser.Scene {
       // Milestone 8: Gloamhorn shows its open shell; an enemy with an element is tinted (the colour is in the manifest).
       const open = isBoss(e) && shellIsOpen(this.play, e) && manifest.sprites[e.def.sprite]?.frames.includes(`open${e.phase + 1}`);
       const tint = e.element ? elementTint(e.element) : undefined;
-      const af = anim?.frame(this.simMs()) ?? bf;
+      const af = anim?.frame(this.simMs()) ?? dir?.frame(this.simMs()) ?? bf;
       const sprite = af?.art ?? e.def.sprite;
       const animFrame = af ? { frame: manifest.sprites[af.art]?.frames[af.frame] ?? 'idle' } : {};
       show(e.uid, sprite, e.x, e.y, e.z, { alpha: near && Math.floor(now / 80) % 2 ? 0.45 : 1, ...(isBoss(e) && { frame: `${open ? 'open' : 'phase'}${e.phase + 1}` }), ...animFrame, ...(tint !== undefined && { tint }) });
@@ -2471,6 +2508,7 @@ export class CourseScene extends Phaser.Scene {
         case 'defeat':
           this.enemyAnimByUid(e.enemy)?.defeat(this.simMs());
           this.burrowAnims.get(e.enemy)?.defeat(this.simMs());
+          this.dirAnims.get(e.enemy)?.defeat(this.simMs());
           this.queueMessage(`${OBJECTS.get(e.enemy.split('#')[0]!)?.name ?? 'ENEMY'} DEFEATED!`, GOOD);
           break;
         case 'heart':
@@ -2480,6 +2518,7 @@ export class CourseScene extends Phaser.Scene {
           this.queueMessage('+1 SHOT', GOOD);
           break;
         case 'damage': {
+          if (e.cause === 'bite') this.biteAnim(e);
           // Owner, 2026-11-26: hurt while standing still, Rollo is knocked into a ball, then stands up again.
           if (!this.play.shot) this.curlUntil = this.time.now + CURL_MS;
           const what = { spikes: 'SPIKES', sunk: 'SANK', out: 'OUT OF BOUNDS', enemy: 'OUCH', seed: 'HIT BY A SEED', zap: 'ZAPPED', slam: 'SLAMMED', burn: 'BURNING', blast: 'BLAST', charge: 'CHARGED', bite: 'BITTEN', ring: 'SOLDIER ANTS', quill: 'SPIKED', sweep: 'SWEPT BY THE LEGS', burst: 'THE HEAD BURST UP' }[e.cause];
@@ -2539,6 +2578,7 @@ export class CourseScene extends Phaser.Scene {
           this.queueMessage(`${GEAR.get(e.item)?.name.toUpperCase() ?? 'ARMOUR'}: DAMAGE IGNORED`, 0x80c8ff);
           break;
         case 'resisted':
+          if (e.cause === 'bite') this.biteAnim(e);
           this.queueMessage(`${GEAR.get(e.item)?.name.toUpperCase() ?? 'ARMOUR'}: NO DAMAGE`, 0x80c8ff);
           break;
         case 'thorns':
@@ -2656,6 +2696,7 @@ export class CourseScene extends Phaser.Scene {
           break;
         // Round 4: the centipede.
         case 'hit': {
+          this.biteAnim(e);
           if (e.damage > 0) this.hurtAnim(e.enemy);
           const boss = this.play.enemies.find((x) => x.uid === e.enemy);
           if (!boss?.coil) break;
