@@ -41,9 +41,14 @@ import type { AnimName, AnimSheet, AnimSpec, Facing } from '../content/enemyAnim
 import { DT, groundAt } from '../sim/ball.ts';
 import { STATUSES } from '../content/statuses.ts';
 import { canShoot, clonePlay, drainLog, floatOf, pathAt, tick, type EnemyState, type PlayState } from '../sim/play.ts';
-import { ENEMY_ANIMS, type BurrowAnimName, type BurrowAnimSheet } from '../content/enemyAnims.ts';
+import { DIRECTIONS_8, ENEMY_ANIMS, type BurrowAnimName, type BurrowAnimSheet, type Dir8, type DirAnimSheet, type DirAnimSpec } from '../content/enemyAnims.ts';
+import { wedgeOf } from '../sim/damage.ts';
+import { HALF_H, HALF_W } from './iso.ts';
 
 export type { AnimName, AnimSheet, AnimSpec, Facing };
+
+/** What the timing helpers need from a strip (an AnimSpec or a DirAnimSpec). */
+type Timed = Pick<AnimSpec, 'playback' | 'durationsMs'>;
 
 /** What to draw this moment. */
 export interface AnimFrame {
@@ -62,19 +67,19 @@ const EPS = 1e-6;
 const ONE_SHOT: ReadonlySet<AnimName> = new Set(['attack', 'hurt', 'defeat']);
 
 /** Total length of a strip in ms (0 for a held frame). */
-export function stripLength(spec: AnimSpec): number {
+export function stripLength(spec: Timed): number {
   return (spec.durationsMs ?? []).reduce((a, b) => a + b, 0);
 }
 
 /** When frame `index` of a strip starts, in ms after the strip starts. */
-export function frameStart(spec: AnimSpec, index: number): number {
+export function frameStart(spec: Timed, index: number): number {
   let t = 0;
   for (let i = 0; i < index; i++) t += spec.durationsMs?.[i] ?? 0;
   return t;
 }
 
 /** The frame shown `t` ms into a strip, or null if a one-shot strip has finished. */
-export function frameAt(spec: AnimSpec, t: number): number | null {
+export function frameAt(spec: Timed, t: number): number | null {
   if (spec.playback === 'hold' || !spec.durationsMs?.length) return 0;
   const total = stripLength(spec);
   if (spec.playback === 'loop') t = ((t % total) + total) % total;
@@ -643,3 +648,273 @@ export class BurrowAnimator {
   }
 }
 
+
+/**
+ * Owner, 2026-12-07 (the Trapjaw v1 art): which of the eight screen directions
+ * a facing in the game points to. The game's facing (fx, fy) is turned into
+ * screen pixels with the isometric projection (src/render/iso.ts), then the
+ * nearest of N, NE, E, SE, S, SW, W, NW is taken. Returns the row index in
+ * DIRECTIONS_8 order.
+ */
+export function dirRow(fx: number, fy: number): number {
+  const sx = (fx - fy) * HALF_W;
+  const sy = (fx + fy) * HALF_H;
+  if (Math.abs(sx) < EPS && Math.abs(sy) < EPS) return DIRECTIONS_8.indexOf('sw');
+  // Screen y points down, so E is 0, S is +90 degrees, N is -90 degrees.
+  return (((Math.round(Math.atan2(sy, sx) / (Math.PI / 4)) + 2) % 8) + 8) % 8;
+}
+
+/** What to draw for an eight-direction enemy this moment. */
+export interface DirFrame {
+  readonly anim: 'idle' | 'attack' | 'hurt' | 'defeat';
+  /** The frame in the sheet (row * frames + column), as the manifest counts them. */
+  readonly frame: number;
+  /** The column: the frame within the strip. */
+  readonly column: number;
+  readonly dir: Dir8;
+  readonly art: string;
+}
+
+/**
+ * A foreseen bite (BiteWatch) that has not come this long after its snap
+ * frame started: the ball went elsewhere (an ability steered it), so it
+ * stands back down. Two simulation steps.
+ */
+const BITE_GRACE_MS = 2 * DT * 1000;
+
+/**
+ * Owner, 2026-12-07: the picture for an eight-direction enemy (the Trapjaw),
+ * following the delivery's handoff note (art/source/trapjaw-v1/CLAUDE-HANDOFF.md):
+ * - idle loops, facing the direction nearest the game's facing on screen;
+ * - when the game turns it, the picture steps through the idle pose of each
+ *   direction in between, `turnStepMs` each, the shortest way round; a new
+ *   turn mid-way carries on from the direction showing;
+ * - attack (the bite), hurt and defeat play once and lock the direction; each
+ *   starts by snapping to the game's facing, so the jaws always point where
+ *   the rules say the front is;
+ * - the bite is timed so the snap frame (contactFrameIndex) starts on the
+ *   step the ball runs into its jaws;
+ * - defeat plays once, and the enemy is removed after its last (empty) frame.
+ * It only reads the game: it never turns the enemy or changes when it bites.
+ */
+export class DirAnimator {
+  anim: DirFrame['anim'] = 'idle';
+  /** When the current strip started (ms). */
+  start = 0;
+  /** The direction row showing. */
+  row: number;
+  /** The direction row the game faces. */
+  target: number;
+  removed = false;
+  private readonly sheet: DirAnimSheet;
+  /** The next turn step may happen at this time. */
+  private nextStepAt = -Infinity;
+  /** A bite started by the look-ahead that the game has not confirmed yet. */
+  private foreseen = false;
+
+  constructor(sheet: DirAnimSheet, row: number) {
+    this.sheet = sheet;
+    this.row = row;
+    this.target = row;
+  }
+
+  spec(name: DirFrame['anim'] = this.anim): DirAnimSpec {
+    return this.sheet.animations[name];
+  }
+
+  /** attack, hurt or defeat is playing. */
+  get busy(): boolean {
+    return this.anim !== 'idle';
+  }
+
+  /** Called every frame with the direction row the game faces now. */
+  update(now: number, target: number): void {
+    if (this.removed) return;
+    this.target = target;
+    if (this.busy) {
+      const spec = this.spec();
+      // A foreseen bite that never came: stand back down.
+      if (this.anim === 'attack' && this.foreseen && now - (this.start + frameStart(spec, spec.contactFrameIndex ?? 0)) > BITE_GRACE_MS + EPS) {
+        this.foreseen = false;
+        this.toIdle(now);
+      } else if (frameAt(spec, now - this.start) === null) {
+        if (this.anim === 'defeat') {
+          this.removed = true;
+          return;
+        }
+        this.toIdle(now);
+      } else return;
+    }
+    if (this.row === target) {
+      this.nextStepAt = now;
+      return;
+    }
+    // Turning: one direction at a time, the shortest way round (clockwise when it is exactly opposite).
+    // The first step shows at once; each further step `turnStepMs` after the last.
+    if (this.nextStepAt < now - this.sheet.turnStepMs) this.nextStepAt = now;
+    while (this.row !== target && now + EPS >= this.nextStepAt) {
+      const cw = (target - this.row + 8) % 8;
+      this.row = (this.row + (cw <= 4 ? 1 : 7)) % 8;
+      this.nextStepAt += this.sheet.turnStepMs;
+    }
+  }
+
+  private toIdle(now: number): void {
+    this.anim = 'idle';
+    this.start = now;
+    this.nextStepAt = now;
+  }
+
+  /** Start a one-shot strip facing the game's way. */
+  private play(anim: 'attack' | 'hurt' | 'defeat', start: number): void {
+    this.anim = anim;
+    this.start = start;
+    this.row = this.target;
+    this.foreseen = false;
+  }
+
+  /**
+   * Bite so the snap frame starts exactly at `contactMs` (the step the ball
+   * runs into its jaws). `foreseen`: seen coming by the look-ahead, not yet
+   * confirmed by the game.
+   */
+  bite(contactMs: number, foreseen = false): void {
+    if (this.removed || this.anim === 'hurt' || this.anim === 'defeat') return;
+    const spec = this.spec('attack');
+    this.play('attack', contactMs - frameStart(spec, spec.contactFrameIndex ?? 0));
+    this.foreseen = foreseen;
+  }
+
+  /**
+   * The game's bite happened at `now`. Foreseen, the strip is already on its
+   * snap frame; otherwise it starts on that frame now.
+   */
+  bitten(now: number): void {
+    if (this.removed || this.anim === 'hurt' || this.anim === 'defeat') return;
+    const spec = this.spec('attack');
+    if (this.anim === 'attack' && Math.abs(this.start + frameStart(spec, spec.contactFrameIndex ?? 0) - now) <= BITE_GRACE_MS + EPS) {
+      this.foreseen = false;
+      return;
+    }
+    this.bite(now);
+  }
+
+  /** Damaged and still alive: the red hurt strip, from its first red frame. */
+  hurt(now: number): void {
+    if (this.removed || this.anim === 'defeat') return;
+    const spec = this.spec('hurt');
+    this.play('hurt', now - frameStart(spec, spec.startFrameIndex ?? 0));
+  }
+
+  /** A lethal hit: defeat, once. */
+  defeat(now: number): void {
+    if (this.removed || this.anim === 'defeat') return;
+    this.play('defeat', now);
+  }
+
+  /** What to draw at `now`, or null once it has been removed. */
+  frame(now: number): DirFrame | null {
+    if (this.removed) return null;
+    const spec = this.spec();
+    const column = Math.max(0, frameAt(spec, now - this.start) ?? spec.frames - 1);
+    return { anim: this.anim, frame: this.row * spec.frames + column, column, dir: DIRECTIONS_8[this.row]!, art: spec.art };
+  }
+}
+
+/**
+ * The ball is against `e`'s jaws: the game's bite rule (contact 'front' in
+ * src/sim/play.ts: a ball on the ground in its front wedge). Display only.
+ */
+export function inJaws(play: PlayState, e: EnemyState): boolean {
+  const b = play.shot?.ball ?? play.ball;
+  if (e.defeated || e.def.contact !== 'front' || !b.grounded) return false;
+  if (Math.hypot(b.x - e.x, b.y - e.y) > play.tuning.ballRadius + (e.def.shape.kind === 'round' ? e.def.shape.r : 0.5) + 0.25) return false;
+  return wedgeOf(b.x, b.y, e.x, e.y, e.fx, e.fy) === 'front';
+}
+
+/**
+ * Which enemy, if any, the game's bite at this moment came from: a `damage`
+ * event with cause `bite`, a `hit` on a jaw-front enemy with the ball in its
+ * jaws. Display only.
+ */
+export function biterOf(play: PlayState, ev: ReturnType<typeof drainLog>[number], uids?: ReadonlySet<string>): string | null {
+  const ok = (e: EnemyState) => (!uids || uids.has(e.uid)) && inJaws(play, e);
+  if (ev.kind === 'hit') {
+    const e = play.enemies.find((x) => x.uid === ev.enemy);
+    return e && ok(e) ? e.uid : null;
+  }
+  if ((ev.kind === 'damage' || ev.kind === 'resisted') && ev.cause === 'bite') {
+    const b = play.shot?.ball ?? play.ball;
+    let best: EnemyState | null = null;
+    for (const e of play.enemies) if (ok(e) && (!best || Math.hypot(b.x - e.x, b.y - e.y) < Math.hypot(b.x - best.x, b.y - best.y))) best = e;
+    return best?.uid ?? null;
+  }
+  return null;
+}
+
+/**
+ * Owner, 2026-12-07 (the Trapjaw art): which of `uids` will bite the ball
+ * within `max` steps, found by running a copy of the game forward with no
+ * input. For each: the clock step of the bite. Display only.
+ */
+export function bitesAhead(play: PlayState, uids: ReadonlySet<string>, max: number): Map<string, number> {
+  const out = new Map<string, number>();
+  if (play.status !== 'playing' || uids.size === 0) return out;
+  const copy = clonePlay(play);
+  drainLog(copy);
+  for (let k = 1; k <= max && copy.status === 'playing' && out.size < uids.size; k++) {
+    tick(copy);
+    for (const ev of drainLog(copy)) {
+      const uid = biterOf(copy, ev, uids);
+      if (uid && !out.has(uid)) out.set(uid, copy.clock);
+    }
+  }
+  return out;
+}
+
+/**
+ * Owner, 2026-12-07 (the Trapjaw art): keeps the bites seen coming for every
+ * eight-direction biter on a course, so its jaws open in time and the snap
+ * frame lands on the bite step, like LaunchWatch. Display only.
+ */
+export class BiteWatch {
+  /** Bites seen coming, by enemy uid: the clock step. */
+  readonly ahead = new Map<string, number>();
+  private probeAt = -Infinity;
+
+  look(play: PlayState, sheets: ReadonlyMap<string, DirAnimSheet>): void {
+    if (play.status !== 'playing' || canShoot(play)) return;
+    for (const [uid, step] of this.ahead) if (play.clock > step + LAUNCH_FORGET_STEPS) this.ahead.delete(uid);
+    if (play.clock - this.probeAt < LAUNCH_PROBE_EVERY) return;
+    let lead = 0;
+    const watch = new Set<string>();
+    for (const e of play.enemies) {
+      const attack = sheets.get(e.def.id)?.animations.attack;
+      if (e.defeated || !attack || attack.contactFrameIndex === undefined || e.def.contact !== 'front' || this.ahead.has(e.uid)) continue;
+      watch.add(e.uid);
+      lead = Math.max(lead, frameStart(attack, attack.contactFrameIndex));
+    }
+    if (watch.size === 0) return;
+    this.probeAt = play.clock;
+    for (const [uid, step] of bitesAhead(play, watch, Math.ceil(lead / (DT * 1000)) + LAUNCH_PROBE_EVERY + 1)) this.ahead.set(uid, step);
+  }
+
+  /** Open `a`'s jaws if its foreseen bite is close enough (`now` in ms). */
+  due(e: EnemyState, a: DirAnimator, now: number): void {
+    const step = this.ahead.get(e.uid);
+    if (step === undefined || a.busy) return;
+    const attack = a.spec('attack');
+    const ms = step * DT * 1000;
+    // Already past (it was busy hurting meanwhile): nothing to foresee any more.
+    if (ms < now - BITE_GRACE_MS) return;
+    if (ms - frameStart(attack, attack.contactFrameIndex ?? 0) <= now + EPS) a.bite(ms, true);
+  }
+
+  /** The bite came (or the course restarted). */
+  forget(uid?: string): void {
+    if (uid === undefined) {
+      this.ahead.clear();
+      this.probeAt = -Infinity;
+    } else this.ahead.delete(uid);
+  }
+}

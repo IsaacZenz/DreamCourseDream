@@ -170,6 +170,9 @@ export const ENEMY_ANIMS: ReadonlyMap<string, AnimSheet> = new Map<string, AnimS
   ],
   // Ability grubs: the Embergrub, Hopgrub and Whirlgrub v1 art (art/source/<id>-v1/animations.json), owner 2026-12-05.
   ['embergrub', grubSheet('embergrub')],
+  // Owner, 2026-12-07: the Snoozegrub v1 and Leadgrub v1 art (art/source/<id>-v1/animations.json), same layout and timings.
+  ['snoozegrub', grubSheet('snoozegrub')],
+  ['leadgrub', grubSheet('leadgrub')],
   ['hopgrub', grubSheet('hopgrub')],
   ['whirlgrub', grubSheet('whirlgrub')],
   [
@@ -230,6 +233,55 @@ export const BURROW_ANIMS: ReadonlyMap<string, BurrowAnimSheet> = new Map<string
       },
       ascentFrames: 4,
       launchHole: 'mole-cricket-launch-hole',
+    },
+  ],
+]);
+
+
+/**
+ * Eight-direction enemies (owner, 2026-12-07: the Trapjaw v1 art,
+ * art/source/trapjaw-v1/). Its front guard, bite and weak rear are rules, so
+ * the picture must show exactly which way it faces. Each strip is one sheet:
+ * eight rows, one per screen direction in DIRECTIONS_8 order (the way the
+ * jaws point), and one column per frame; frame index = row * frames + column.
+ * The rules for using it are in src/render/enemyAnim.ts (DirAnimator).
+ */
+export const DIRECTIONS_8 = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const;
+export type Dir8 = (typeof DIRECTIONS_8)[number];
+
+export interface DirAnimSpec {
+  readonly playback: 'loop' | 'once';
+  /** Frames in each direction's row. */
+  readonly frames: number;
+  /** The sheet's sprite id. */
+  readonly art: string;
+  readonly durationsMs: readonly number[];
+  /** attack only: the frame on which the jaws snap shut (the bite lands). */
+  readonly contactFrameIndex?: number;
+  /** In the game the strip starts on this frame (the frames before it are for the strip played on its own). */
+  readonly startFrameIndex?: number;
+}
+
+export interface DirAnimSheet {
+  readonly animations: Readonly<Record<'idle' | 'attack' | 'hurt' | 'defeat', DirAnimSpec>>;
+  /** A turn steps through the idle pose of each direction in between, this long each (shortest way round). */
+  readonly turnStepMs: number;
+}
+
+export const DIR_ANIMS: ReadonlyMap<string, DirAnimSheet> = new Map<string, DirAnimSheet>([
+  [
+    // Trapjaw v1 (art/source/trapjaw-v1/art/drawn/trapjaw-animation-manifest.json): the delivered timings.
+    // The jaws snap shut on attack frame 2 (the short 70 ms frame). Defeat ends on an empty frame.
+    'trapjaw',
+    {
+      animations: {
+        idle: { playback: 'loop', frames: 5, art: 'trapjaw-idle-8dir', durationsMs: [700, 140, 300, 140, 500] },
+        attack: { playback: 'once', frames: 6, art: 'trapjaw-attack-8dir', durationsMs: [220, 280, 70, 120, 100, 220], contactFrameIndex: 2 },
+        // Hurt frame 0 is the plain standing pose (300 ms): the game starts on frame 1 so it turns red on the hit itself.
+        hurt: { playback: 'once', frames: 5, art: 'trapjaw-hurt-8dir', durationsMs: [300, 100, 110, 120, 500], startFrameIndex: 1 },
+        defeat: { playback: 'once', frames: 6, art: 'trapjaw-defeat-8dir', durationsMs: [250, 110, 150, 150, 100, 450] },
+      },
+      turnStepMs: 80,
     },
   ],
 ]);
