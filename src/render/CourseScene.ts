@@ -199,6 +199,15 @@ function testCourseMod(): CourseMod | null {
 }
 
 function testRegionOpts(): GenOptions {
+  return { ...testRegionSize(), ...testEdges() };
+}
+
+/** Testing aid (natural edges, 2026-12-07): ?edges=0 gives the test course the old rectangular areas, to compare. */
+function testEdges(): GenOptions {
+  return new URLSearchParams(window.location.search).get('edges') === '0' ? { outline: { ...GEN.outline, enabled: false } } : {};
+}
+
+function testRegionSize(): GenOptions {
   const n = Number(new URLSearchParams(window.location.search).get('region'));
   const mod = testCourseMod();
   if (!n) return mod ? { loadout: { courseMod: mod } } : {};

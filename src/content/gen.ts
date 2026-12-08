@@ -69,6 +69,30 @@ export interface DetailDef {
   readonly scenery: { readonly per100: number; readonly cluster: readonly [number, number]; readonly weights: Readonly<Record<string, number>> };
 }
 
+/**
+ * Natural edges, part A (owner, 2026-12-07; sheet docs/plans/natural-edges.md):
+ * how each area's rectangle is worn away so courses are not all squares.
+ * Tiles are only ever removed, never added.
+ */
+export interface OutlineDef {
+  /** False: areas stay full rectangles, exactly as before. */
+  readonly enabled: boolean;
+  /** Each corner facing open air is rounded off by a quarter circle of this radius in tiles (random per corner). */
+  readonly cornerRadius: readonly [number, number];
+  /** Each open side is eaten in by this many tiles, varying smoothly along the side. */
+  readonly edgeDepth: readonly [number, number];
+  /** A new depth is chosen every this many tiles along a side, and blended in between. */
+  readonly edgeWavelength: readonly [number, number];
+  /** An area keeps at least this share of its tiles; otherwise the wear is halved, then skipped. */
+  readonly minKeep: number;
+  /** Owner, 2026-12-07: some edges stay sharp. Chance a whole area keeps its rectangle. */
+  readonly plainAreaChance: number;
+  /** Chance one side stays straight (its corners can still be rounded). */
+  readonly straightSideChance: number;
+  /** Chance one corner stays square. */
+  readonly squareCornerChance: number;
+}
+
 export const GEN = {
   /** Structure check: the ball can climb a rise of up to this many height steps (half a tile; a lofted shot clears it). */
   climbSteps: 2,
@@ -97,6 +121,17 @@ export const GEN = {
   turnChance: 0.4,
   /** Pads at the start, the exit and where passages meet an area are kept flat over this many tiles. */
   padRadius: 3,
+  /** Natural edges, part A (owner, 2026-12-07): see OutlineDef above. */
+  outline: {
+    enabled: true,
+    cornerRadius: [2, 4],
+    edgeDepth: [0, 2],
+    edgeWavelength: [3, 5],
+    minKeep: 0.8,
+    plainAreaChance: 0.1,
+    straightSideChance: 0.2,
+    squareCornerChance: 0.25,
+  } as OutlineDef,
   /** Edges (5b sheet, section 5.5): shares of the outline by budget. */
   edges: [
     { under: 10, rail: 0.7, rim: 0.2, bare: 0.1 },

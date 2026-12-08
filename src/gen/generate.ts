@@ -5,7 +5,7 @@
  * quota, and write an ordinary course file (format 3). The ground comes from
  * journey.ts. `generateAttempt` makes one try; validate.ts checks and retries.
  */
-import { GEN } from '../content/gen.ts';
+import { GEN, type OutlineDef } from '../content/gen.ts';
 import { OBJECTS, type EnemyDef } from '../content/objects.ts';
 import { DIRECTIONS, SURFACES, type Direction } from '../content/surfaces.ts';
 import { heightChar, parseCourse, segmentsTouch, type Course } from '../sim/course.ts';
@@ -70,10 +70,10 @@ export function attemptRng(seed: string, budget: number, attempt: number, size?:
   return Rng.fromSeed(`gen/${seed}/${budget}/${attempt}${s}`);
 }
 
-export function generateAttempt(seed: string, budget: number, attempt: number, size?: JourneySize): AttemptResult {
+export function generateAttempt(seed: string, budget: number, attempt: number, size?: JourneySize, outline?: OutlineDef): AttemptResult {
   const rng = attemptRng(seed, budget, attempt, size);
   const maxEnemies = size?.maxEnemies ?? GEN.maxEnemies;
-  const tr = buildTerrain(rng.fork('terrain'), budget, size);
+  const tr = buildTerrain(rng.fork('terrain'), budget, size, outline);
   if (!tr.ok) return tr;
   const terrain = tr.terrain;
   const place = rng.fork('place');

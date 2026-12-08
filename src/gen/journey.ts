@@ -12,12 +12,13 @@
  *
  * Deterministic: everything random comes from the Rng passed in.
  */
-import { GEN } from '../content/gen.ts';
+import { GEN, type OutlineDef } from '../content/gen.ts';
 import { DETAIL_PIECES, LANDFORMS, PASSAGES, SET_PIECES, type LandformDef, type PassageDef } from '../content/landforms.ts';
 import { DIRECTION_VECTORS, DIRECTIONS, SURFACES, type Direction } from '../content/surfaces.ts';
 import { MAX_HEIGHT } from '../sim/course.ts';
 import type { Rng } from '../sim/rng.ts';
 import { shapeOf, type Corners } from '../sim/tileShape.ts';
+import { wearArea } from './outline.ts';
 
 export type Point = readonly [number, number];
 
@@ -330,7 +331,7 @@ function sideTile(r: Rect, side: Direction, c: number): Point {
   return s.axis === 'x' ? [c, s.fixed] : [s.fixed, c];
 }
 
-export function buildTerrain(rng: Rng, budget: number, size: JourneySize = sizeForBudget(budget)): TerrainResult {
+export function buildTerrain(rng: Rng, budget: number, size: JourneySize = sizeForBudget(budget), outline: OutlineDef = GEN.outline): TerrainResult {
   const nAreas = rng.int(size.areas[0], size.areas[1]);
   let terrainLeft = Math.floor(budget * GEN.terrainShare);
   const board: Board = { tiles: new Map(), region: new Map(), regions: [] };
@@ -514,59 +515,122 @@ export function buildTerrain(rng: Rng, budget: number, size: JourneySize = sizeF
     }
   }
 
+  // Natural edges, part A (owner, 2026-12-07): wear each area's rectangle into a natural outline.
+  if (outline.enabled) {
+    const orng = rng.fork('outline');
+    const keep = new Set<string>();
+    const near = (x: number, y: number, n: number) => {
+      for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) keep.add(key(x + dx, y + dy));
+    };
+    // Set pieces, reserved tiles, trees, ponds' islands and the bot's waypoints, with a tile of plain ground round them.
+    for (const [k, t] of board.tiles) {
+      if (t.surface === 'grass' && !reserved.has(k)) continue;
+      const [x, y] = k.split(',').map(Number) as [number, number];
+      near(x, y, 1);
+    }
+    for (const p of [...trees.flat(), ...islands, ...waypoints]) near(p[0], p[1], 1);
+    for (const d of drawbridges) near(d.switchAt[0], d.switchAt[1], 1);
+    for (const p of [start, exitTileFinal]) near(p[0], p[1], GEN.padRadius);
+    const rectDist = (x: number, y: number, r: Rect) => Math.max(r.x - x, x - (r.x + r.w - 1), r.y - y, y - (r.y + r.h - 1), 0);
+    for (const [ri, r] of board.regions.entries()) {
+      if (r.kind !== 'area') continue;
+      // Passages (gaps too, which have no tiles), pockets and other areas: keep 2 tiles clear so mouths and landings stay full size.
+      const others = board.regions.filter((o, oi) => oi !== ri && overlaps(o.rect, r.rect, 3));
+      const removed = wearArea(
+        orng.fork(`area${ri}`),
+        outline,
+        r.rect,
+        (x, y) => board.region.get(key(x, y)) === ri && board.tiles.has(key(x, y)),
+        (x, y) => board.tiles.has(key(x, y)),
+        (x, y) => !keep.has(key(x, y)) && !others.some((o) => rectDist(x, y, o.rect) <= 2),
+      );
+      for (const k of removed) {
+        board.tiles.delete(k);
+        board.region.delete(k);
+      }
+    }
+  }
+
   // Edges facing nothing: rails, rims or bare drops. Interior rail shapes.
+  // Natural edges (owner, 2026-12-07): each side's edge follows the real outline, stepping
+  // diagonally where it steps by one tile. On a plain rectangle this is exactly the old straight run.
   const rails: Point[][] = [...bridgeRails];
   const shares = GEN.edges.find((e) => budget < e.under) ?? GEN.edges[GEN.edges.length - 1]!;
   let bareCost = 0;
-  for (const r of board.regions) {
+  for (const [ri, r] of board.regions.entries()) {
+    // A diagonal step used by one side's edge is not used again by the next side's.
+    const usedSteps = new Set<string>();
     for (const side of DIRECTIONS) {
       const s = sideRange(r.rect, side);
       const [vx, vy] = DIRECTION_VECTORS[side];
-      let run: Point[] = [];
-      const flush = () => {
-        if (run.length >= 2) {
-          let kind: 'rail' | 'rim' | 'bare' = r.kind === 'pocket' ? 'rail' : (weighted(rng, [
-            { k: 'rail' as const, weight: shares.rail },
-            { k: 'rim' as const, weight: r.kind === 'passage' ? 0 : shares.rim },
-            { k: 'bare' as const, weight: shares.bare },
-          ])?.k ?? 'rail');
-          const cost = Math.ceil(run.length / GEN.bareTilesPerCost);
-          if (kind === 'bare' && cost > terrainLeft) kind = 'rail';
-          if (kind === 'bare') {
-            terrainLeft -= cost;
-            bareCost += cost;
-          } else if (kind === 'rail') {
-            rails.push([run[0]!, run[run.length - 1]!]);
-            for (const p of run) reserved.add(key(p[0], p[1]));
+      const along = (p: Point) => (s.axis === 'x' ? p[0] : p[1]);
+      const across = (p: Point) => (s.axis === 'x' ? p[1] : p[0]);
+      // This region's tiles with nothing beyond them on this side, by position along the side.
+      const byPos = new Map<number, Point[]>();
+      for (let y = r.rect.y; y < r.rect.y + r.rect.h; y++) {
+        for (let x = r.rect.x; x < r.rect.x + r.rect.w; x++) {
+          const k = key(x, y);
+          if (board.region.get(k) !== ri || !board.tiles.has(k) || board.tiles.has(key(x + vx, y + vy))) continue;
+          const special = (x === start[0] && y === start[1]) || (x === exitTileFinal[0] && y === exitTileFinal[1]);
+          // Edges facing a gap stay bare: jumping across is the point.
+          const facesGap = board.regions.some((g) => g.kind === 'passage' && g.name === 'gap' && x + vx >= g.rect.x && x + vx < g.rect.x + g.rect.w && y + vy >= g.rect.y && y + vy < g.rect.y + g.rect.h);
+          if (special || facesGap || board.tiles.get(k)!.surface === 'water') continue;
+          const p: Point = [x, y];
+          const list = byPos.get(along(p)) ?? [];
+          list.push(p);
+          byPos.set(along(p), list);
+        }
+      }
+      // Join them into runs: the next position's tile level with this one, or one tile in or out.
+      const runs: Point[][] = [];
+      let open: Point[][] = [];
+      for (let c = s.from; c <= s.to; c++) {
+        const here = (byPos.get(c) ?? []).sort((a, b) => across(a) - across(b));
+        const next: Point[][] = [];
+        const taken = new Set<Point[]>();
+        for (const p of here) {
+          const link = open
+            .filter((run) => !taken.has(run))
+            .map((run) => ({ run, q: run[run.length - 1]!, d: Math.abs(across(run[run.length - 1]!) - across(p)) }))
+            .filter(({ q, d }) => d === 0 || (d === 1 && !usedSteps.has([key(q[0], q[1]), key(p[0], p[1])].sort().join('|'))))
+            .sort((a, b) => a.d - b.d)[0];
+          if (link) {
+            if (link.d === 1) usedSteps.add([key(link.q[0], link.q[1]), key(p[0], p[1])].sort().join('|'));
+            link.run.push(p);
+            taken.add(link.run);
+            next.push(link.run);
           } else {
-            for (const p of run) {
-              const t = board.tiles.get(key(p[0], p[1]))!;
-              t.corners = t.corners.map((h) => h + GEN.rimSteps) as unknown as Corners;
-              t.surface = 'rough';
-              reserved.add(key(p[0], p[1]));
-            }
+            const run = [p];
+            runs.push(run);
+            next.push(run);
           }
         }
-        run = [];
-      };
-      for (let c = s.from; c <= s.to; c++) {
-        const p = sideTile(r.rect, side, c);
-        const k = key(p[0], p[1]);
-        const outside = !board.tiles.has(key(p[0] + vx, p[1] + vy));
-        const mine = board.region.get(k) === board.regions.indexOf(r) && board.tiles.has(k);
-        const special = (p[0] === start[0] && p[1] === start[1]) || (p[0] === exitTileFinal[0] && p[1] === exitTileFinal[1]);
-        // Edges facing a gap stay bare: jumping across is the point.
-        const ox = p[0] + vx;
-        const oy = p[1] + vy;
-        const facesGap = board.regions.some((g) => g.kind === 'passage' && g.name === 'gap' && ox >= g.rect.x && ox < g.rect.x + g.rect.w && oy >= g.rect.y && oy < g.rect.y + g.rect.h);
-        if (facesGap) {
-          flush();
-          continue;
-        }
-        if (outside && mine && !special && board.tiles.get(k)!.surface !== 'water') run.push(p);
-        else flush();
+        open = next;
       }
-      flush();
+      for (const run of runs) {
+        if (run.length < 2) continue;
+        let kind: 'rail' | 'rim' | 'bare' = r.kind === 'pocket' ? 'rail' : (weighted(rng, [
+          { k: 'rail' as const, weight: shares.rail },
+          { k: 'rim' as const, weight: r.kind === 'passage' ? 0 : shares.rim },
+          { k: 'bare' as const, weight: shares.bare },
+        ])?.k ?? 'rail');
+        const cost = Math.ceil(run.length / GEN.bareTilesPerCost);
+        if (kind === 'bare' && cost > terrainLeft) kind = 'rail';
+        if (kind === 'bare') {
+          terrainLeft -= cost;
+          bareCost += cost;
+        } else if (kind === 'rail') {
+          rails.push(railLine(run));
+          for (const p of run) reserved.add(key(p[0], p[1]));
+        } else {
+          for (const p of run) {
+            const t = board.tiles.get(key(p[0], p[1]))!;
+            t.corners = t.corners.map((h) => h + GEN.rimSteps) as unknown as Corners;
+            t.surface = 'rough';
+            reserved.add(key(p[0], p[1]));
+          }
+        }
+      }
     }
   }
   for (const r of board.regions) {
@@ -697,6 +761,19 @@ function planNext(rng: Rng, budget: number, rect: Rect, dir: Direction, last: bo
   const next: Rect = er.axis === 'x' ? { x: off, y: farY, w: nw, h: nh } : { x: farX, y: off, w: nw, h: nh };
   if (rects.some((r) => r !== rect && overlaps(r, next, 1)) || (len > 0 && overlaps(prect, next, -1) && false)) return null;
   return { nextDir, exitTile, pass, rise, steepRamp, prect, next, c0, width };
+}
+
+/** A rail through a run of edge tiles: only the turning points, each leg straight or at 45 degrees. */
+function railLine(run: readonly Point[]): Point[] {
+  const out: Point[] = [run[0]!];
+  for (let k = 1; k < run.length - 1; k++) {
+    const a = run[k - 1]!;
+    const b = run[k]!;
+    const c = run[k + 1]!;
+    if (b[0] - a[0] !== c[0] - b[0] || b[1] - a[1] !== c[1] - b[1]) out.push(b);
+  }
+  out.push(run[run.length - 1]!);
+  return out;
 }
 
 function opposite(d: Direction): Direction {

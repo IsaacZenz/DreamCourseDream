@@ -6,7 +6,7 @@
  * the same seed and budget. Generation time is measured by the caller (this
  * folder may not read the clock).
  */
-import { GEN } from '../content/gen.ts';
+import { GEN, type OutlineDef } from '../content/gen.ts';
 import type { Tuning } from '../content/tuning.ts';
 import { parseCourse, type Course } from '../sim/course.ts';
 import type { Loadout } from '../sim/play.ts';
@@ -45,6 +45,8 @@ export interface GenOptions {
   readonly size?: JourneySize;
   /** Milestone 7: region toughness, applied to every enemy (the bot plays against it too). */
   readonly enemyModifiers?: readonly Modifier[];
+  /** Natural edges (owner, 2026-12-07): replaces GEN.outline. Testing aid: ?edges=0 turns the worn edges off to compare. */
+  readonly outline?: OutlineDef;
 }
 
 function describe(rej: Record<string, number>): string {
@@ -60,7 +62,7 @@ export function generateCourse(seed: string, budget: number, tuning: Tuning, opt
   for (const [round, b] of rounds.entries()) {
     for (let a = 0; a < GEN.attempts; a++) {
       n++;
-      const r = generateAttempt(seed, b, round * GEN.attempts + a, opts.size);
+      const r = generateAttempt(seed, b, round * GEN.attempts + a, opts.size, opts.outline);
       if (!r.ok) {
         reject(r.reason);
         continue;

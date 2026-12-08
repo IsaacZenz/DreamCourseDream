@@ -90,9 +90,12 @@ describe('journey generator', () => {
   });
 
   it('gets busier along the journey: more enemies in the last area than the first, overall', () => {
+    // The margin is a few percent, so this needs a bigger sample than the shared one
+    // (natural edges, 2026-12-07: 160 courses was too few and could tie by chance).
     let first = 0;
     let last = 0;
-    for (const r of GOOD) {
+    const busy = Array.from({ length: 480 }, (_, i) => generateAttempt(`BUSY${i}`, BUDGETS[i % 4]!, 0)).filter((r) => r.ok);
+    for (const r of busy) {
       const areas = r.meta.terrain.regions.map((g, i) => ({ g, i })).filter((a) => a.g.kind === 'area');
       const inArea = (i: number) => r.course.objects.filter((o) => OBJECTS.get(o.id)?.kind === 'enemy' && r.meta.terrain.region[o.y * r.course.width + o.x] === i).length;
       first += inArea(areas[0]!.i);
