@@ -4428,6 +4428,135 @@
         12
       ]
     },
+    "wall-sheet-left@bog": {
+      "file": "sprites/wall-sheet-left@bog.png",
+      "frameWidth": 16,
+      "frameHeight": 128,
+      "frames": [
+        "wall-earth-overhang",
+        "wall-earth-rocks-large-1",
+        "wall-earth-rocks-moderate-1",
+        "wall-earth-rocks-moderate-2",
+        "wall-earth-rocks-sparse-1",
+        "wall-earth-rocks-sparse-2",
+        "wall-earth-rocks-sparse-3",
+        "wall-earth-soil-1",
+        "wall-earth-soil-2",
+        "wall-earth-roots-1",
+        "wall-earth-roots-2",
+        "wall-earth-vines-1",
+        "wall-earth-vines-2",
+        "wall-earth-moss-1",
+        "wall-earth-moss-2"
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "heights": [
+        5,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        20,
+        20,
+        40,
+        40,
+        12,
+        12
+      ]
+    },
+    "wall-sheet-left@thornwood": {
+      "file": "sprites/wall-sheet-left@thornwood.png",
+      "frameWidth": 16,
+      "frameHeight": 128,
+      "frames": [
+        "wall-earth-overhang",
+        "wall-earth-rocks-large-1",
+        "wall-earth-rocks-moderate-1",
+        "wall-earth-rocks-moderate-2",
+        "wall-earth-rocks-sparse-1",
+        "wall-earth-rocks-sparse-2",
+        "wall-earth-rocks-sparse-3",
+        "wall-earth-soil-1",
+        "wall-earth-soil-2",
+        "wall-earth-roots-1",
+        "wall-earth-roots-2",
+        "wall-earth-vines-1",
+        "wall-earth-vines-2",
+        "wall-earth-moss-1",
+        "wall-earth-moss-2"
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "heights": [
+        5,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        20,
+        20,
+        40,
+        40,
+        12,
+        12
+      ]
+    },
+    "wall-sheet-left@starfall": {
+      "file": "sprites/wall-sheet-left@starfall.png",
+      "frameWidth": 16,
+      "frameHeight": 128,
+      "frames": [
+        "wall-earth-overhang",
+        "wall-earth-rocks-large-1",
+        "wall-earth-rocks-moderate-1",
+        "wall-earth-rocks-moderate-2",
+        "wall-earth-rocks-sparse-1",
+        "wall-earth-rocks-sparse-2",
+        "wall-earth-rocks-sparse-3",
+        "wall-earth-soil-1",
+        "wall-earth-soil-2",
+        "wall-earth-roots-1",
+        "wall-earth-roots-2",
+        "wall-earth-vines-1",
+        "wall-earth-vines-2",
+        "wall-earth-moss-1",
+        "wall-earth-moss-2"
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "heights": [
+        5,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        20,
+        20,
+        40,
+        40,
+        12,
+        12
+      ]
+    },
     "wall-sheet-right": {
       "file": "sprites/wall-sheet-right.png",
       "frameWidth": 16,
@@ -4469,6 +4598,579 @@
         40,
         12,
         12
+      ]
+    },
+    "wall-sheet-right@bog": {
+      "file": "sprites/wall-sheet-right@bog.png",
+      "frameWidth": 16,
+      "frameHeight": 128,
+      "frames": [
+        "wall-earth-overhang",
+        "wall-earth-rocks-large-1",
+        "wall-earth-rocks-moderate-1",
+        "wall-earth-rocks-moderate-2",
+        "wall-earth-rocks-sparse-1",
+        "wall-earth-rocks-sparse-2",
+        "wall-earth-rocks-sparse-3",
+        "wall-earth-soil-1",
+        "wall-earth-soil-2",
+        "wall-earth-roots-1",
+        "wall-earth-roots-2",
+        "wall-earth-vines-1",
+        "wall-earth-vines-2",
+        "wall-earth-moss-1",
+        "wall-earth-moss-2"
+      ],
+      "anchor": [
+        0,
+        8
+      ],
+      "heights": [
+        5,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        20,
+        20,
+        40,
+        40,
+        12,
+        12
+      ]
+    },
+    "wall-sheet-right@thornwood": {
+      "file": "sprites/wall-sheet-right@thornwood.png",
+      "frameWidth": 16,
+      "frameHeight": 128,
+      "frames": [
+        "wall-earth-overhang",
+        "wall-earth-rocks-large-1",
+        "wall-earth-rocks-moderate-1",
+        "wall-earth-rocks-moderate-2",
+        "wall-earth-rocks-sparse-1",
+        "wall-earth-rocks-sparse-2",
+        "wall-earth-rocks-sparse-3",
+        "wall-earth-soil-1",
+        "wall-earth-soil-2",
+        "wall-earth-roots-1",
+        "wall-earth-roots-2",
+        "wall-earth-vines-1",
+        "wall-earth-vines-2",
+        "wall-earth-moss-1",
+        "wall-earth-moss-2"
+      ],
+      "anchor": [
+        0,
+        8
+      ],
+      "heights": [
+        5,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        20,
+        20,
+        40,
+        40,
+        12,
+        12
+      ]
+    },
+    "wall-sheet-right@starfall": {
+      "file": "sprites/wall-sheet-right@starfall.png",
+      "frameWidth": 16,
+      "frameHeight": 128,
+      "frames": [
+        "wall-earth-overhang",
+        "wall-earth-rocks-large-1",
+        "wall-earth-rocks-moderate-1",
+        "wall-earth-rocks-moderate-2",
+        "wall-earth-rocks-sparse-1",
+        "wall-earth-rocks-sparse-2",
+        "wall-earth-rocks-sparse-3",
+        "wall-earth-soil-1",
+        "wall-earth-soil-2",
+        "wall-earth-roots-1",
+        "wall-earth-roots-2",
+        "wall-earth-vines-1",
+        "wall-earth-vines-2",
+        "wall-earth-moss-1",
+        "wall-earth-moss-2"
+      ],
+      "anchor": [
+        0,
+        8
+      ],
+      "heights": [
+        5,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        20,
+        20,
+        40,
+        40,
+        12,
+        12
+      ]
+    },
+    "shelf-seaweed@bog": {
+      "file": "sprites/shelf-seaweed@bog.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-pool@bog": {
+      "file": "sprites/shelf-pool@bog.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-driftwood@bog": {
+      "file": "sprites/shelf-driftwood@bog.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "sea-spire-1@bog": {
+      "file": "sprites/sea-spire-1@bog.png",
+      "frameWidth": 16,
+      "frameHeight": 40,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        35
+      ]
+    },
+    "sea-spire-2@bog": {
+      "file": "sprites/sea-spire-2@bog.png",
+      "frameWidth": 16,
+      "frameHeight": 40,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        35
+      ]
+    },
+    "sea-boulder-1@bog": {
+      "file": "sprites/sea-boulder-1@bog.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
+    "sea-boulder-2@bog": {
+      "file": "sprites/sea-boulder-2@bog.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
+    "sea-boulder-3@bog": {
+      "file": "sprites/sea-boulder-3@bog.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
+    "falls-left@bog": {
+      "file": "sprites/falls-left@bog.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "full~1",
+        "full~2",
+        "full~3",
+        "start",
+        "start~1",
+        "start~2",
+        "start~3"
+      ],
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    "falls-right@bog": {
+      "file": "sprites/falls-right@bog.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "full~1",
+        "full~2",
+        "full~3",
+        "start",
+        "start~1",
+        "start~2",
+        "start~3"
+      ],
+      "anchor": [
+        0,
+        8
+      ]
+    },
+    "falls-foam@bog": {
+      "file": "sprites/falls-foam@bog.png",
+      "frameWidth": 16,
+      "frameHeight": 10,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        7
+      ]
+    },
+    "shelf-seaweed@thornwood": {
+      "file": "sprites/shelf-seaweed@thornwood.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-pool@thornwood": {
+      "file": "sprites/shelf-pool@thornwood.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-driftwood@thornwood": {
+      "file": "sprites/shelf-driftwood@thornwood.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "sea-spire-1@thornwood": {
+      "file": "sprites/sea-spire-1@thornwood.png",
+      "frameWidth": 16,
+      "frameHeight": 40,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        35
+      ]
+    },
+    "sea-spire-2@thornwood": {
+      "file": "sprites/sea-spire-2@thornwood.png",
+      "frameWidth": 16,
+      "frameHeight": 40,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        35
+      ]
+    },
+    "sea-boulder-1@thornwood": {
+      "file": "sprites/sea-boulder-1@thornwood.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
+    "sea-boulder-2@thornwood": {
+      "file": "sprites/sea-boulder-2@thornwood.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
+    "sea-boulder-3@thornwood": {
+      "file": "sprites/sea-boulder-3@thornwood.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
+    "falls-left@thornwood": {
+      "file": "sprites/falls-left@thornwood.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "full~1",
+        "full~2",
+        "full~3",
+        "start",
+        "start~1",
+        "start~2",
+        "start~3"
+      ],
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    "falls-right@thornwood": {
+      "file": "sprites/falls-right@thornwood.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "full~1",
+        "full~2",
+        "full~3",
+        "start",
+        "start~1",
+        "start~2",
+        "start~3"
+      ],
+      "anchor": [
+        0,
+        8
+      ]
+    },
+    "falls-foam@thornwood": {
+      "file": "sprites/falls-foam@thornwood.png",
+      "frameWidth": 16,
+      "frameHeight": 10,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        7
+      ]
+    },
+    "shelf-seaweed@starfall": {
+      "file": "sprites/shelf-seaweed@starfall.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-pool@starfall": {
+      "file": "sprites/shelf-pool@starfall.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "sea-spire-1@starfall": {
+      "file": "sprites/sea-spire-1@starfall.png",
+      "frameWidth": 16,
+      "frameHeight": 40,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        35
+      ]
+    },
+    "sea-spire-2@starfall": {
+      "file": "sprites/sea-spire-2@starfall.png",
+      "frameWidth": 16,
+      "frameHeight": 40,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        35
+      ]
+    },
+    "sea-boulder-1@starfall": {
+      "file": "sprites/sea-boulder-1@starfall.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
+    "sea-boulder-2@starfall": {
+      "file": "sprites/sea-boulder-2@starfall.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
+    "sea-boulder-3@starfall": {
+      "file": "sprites/sea-boulder-3@starfall.png",
+      "frameWidth": 16,
+      "frameHeight": 12,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        9
+      ]
+    },
+    "falls-left@starfall": {
+      "file": "sprites/falls-left@starfall.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "full~1",
+        "full~2",
+        "full~3",
+        "start",
+        "start~1",
+        "start~2",
+        "start~3"
+      ],
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    "falls-right@starfall": {
+      "file": "sprites/falls-right@starfall.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frames": [
+        "full",
+        "full~1",
+        "full~2",
+        "full~3",
+        "start",
+        "start~1",
+        "start~2",
+        "start~3"
+      ],
+      "anchor": [
+        0,
+        8
+      ]
+    },
+    "falls-foam@starfall": {
+      "file": "sprites/falls-foam@starfall.png",
+      "frameWidth": 16,
+      "frameHeight": 10,
+      "frames": [
+        "idle",
+        "idle~1"
+      ],
+      "anchor": [
+        8,
+        7
       ]
     },
     "armadillo-gameplay": {
@@ -11125,30 +11827,6 @@
         6
       ]
     },
-    "shelf-seaweed@bog": {
-      "file": "sprites/shelf-seaweed@bog.png",
-      "frameWidth": 14,
-      "frameHeight": 10,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        7,
-        7
-      ]
-    },
-    "shelf-pool@bog": {
-      "file": "sprites/shelf-pool@bog.png",
-      "frameWidth": 14,
-      "frameHeight": 10,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        7,
-        7
-      ]
-    },
     "shelf-pebbles@bog": {
       "file": "sprites/shelf-pebbles@bog.png",
       "frameWidth": 14,
@@ -11159,134 +11837,6 @@
       "anchor": [
         7,
         7
-      ]
-    },
-    "shelf-driftwood@bog": {
-      "file": "sprites/shelf-driftwood@bog.png",
-      "frameWidth": 14,
-      "frameHeight": 10,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        7,
-        7
-      ]
-    },
-    "sea-spire-1@bog": {
-      "file": "sprites/sea-spire-1@bog.png",
-      "frameWidth": 16,
-      "frameHeight": 40,
-      "frames": [
-        "idle",
-        "idle~1"
-      ],
-      "anchor": [
-        8,
-        35
-      ]
-    },
-    "sea-spire-2@bog": {
-      "file": "sprites/sea-spire-2@bog.png",
-      "frameWidth": 16,
-      "frameHeight": 40,
-      "frames": [
-        "idle",
-        "idle~1"
-      ],
-      "anchor": [
-        8,
-        35
-      ]
-    },
-    "falls-left@bog": {
-      "file": "sprites/falls-left@bog.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
-      "frames": [
-        "full",
-        "full~1",
-        "full~2",
-        "full~3",
-        "start",
-        "start~1",
-        "start~2",
-        "start~3"
-      ],
-      "anchor": [
-        0,
-        0
-      ]
-    },
-    "falls-right@bog": {
-      "file": "sprites/falls-right@bog.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
-      "frames": [
-        "full",
-        "full~1",
-        "full~2",
-        "full~3",
-        "start",
-        "start~1",
-        "start~2",
-        "start~3"
-      ],
-      "anchor": [
-        0,
-        8
-      ]
-    },
-    "falls-foam@bog": {
-      "file": "sprites/falls-foam@bog.png",
-      "frameWidth": 16,
-      "frameHeight": 10,
-      "frames": [
-        "idle",
-        "idle~1"
-      ],
-      "anchor": [
-        8,
-        7
-      ]
-    },
-    "sea-boulder-1@bog": {
-      "file": "sprites/sea-boulder-1@bog.png",
-      "frameWidth": 16,
-      "frameHeight": 12,
-      "frames": [
-        "idle",
-        "idle~1"
-      ],
-      "anchor": [
-        8,
-        9
-      ]
-    },
-    "sea-boulder-2@bog": {
-      "file": "sprites/sea-boulder-2@bog.png",
-      "frameWidth": 16,
-      "frameHeight": 12,
-      "frames": [
-        "idle",
-        "idle~1"
-      ],
-      "anchor": [
-        8,
-        9
-      ]
-    },
-    "sea-boulder-3@bog": {
-      "file": "sprites/sea-boulder-3@bog.png",
-      "frameWidth": 16,
-      "frameHeight": 12,
-      "frames": [
-        "idle",
-        "idle~1"
-      ],
-      "anchor": [
-        8,
-        9
       ]
     },
     "scenery-fireflies@bog": {
@@ -11302,92 +11852,6 @@
       "anchor": [
         7,
         18
-      ]
-    },
-    "wall-sheet-left@bog": {
-      "file": "sprites/wall-sheet-left@bog.png",
-      "frameWidth": 16,
-      "frameHeight": 128,
-      "frames": [
-        "wall-earth-overhang",
-        "wall-earth-rocks-large-1",
-        "wall-earth-rocks-moderate-1",
-        "wall-earth-rocks-moderate-2",
-        "wall-earth-rocks-sparse-1",
-        "wall-earth-rocks-sparse-2",
-        "wall-earth-rocks-sparse-3",
-        "wall-earth-soil-1",
-        "wall-earth-soil-2",
-        "wall-earth-roots-1",
-        "wall-earth-roots-2",
-        "wall-earth-vines-1",
-        "wall-earth-vines-2",
-        "wall-earth-moss-1",
-        "wall-earth-moss-2"
-      ],
-      "anchor": [
-        0,
-        0
-      ],
-      "heights": [
-        5,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128,
-        20,
-        20,
-        40,
-        40,
-        12,
-        12
-      ]
-    },
-    "wall-sheet-right@bog": {
-      "file": "sprites/wall-sheet-right@bog.png",
-      "frameWidth": 16,
-      "frameHeight": 128,
-      "frames": [
-        "wall-earth-overhang",
-        "wall-earth-rocks-large-1",
-        "wall-earth-rocks-moderate-1",
-        "wall-earth-rocks-moderate-2",
-        "wall-earth-rocks-sparse-1",
-        "wall-earth-rocks-sparse-2",
-        "wall-earth-rocks-sparse-3",
-        "wall-earth-soil-1",
-        "wall-earth-soil-2",
-        "wall-earth-roots-1",
-        "wall-earth-roots-2",
-        "wall-earth-vines-1",
-        "wall-earth-vines-2",
-        "wall-earth-moss-1",
-        "wall-earth-moss-2"
-      ],
-      "anchor": [
-        0,
-        8
-      ],
-      "heights": [
-        5,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128,
-        20,
-        20,
-        40,
-        40,
-        12,
-        12
       ]
     },
     "willow-t01-a@bog": {
@@ -12548,30 +13012,6 @@
         6
       ]
     },
-    "shelf-seaweed@thornwood": {
-      "file": "sprites/shelf-seaweed@thornwood.png",
-      "frameWidth": 14,
-      "frameHeight": 10,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        7,
-        7
-      ]
-    },
-    "shelf-pool@thornwood": {
-      "file": "sprites/shelf-pool@thornwood.png",
-      "frameWidth": 14,
-      "frameHeight": 10,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        7,
-        7
-      ]
-    },
     "shelf-pebbles@thornwood": {
       "file": "sprites/shelf-pebbles@thornwood.png",
       "frameWidth": 14,
@@ -12582,134 +13022,6 @@
       "anchor": [
         7,
         7
-      ]
-    },
-    "shelf-driftwood@thornwood": {
-      "file": "sprites/shelf-driftwood@thornwood.png",
-      "frameWidth": 14,
-      "frameHeight": 10,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        7,
-        7
-      ]
-    },
-    "sea-spire-1@thornwood": {
-      "file": "sprites/sea-spire-1@thornwood.png",
-      "frameWidth": 16,
-      "frameHeight": 40,
-      "frames": [
-        "idle",
-        "idle~1"
-      ],
-      "anchor": [
-        8,
-        35
-      ]
-    },
-    "sea-spire-2@thornwood": {
-      "file": "sprites/sea-spire-2@thornwood.png",
-      "frameWidth": 16,
-      "frameHeight": 40,
-      "frames": [
-        "idle",
-        "idle~1"
-      ],
-      "anchor": [
-        8,
-        35
-      ]
-    },
-    "falls-left@thornwood": {
-      "file": "sprites/falls-left@thornwood.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
-      "frames": [
-        "full",
-        "full~1",
-        "full~2",
-        "full~3",
-        "start",
-        "start~1",
-        "start~2",
-        "start~3"
-      ],
-      "anchor": [
-        0,
-        0
-      ]
-    },
-    "falls-right@thornwood": {
-      "file": "sprites/falls-right@thornwood.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
-      "frames": [
-        "full",
-        "full~1",
-        "full~2",
-        "full~3",
-        "start",
-        "start~1",
-        "start~2",
-        "start~3"
-      ],
-      "anchor": [
-        0,
-        8
-      ]
-    },
-    "falls-foam@thornwood": {
-      "file": "sprites/falls-foam@thornwood.png",
-      "frameWidth": 16,
-      "frameHeight": 10,
-      "frames": [
-        "idle",
-        "idle~1"
-      ],
-      "anchor": [
-        8,
-        7
-      ]
-    },
-    "sea-boulder-1@thornwood": {
-      "file": "sprites/sea-boulder-1@thornwood.png",
-      "frameWidth": 16,
-      "frameHeight": 12,
-      "frames": [
-        "idle",
-        "idle~1"
-      ],
-      "anchor": [
-        8,
-        9
-      ]
-    },
-    "sea-boulder-2@thornwood": {
-      "file": "sprites/sea-boulder-2@thornwood.png",
-      "frameWidth": 16,
-      "frameHeight": 12,
-      "frames": [
-        "idle",
-        "idle~1"
-      ],
-      "anchor": [
-        8,
-        9
-      ]
-    },
-    "sea-boulder-3@thornwood": {
-      "file": "sprites/sea-boulder-3@thornwood.png",
-      "frameWidth": 16,
-      "frameHeight": 12,
-      "frames": [
-        "idle",
-        "idle~1"
-      ],
-      "anchor": [
-        8,
-        9
       ]
     },
     "scenery-fireflies@thornwood": {
@@ -12725,92 +13037,6 @@
       "anchor": [
         7,
         18
-      ]
-    },
-    "wall-sheet-left@thornwood": {
-      "file": "sprites/wall-sheet-left@thornwood.png",
-      "frameWidth": 16,
-      "frameHeight": 128,
-      "frames": [
-        "wall-earth-overhang",
-        "wall-earth-rocks-large-1",
-        "wall-earth-rocks-moderate-1",
-        "wall-earth-rocks-moderate-2",
-        "wall-earth-rocks-sparse-1",
-        "wall-earth-rocks-sparse-2",
-        "wall-earth-rocks-sparse-3",
-        "wall-earth-soil-1",
-        "wall-earth-soil-2",
-        "wall-earth-roots-1",
-        "wall-earth-roots-2",
-        "wall-earth-vines-1",
-        "wall-earth-vines-2",
-        "wall-earth-moss-1",
-        "wall-earth-moss-2"
-      ],
-      "anchor": [
-        0,
-        0
-      ],
-      "heights": [
-        5,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128,
-        20,
-        20,
-        40,
-        40,
-        12,
-        12
-      ]
-    },
-    "wall-sheet-right@thornwood": {
-      "file": "sprites/wall-sheet-right@thornwood.png",
-      "frameWidth": 16,
-      "frameHeight": 128,
-      "frames": [
-        "wall-earth-overhang",
-        "wall-earth-rocks-large-1",
-        "wall-earth-rocks-moderate-1",
-        "wall-earth-rocks-moderate-2",
-        "wall-earth-rocks-sparse-1",
-        "wall-earth-rocks-sparse-2",
-        "wall-earth-rocks-sparse-3",
-        "wall-earth-soil-1",
-        "wall-earth-soil-2",
-        "wall-earth-roots-1",
-        "wall-earth-roots-2",
-        "wall-earth-vines-1",
-        "wall-earth-vines-2",
-        "wall-earth-moss-1",
-        "wall-earth-moss-2"
-      ],
-      "anchor": [
-        0,
-        8
-      ],
-      "heights": [
-        5,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128,
-        20,
-        20,
-        40,
-        40,
-        12,
-        12
       ]
     },
     "willow-t01-a@thornwood": {
@@ -15394,30 +15620,6 @@
         6
       ]
     },
-    "shelf-seaweed@starfall": {
-      "file": "sprites/shelf-seaweed@starfall.png",
-      "frameWidth": 14,
-      "frameHeight": 10,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        7,
-        7
-      ]
-    },
-    "shelf-pool@starfall": {
-      "file": "sprites/shelf-pool@starfall.png",
-      "frameWidth": 14,
-      "frameHeight": 10,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        7,
-        7
-      ]
-    },
     "shelf-pebbles@starfall": {
       "file": "sprites/shelf-pebbles@starfall.png",
       "frameWidth": 14,
@@ -15442,122 +15644,6 @@
         7
       ]
     },
-    "sea-spire-1@starfall": {
-      "file": "sprites/sea-spire-1@starfall.png",
-      "frameWidth": 16,
-      "frameHeight": 40,
-      "frames": [
-        "idle",
-        "idle~1"
-      ],
-      "anchor": [
-        8,
-        35
-      ]
-    },
-    "sea-spire-2@starfall": {
-      "file": "sprites/sea-spire-2@starfall.png",
-      "frameWidth": 16,
-      "frameHeight": 40,
-      "frames": [
-        "idle",
-        "idle~1"
-      ],
-      "anchor": [
-        8,
-        35
-      ]
-    },
-    "falls-left@starfall": {
-      "file": "sprites/falls-left@starfall.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
-      "frames": [
-        "full",
-        "full~1",
-        "full~2",
-        "full~3",
-        "start",
-        "start~1",
-        "start~2",
-        "start~3"
-      ],
-      "anchor": [
-        0,
-        0
-      ]
-    },
-    "falls-right@starfall": {
-      "file": "sprites/falls-right@starfall.png",
-      "frameWidth": 16,
-      "frameHeight": 16,
-      "frames": [
-        "full",
-        "full~1",
-        "full~2",
-        "full~3",
-        "start",
-        "start~1",
-        "start~2",
-        "start~3"
-      ],
-      "anchor": [
-        0,
-        8
-      ]
-    },
-    "falls-foam@starfall": {
-      "file": "sprites/falls-foam@starfall.png",
-      "frameWidth": 16,
-      "frameHeight": 10,
-      "frames": [
-        "idle",
-        "idle~1"
-      ],
-      "anchor": [
-        8,
-        7
-      ]
-    },
-    "sea-boulder-1@starfall": {
-      "file": "sprites/sea-boulder-1@starfall.png",
-      "frameWidth": 16,
-      "frameHeight": 12,
-      "frames": [
-        "idle",
-        "idle~1"
-      ],
-      "anchor": [
-        8,
-        9
-      ]
-    },
-    "sea-boulder-2@starfall": {
-      "file": "sprites/sea-boulder-2@starfall.png",
-      "frameWidth": 16,
-      "frameHeight": 12,
-      "frames": [
-        "idle",
-        "idle~1"
-      ],
-      "anchor": [
-        8,
-        9
-      ]
-    },
-    "sea-boulder-3@starfall": {
-      "file": "sprites/sea-boulder-3@starfall.png",
-      "frameWidth": 16,
-      "frameHeight": 12,
-      "frames": [
-        "idle",
-        "idle~1"
-      ],
-      "anchor": [
-        8,
-        9
-      ]
-    },
     "scenery-fireflies@starfall": {
       "file": "sprites/scenery-fireflies@starfall.png",
       "frameWidth": 14,
@@ -15571,92 +15657,6 @@
       "anchor": [
         7,
         18
-      ]
-    },
-    "wall-sheet-left@starfall": {
-      "file": "sprites/wall-sheet-left@starfall.png",
-      "frameWidth": 16,
-      "frameHeight": 128,
-      "frames": [
-        "wall-earth-overhang",
-        "wall-earth-rocks-large-1",
-        "wall-earth-rocks-moderate-1",
-        "wall-earth-rocks-moderate-2",
-        "wall-earth-rocks-sparse-1",
-        "wall-earth-rocks-sparse-2",
-        "wall-earth-rocks-sparse-3",
-        "wall-earth-soil-1",
-        "wall-earth-soil-2",
-        "wall-earth-roots-1",
-        "wall-earth-roots-2",
-        "wall-earth-vines-1",
-        "wall-earth-vines-2",
-        "wall-earth-moss-1",
-        "wall-earth-moss-2"
-      ],
-      "anchor": [
-        0,
-        0
-      ],
-      "heights": [
-        5,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128,
-        20,
-        20,
-        40,
-        40,
-        12,
-        12
-      ]
-    },
-    "wall-sheet-right@starfall": {
-      "file": "sprites/wall-sheet-right@starfall.png",
-      "frameWidth": 16,
-      "frameHeight": 128,
-      "frames": [
-        "wall-earth-overhang",
-        "wall-earth-rocks-large-1",
-        "wall-earth-rocks-moderate-1",
-        "wall-earth-rocks-moderate-2",
-        "wall-earth-rocks-sparse-1",
-        "wall-earth-rocks-sparse-2",
-        "wall-earth-rocks-sparse-3",
-        "wall-earth-soil-1",
-        "wall-earth-soil-2",
-        "wall-earth-roots-1",
-        "wall-earth-roots-2",
-        "wall-earth-vines-1",
-        "wall-earth-vines-2",
-        "wall-earth-moss-1",
-        "wall-earth-moss-2"
-      ],
-      "anchor": [
-        0,
-        8
-      ],
-      "heights": [
-        5,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128,
-        128,
-        20,
-        20,
-        40,
-        40,
-        12,
-        12
       ]
     },
     "willow-t01-a@starfall": {

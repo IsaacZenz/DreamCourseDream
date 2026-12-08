@@ -815,13 +815,14 @@ function drawSeaBoulder(look: number, phase: number): Image {
 // the crack the water comes out of. Four frames of light streaks moving down, one row per frame.
 
 /** One band of falling water on a left or right face. */
-function drawFallsBand(side: 'left' | 'right', start: boolean, phase: number): Image {
+/** A waterfall's colours: edge, body, lit side, streaks. */
+type FallsLook = readonly [deep: string, blue: string, light: string, white: string];
+// Drawn bright: the foot of a cliff is usually in shade, and the light darkens it by about half.
+const FALLS_DAY: FallsLook = ['#5a9ee6', '#8ccaf8', '#c4eaff', '#ffffff'];
+
+function drawFallsBand(side: 'left' | 'right', start: boolean, phase: number, look: FallsLook = FALLS_DAY): Image {
   const img = new Image(16, FACE_H);
-  // Drawn bright: the foot of a cliff is usually in shade, and the light darkens it by about half.
-  const deep = hex2('#5a9ee6');
-  const blue = hex2('#8ccaf8');
-  const light = hex2('#c4eaff');
-  const white = hex2('#ffffff');
+  const [deep, blue, light, white] = look.map(hex2) as [RGBA, RGBA, RGBA, RGBA];
   const crack = hex2('#1c1e24');
   for (let c = 3; c <= 12; c++) {
     // The band's top edge at this column (the face is a parallelogram one step tall).
@@ -847,10 +848,10 @@ function drawFallsBand(side: 'left' | 'right', start: boolean, phase: number): I
 }
 
 /** The splash where a waterfall meets the surface or a shelf: a churned patch and spray. */
-function drawFallsFoam(phase: number): Image {
+function drawFallsFoam(phase: number, colours: readonly [string, string] = ['#f0f8ff', '#a8d8f0']): Image {
   const img = new Image(16, 10);
-  const white = hex2('#f0f8ff');
-  const pale = hex2('#a8d8f0');
+  const white = hex2(colours[0]);
+  const pale = hex2(colours[1]);
   const cx = 8;
   const cy = 7;
   for (let y = 4; y < 10; y++) {
@@ -1502,6 +1503,8 @@ function emitThemes(): Record<string, { sky: string; ambient: string }> {
     if (!recolour) continue;
     for (const [id, e] of [...images]) {
       if (!themed(id) || id.includes('@')) continue;
+      // Edge dressing, step 5: a theme's own shape (drawn before this) wins over the recolour.
+      if (images.has(`${id}@${theme}`)) continue;
       emit(`${id}@${theme}`, recolourImage(e.img, recolour), e.frameWidth, e.frameHeight, e.frames, e.anchor, e.heights);
     }
   }
@@ -2551,12 +2554,12 @@ function drawWallRoots(look: number, side: number): Image {
 }
 
 /** One or two leafy vines hanging from the top edge. */
-function drawWallVines(look: number, side: number): Image {
+function drawWallVines(look: number, side: number, colours: readonly [string, string, string] = ['#3a6a2a', '#5aa040', '#8cd060'], flower?: readonly [string, string]): Image {
   const H = 40;
   const img = new Image(16, H);
-  const stem = hex2('#3a6a2a');
-  const leaf = hex2('#5aa040');
-  const leafLight = hex2('#8cd060');
+  const stem = hex2(colours[0]);
+  const leaf = hex2(colours[1]);
+  const leafLight = hex2(colours[2]);
   const count = look === 1 ? 1 : 2;
   for (let k = 0; k < count; k++) {
     let x = count === 1 ? 7 : 3 + k * 8 + Math.floor(hash(k, look, 60 + side) * 3);
@@ -2575,6 +2578,12 @@ function drawWallVines(look: number, side: number): Image {
           if (y + 1 < H) img.set(lx, y + 1, leaf);
         }
       }
+      // Theme versions (step 5): small star-shaped flowers along the vine.
+      if (flower && y > 2 && y % 7 === 3 + k) {
+        const fx = Math.min(14, Math.max(1, x + (Math.floor(y / 7) % 2 === 0 ? 2 : -1)));
+        for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1]] as const) if (y + dy < H) img.set(fx + dx, y + dy, hex2(flower[0]));
+        img.set(fx, y, hex2(flower[1]));
+      }
       const r = hash(y, k, 62 + look);
       if (r < 0.15 && x > 1) x--;
       else if (r > 0.85 && x < 14) x++;
@@ -2584,10 +2593,10 @@ function drawWallVines(look: number, side: number): Image {
 }
 
 /** Moss in the bottom 3 steps of a cliff: densest at the foot, thinning upwards in streaks. */
-function drawWallMoss(look: number, side: number): Image {
+function drawWallMoss(look: number, side: number, colours: readonly [string, string, string] = ['#356a26', '#4f8f36', '#78b84c'], sparse = 0): Image {
   const H = 12;
   const img = new Image(16, H);
-  const cols = [hex2('#356a26'), hex2('#4f8f36'), hex2('#78b84c')];
+  const cols = colours.map(hex2);
   // Each column's moss reaches a different height (streaks), smooth-ish along the wall.
   const reach = Array.from({ length: 16 }, (_, x) => Math.floor((0.35 + 0.65 * hash(Math.floor(x / 3), look, 70 + side)) * H));
   for (let x = 0; x < 16; x++) {
@@ -2595,7 +2604,7 @@ function drawWallMoss(look: number, side: number): Image {
       const up = H - 1 - y;
       if (up >= reach[x]!) continue;
       const fade = up / Math.max(1, reach[x]!);
-      if (hash(x, y, 71 + look) < fade * 0.55) continue;
+      if (hash(x, y, 71 + look) < fade * 0.55 + sparse) continue;
       const c = hash(x, y, 72 + look);
       img.set(x, y, c < 0.3 ? cols[0]! : c < 0.85 ? cols[1]! : cols[2]!);
     }
@@ -2629,6 +2638,20 @@ function packWalls(): void {
     const sheetImg = new Image(16 * parts.length, h);
     parts.forEach((p, i) => sheetImg.blit(p.img, i * 16, 0));
     emit(`wall-sheet-${side}`, sheetImg, 16, h, parts.map((p) => p.id), side === 'left' ? [0, 0] : [0, 8], parts.map((p) => p.img.height));
+    // Edge dressing, step 5: bog, thornwood and starfall draw some cliff details in their own shapes; the
+    // rest of their sheet is the usual recolour. A drawn (supplied) detail is recoloured, never replaced.
+    for (const [theme, own] of Object.entries(WALL_THEME_ART)) {
+      const recolour = THEMES[theme]!.recolour!;
+      const themedParts = parts.map((p) => {
+        const draw = own[p.id];
+        const img = draw && !drawn.some((d) => d.id === p.id) ? draw(side === 'left' ? 0 : 1) : recolourImage(p.img, recolour);
+        if (img.height !== p.img.height) throw new Error(`${p.id}@${theme} must be as tall as ${p.id}.`);
+        return img;
+      });
+      const themedSheet = new Image(16 * parts.length, h);
+      themedParts.forEach((img, i) => themedSheet.blit(img, i * 16, 0));
+      emit(`wall-sheet-${side}@${theme}`, themedSheet, 16, h, parts.map((p) => p.id), side === 'left' ? [0, 0] : [0, 8], parts.map((p) => p.img.height));
+    }
   }
 }
 /**
@@ -2662,7 +2685,369 @@ function emitSurroundings(): void {
 }
 emitSurroundings();
 
+
+// ---------------------------------------------------------------------------
+// Edge dressing, step 5 (owner, 2026-12-08; sheet docs/plans/edge-dressing.md section 6): bog,
+// thornwood and starfall draw the dressing in their own shapes; underground and spooky recolour the
+// day art, and night uses it as it is. Each is "<id>@<theme>", drawn in its final colours.
+
+/** Cliff details in a theme's own shape, by texture id (the same size as the day detail). */
+const WALL_THEME_ART: Record<string, Record<string, (side: number) => Image>> = {
+  bog: {
+    // Hanging moss strands instead of vines, slime-green moss.
+    'wall-earth-vines-1': (s) => drawMossStrands(1, s),
+    'wall-earth-vines-2': (s) => drawMossStrands(2, s),
+    'wall-earth-moss-1': (s) => drawWallMoss(1, s, ['#4a7a14', '#7aae24', '#b8e050']),
+    'wall-earth-moss-2': (s) => drawWallMoss(2, s, ['#4a7a14', '#7aae24', '#b8e050']),
+  },
+  thornwood: {
+    // Thorny creepers instead of vines.
+    'wall-earth-vines-1': (s) => drawThornCreeper(1, s),
+    'wall-earth-vines-2': (s) => drawThornCreeper(2, s),
+  },
+  starfall: {
+    // Glowing lichen instead of moss, vines with star flowers.
+    'wall-earth-moss-1': (s) => drawWallMoss(1, s, ['#2a8a9a', '#50d0d8', '#c0fff8'], 0.25),
+    'wall-earth-moss-2': (s) => drawWallMoss(2, s, ['#2a8a9a', '#50d0d8', '#c0fff8'], 0.25),
+    'wall-earth-vines-1': (s) => drawWallVines(1, s, ['#4a3a7a', '#7a6ac0', '#a898e8'], ['#fff4b0', '#ffc840']),
+    'wall-earth-vines-2': (s) => drawWallVines(2, s, ['#4a3a7a', '#7a6ac0', '#a898e8'], ['#fff4b0', '#ffc840']),
+  },
+};
+
+/** Bog: two or three grey-green beards of moss hanging from the top, ragged and tapering. */
+function drawMossStrands(look: number, side: number): Image {
+  const H = 40;
+  const img = new Image(16, H);
+  const cols = ['#4a5a38', '#7a8a5a', '#a8b880'].map(hex2);
+  const count = look === 1 ? 2 : 3;
+  for (let k = 0; k < count; k++) {
+    const x0 = 2 + Math.floor(((k + 0.5) / count) * 12) - 1 + Math.floor(hash(k, look, 120 + side) * 2);
+    const len = 14 + Math.floor(hash(k, look, 121) * 22);
+    for (let y = 0; y < len; y++) {
+      // Wider at the top, a pixel wide at the tip, swaying a little.
+      const w = Math.max(1, Math.round(3 * (1 - y / len) + 0.5));
+      const sway = Math.round(Math.sin((y + k * 5) / 4) * 0.8);
+      for (let j = 0; j < w; j++) {
+        const x = x0 + sway + j - Math.floor(w / 2);
+        if (x < 0 || x >= 16 || hash(x, y, 122 + look) < 0.12) continue;
+        img.set(x, y, j === 0 ? cols[2]! : j === w - 1 ? cols[0]! : cols[1]!);
+      }
+    }
+  }
+  return img;
+}
+
+/** Thornwood: a dark creeper with pale thorns and the odd red berry. */
+function drawThornCreeper(look: number, side: number): Image {
+  const H = 40;
+  const img = new Image(16, H);
+  const stem = hex2('#3a2630');
+  const stemLight = hex2('#6a4a58');
+  const thorn = hex2('#e0d0b8');
+  const berry = hex2('#d03848');
+  const count = look === 1 ? 1 : 2;
+  for (let k = 0; k < count; k++) {
+    let x = count === 1 ? 7 : 3 + k * 8 + Math.floor(hash(k, look, 125 + side) * 3);
+    const len = 22 + Math.floor(hash(k, look, 126) * (H - 22));
+    for (let y = 0; y < len; y++) {
+      img.set(x, y, stemLight);
+      if (x + 1 < 16) img.set(x + 1, y, stem);
+      if (y % 4 === k * 2) {
+        const dir = Math.floor(y / 4) % 2 === 0 ? 1 : -1;
+        const tx = dir > 0 ? x + 2 : x - 1;
+        if (tx >= 0 && tx < 16) img.set(tx, y, thorn);
+        if (tx + dir >= 0 && tx + dir < 16 && y > 0) img.set(tx + dir, y - 1, thorn);
+      }
+      if (y > 4 && hash(y, k, 127 + look) < 0.06 && x + 2 < 16) img.set(x + 2, y + 1 < H ? y + 1 : y, berry);
+      const r = hash(y, k, 128 + look);
+      if (r < 0.2 && x > 1) x--;
+      else if (r > 0.8 && x < 13) x++;
+    }
+  }
+  return img;
+}
+
+/** A broken ring round something standing in the surface, in the theme's colours (mud, spray, cloud). */
+function themeRing(img: Image, cx: number, cy: number, rx: number, ry: number, phase: number, colours: readonly [string, string], thick = 1): void {
+  for (let a = 0; a < 48; a++) {
+    const t = (a / 48) * Math.PI * 2;
+    if (hash(a, phase, 130) < 0.25) continue;
+    for (let d = 0; d < thick; d++) {
+      const x = Math.round(cx + Math.cos(t) * (rx + d + (phase && a % 3 === 0 ? 1 : 0)));
+      const y = Math.round(cy + Math.sin(t) * (ry + d * 0.5));
+      if (x < 0 || y < 0 || x >= img.width || y >= img.height) continue;
+      if (y < cy - 1 && img.get(x, y)[3] > 0) continue;
+      img.set(x, y, hex2(hash(a, phase + d, 131) < 0.6 ? colours[0] : colours[1]));
+    }
+  }
+}
+
+const MUD: readonly [string, string] = ['#b8a070', '#7a6440'];
+const SPRAY_DARK: readonly [string, string] = ['#d0c8d4', '#8a8094'];
+const CLOUD: readonly [string, string] = ['#f8f4ff', '#c8c0ec'];
+
+/** Fill a silhouette (rows: left and right edge) lit from the left, with an outline. */
+function paintShape(img: Image, rows: ReadonlyMap<number, readonly [number, number]>, cols: readonly [string, string, string, string], outline: string): void {
+  const inside = (x: number, y: number) => {
+    const r = rows.get(y);
+    return !!r && x >= r[0] && x <= r[1];
+  };
+  for (const [y, [l, r]] of rows) {
+    for (let x = l; x <= r; x++) {
+      if (x < 0 || x >= img.width || y < 0 || y >= img.height) continue;
+      const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1);
+      const t = (x - l) / Math.max(1, r - l);
+      img.set(x, y, hex2(edge ? outline : t < 0.3 ? cols[0] : t < 0.6 ? cols[1] : t < 0.85 ? cols[2] : cols[3]));
+    }
+  }
+}
+
+/** Bog spires: a dead tree snag (look 1) or a clump of reeds (look 2), in a ring of muddy water. */
+function drawBogSpire(look: number, phase: number): Image {
+  const img = new Image(16, 40);
+  const base = 35;
+  if (look === 1) {
+    const rows = new Map<number, readonly [number, number]>();
+    const top = 12;
+    for (let y = top; y <= base; y++) {
+      const t = (y - top) / (base - top);
+      const half = 1.2 + 2.2 * t;
+      const c = 8 + Math.round((1 - t) * 2);
+      rows.set(y, [Math.round(c - half), Math.round(c + half) - 1]);
+    }
+    paintShape(img, rows, ['#8a7a62', '#6a5a48', '#4a3e30', '#3a3026'], '#1e1812');
+    // Bare branches: one up-left, one up-right, a broken stub.
+    const branch = (x0: number, y0: number, dx: number, n: number) => {
+      for (let k = 0; k < n; k++) {
+        const x = x0 + dx * k;
+        const y = y0 - Math.floor(k * 0.8);
+        if (x < 0 || x >= 16) break;
+        img.set(x, y, hex2('#1e1812'));
+        img.set(x, y + 1, hex2('#6a5a48'));
+      }
+    };
+    branch(8, 20, -1, 6);
+    branch(11, 16, 1, 4);
+    branch(10, 12, 1, 2);
+    themeRing(img, 8, base, 6, 1.8, phase, MUD);
+  } else {
+    // Reeds: stalks of different heights, brown seed heads on the tallest.
+    for (let k = 0; k < 7; k++) {
+      const x = 3 + Math.round(k * 1.6);
+      const h = 12 + Math.floor(hash(k, 1, 133) * 14);
+      for (let y = base; y > base - h; y--) img.set(x, y, hex2(y < base - h + 3 ? '#a8b858' : k % 2 ? '#5a6a24' : '#7a8a34'));
+      if (h > 18) for (let y = base - h + 1; y < base - h + 5; y++) for (const dx of [0, 1]) if (x + dx < 16) img.set(x + dx, y, hex2(dx ? '#4a2810' : '#8a5428'));
+    }
+    themeRing(img, 8, base, 6.5, 1.8, phase, MUD);
+  }
+  return img;
+}
+
+/** Thornwood spires: one great curved thorn (look 1) or two crossed ones (look 2), in dark spray. */
+function drawThornSpire(look: number, phase: number): Image {
+  const img = new Image(16, 40);
+  const base = 35;
+  const spike = (cx: number, tall: number, bend: number, w: number) => {
+    const rows = new Map<number, readonly [number, number]>();
+    const top = base - tall;
+    for (let y = top; y <= base; y++) {
+      const t = (y - top) / tall;
+      const half = Math.max(0.5, w * t);
+      const c = cx + bend * (1 - t) ** 2;
+      rows.set(y, [Math.round(c - half), Math.round(c + half) - 1]);
+    }
+    paintShape(img, rows, ['#8a6a78', '#5a3e4c', '#3e2834', '#2a1a24'], '#140a10');
+    // Small side thorns.
+    for (let k = 1; k <= 3; k++) {
+      const y = top + Math.round((tall * k) / 4);
+      const [l, r] = rows.get(y)!;
+      const left = k % 2 === 1;
+      const x = left ? l - 1 : r + 1;
+      if (x >= 0 && x < 16) img.set(x, y - 1, hex2('#2a1a24'));
+      if (x >= 0 && x < 16) img.set(x, y, hex2('#3e2834'));
+    }
+  };
+  if (look === 1) spike(8, 30, 4, 3.6);
+  else {
+    spike(6, 22, -3, 2.8);
+    spike(10, 27, 3, 3);
+  }
+  themeRing(img, 8, base, 7, 2, phase, SPRAY_DARK);
+  return img;
+}
+
+/** Starfall spires: a crystal shard floating over the clouds, bobbing between the frames, a wisp ring under it. */
+function drawCrystalSpire(look: number, phase: number): Image {
+  const img = new Image(16, 40);
+  const base = 35;
+  const bob = phase ? -1 : 0;
+  const shard = (cx: number, bottom: number, tall: number, w: number) => {
+    const rows = new Map<number, readonly [number, number]>();
+    const top = bottom - tall;
+    const mid = top + Math.round(tall * 0.35);
+    for (let y = top; y <= bottom; y++) {
+      const t = y < mid ? (y - top) / (mid - top) : 1 - ((y - mid) / (bottom - mid)) * 0.85;
+      const half = Math.max(0.5, w * t);
+      rows.set(y, [Math.round(cx - half), Math.round(cx + half) - 1]);
+    }
+    paintShape(img, rows, ['#f0e4ff', '#b898f8', '#7858d0', '#4a3090'], '#1c0c3a');
+    // A bright facet line.
+    for (let y = top + 2; y < bottom - 2; y++) if (rows.get(y)![0] + 1 < 16) img.set(rows.get(y)![0] + 1, y, hex2('#ffffff'));
+  };
+  if (look === 1) shard(8, base - 5 + bob, 24, 3.6);
+  else {
+    shard(6, base - 4 + bob, 16, 2.6);
+    shard(11, base - 7 + bob, 20, 2.8);
+  }
+  themeRing(img, 8, base, 6.5, 1.6, phase, CLOUD, 2);
+  return img;
+}
+
+/** A day boulder in a theme's colours, with that theme's touch: moss (bog), bramble (thornwood), cloud (starfall). */
+function drawThemeBoulder(theme: string, look: number, phase: number): Image {
+  const day = drawSeaBoulder(look, phase);
+  const img = new Image(16, 12);
+  const recolour = THEMES[theme]!.recolour!;
+  // The rock only, recoloured (the day foam is drawn again in the theme's colours below).
+  for (let y = 0; y < 12; y++) for (let x = 0; x < 16; x++) {
+    const [r, g, b, a] = day.get(x, y);
+    if (a === 0 || (r > 150 && g > 190 && b > 220)) continue;
+    img.set(x, y, c15(recolour(r, g, b), a));
+  }
+  const w = [6.5, 5.5, 4.5][look - 1]!;
+  const h = [6, 5, 4][look - 1]!;
+  const top = 9 - h;
+  if (theme === 'bog') {
+    // A cap of moss over the top, ragged at its edge.
+    for (let x = 0; x < 16; x++) for (let y = top; y < top + 3; y++) {
+      if (img.get(x, y)[3] === 0 || hash(x, y, 135 + look) < (y - top) * 0.35) continue;
+      img.set(x, y, hex2(y === top ? '#a8d050' : '#6a9a2a'));
+    }
+    themeRing(img, 8, 9.5, w + 1, 1.5, phase, MUD);
+  } else if (theme === 'thornwood') {
+    // Bramble wrapped round it: two dark wavy stems with pale thorns.
+    for (const [y0, salt] of [[top + 2, 0], [top + 4, 1]] as const) {
+      for (let x = 0; x < 16; x++) {
+        const y = y0 + Math.round(Math.sin(x / 2 + salt * 2));
+        if (img.get(x, y)[3] === 0) continue;
+        img.set(x, y, hex2('#2a1a24'));
+        if ((x + salt) % 4 === 0 && y > 0) img.set(x, y - 1, hex2('#e0d0b8'));
+      }
+    }
+    themeRing(img, 8, 9.5, w + 1, 1.5, phase, SPRAY_DARK);
+  } else {
+    // Cloud puffs round its foot.
+    themeRing(img, 8, 9.5, w + 1, 1.5, phase, CLOUD, 2);
+    for (const dx of [-w, w]) blob(img, 8 + dx, 9.5, 2.4, 1.6, '#e8e0fc', '#c8c0ec');
+  }
+  return img;
+}
+
+/** Shelf things in a theme's own shape, or null where the recolour does. */
+function drawShelfTheme(theme: string, kind: string): Image | null {
+  const img = new Image(14, 10);
+  const put = (pts: readonly (readonly [number, number])[], c: string) => {
+    for (const [x, y] of pts) if (x >= 0 && y >= 0 && x < 14 && y < 10) img.set(x, y, hex2(c));
+  };
+  if (theme === 'bog' && kind === 'seaweed') {
+    // Reeds: short stalks with brown heads.
+    for (const [x, h] of [[3, 6], [5, 8], [7, 7], [9, 9], [11, 6]] as const) {
+      for (let y = 9; y > 9 - h; y--) put([[x, y]], y < 11 - h ? '#a8b858' : '#5a6a24');
+      if (h > 6) put([[x, 10 - h], [x, 11 - h], [x + 1, 10 - h], [x + 1, 11 - h]], '#7a4a20');
+    }
+  } else if (theme === 'bog' && kind === 'pool') {
+    blob(img, 7, 5.5, 6.5, 3.6, '#7a6a48', '#2a2018');
+    blob(img, 7, 5.5, 5, 2.6, '#5a4a28', '#3a2e18');
+    put([[5, 4], [6, 4], [9, 6]], '#c8c088');
+  } else if (theme === 'bog' && kind === 'driftwood') {
+    // A rotten log with moss spots.
+    for (let x = 1; x < 13; x++) {
+      const y = 6 - Math.floor((x - 1) / 4);
+      put([[x, y - 2]], '#1e1610');
+      put([[x, y - 1]], '#7a5a38');
+      put([[x, y]], '#5a4028');
+      put([[x, y + 1]], '#3a2a1a');
+      put([[x, y + 2]], '#1e1610');
+      if (x % 3 === 1) put([[x, y - 1]], '#7aa030');
+    }
+    put([[1, 4], [1, 5], [1, 6]], '#a8885a');
+  } else if (theme === 'thornwood' && kind === 'seaweed') {
+    // Thorny twigs: a few crossed dark sticks with pale thorns.
+    for (const [x0, y0, dx] of [[1, 8, 1], [4, 3, 1], [12, 8, -1]] as const) {
+      for (let k = 0; k < 8; k++) {
+        const x = x0 + dx * k;
+        const y = y0 - Math.round(k * 0.4) + (dx < 0 ? 0 : 0);
+        put([[x, y]], '#4a2e3a');
+        put([[x, y + 1]], '#1a0e14');
+        if (k % 3 === 1) put([[x, y - 1]], '#e0d0b8');
+      }
+    }
+  } else if (theme === 'thornwood' && kind === 'pool') {
+    // Dead leaves in a heap.
+    for (const [cx, cy, c] of [[4, 6, '#a85a20'], [8, 5, '#c88030'], [10, 7, '#8a4818'], [6, 8, '#b86a28'], [11, 4, '#9a5020']] as const) {
+      blob(img, cx, cy, 2.2, 1.4, c, '#2a1408');
+    }
+  } else if (theme === 'thornwood' && kind === 'driftwood') {
+    for (let x = 1; x < 13; x++) {
+      const y = 6 - Math.floor((x - 1) / 4);
+      put([[x, y - 1]], '#140a10');
+      put([[x, y]], '#5a4048');
+      put([[x, y + 1]], '#3a2830');
+      put([[x, y + 2]], '#140a10');
+    }
+    put([[9, 3], [10, 2]], '#5a4048');
+  } else if (theme === 'starfall' && kind === 'seaweed') {
+    // A little cluster of crystal shards.
+    for (const [x, h] of [[4, 5], [7, 8], [10, 6]] as const) {
+      for (let y = 9; y > 9 - h; y--) {
+        const w = y === 10 - h ? 0 : 1;
+        put([[x - w, y]], '#1c0c3a');
+        put([[x, y]], '#e8dcff');
+        put([[x + 1, y]], '#9a78e8');
+        put([[x + 1 + w, y]], '#1c0c3a');
+      }
+      put([[x, 9 - h], [x + 1, 9 - h]], '#1c0c3a');
+    }
+  } else if (theme === 'starfall' && kind === 'pool') {
+    // A pool of stardust: deep violet with bright specks.
+    blob(img, 7, 5.5, 6.5, 3.6, '#8a80b0', '#1c0c3a');
+    blob(img, 7, 5.5, 5, 2.6, '#3a2470', '#2a1650');
+    put([[4, 5], [6, 4], [9, 6], [8, 5], [10, 4]], '#fff4b0');
+    put([[7, 6]], '#ffffff');
+  } else return null;
+  return img;
+}
+
+/** Waterfalls and their splash in each theme's own colours. */
+const FALLS_THEMES: Record<string, { stream: FallsLook; foam: readonly [string, string] }> = {
+  // Murky green-brown water.
+  bog: { stream: ['#5a6430', '#7a8440', '#a8ac64', '#dcdcaa'], foam: ['#e0dcb0', '#a89a68'] },
+  // Dark, almost black water.
+  thornwood: { stream: ['#1c1624', '#30283c', '#544864', '#a89cb8'], foam: ['#a89cb0', '#5a5064'] },
+  // Falling stardust: deep violet with golden sparks.
+  starfall: { stream: ['#2a1a5a', '#4a3088', '#7a5ac8', '#fff0a0'], foam: ['#fff8d0', '#b8a0f0'] },
+};
+
+function emitDressingThemes(): void {
+  for (const theme of ['bog', 'thornwood', 'starfall']) {
+    for (const kind of ['seaweed', 'pool', 'pebbles', 'driftwood']) {
+      const img = drawShelfTheme(theme, kind);
+      if (img) emit(`shelf-${kind}@${theme}`, img, 14, 10, ['idle'], [7, 7]);
+    }
+    const spire = theme === 'bog' ? drawBogSpire : theme === 'thornwood' ? drawThornSpire : drawCrystalSpire;
+    for (const n of [1, 2]) emit(`sea-spire-${n}@${theme}`, sheet([spire(n, 0), spire(n, 1)]), 16, 40, ['idle', 'idle~1'], [8, 35]);
+    for (const n of [1, 2, 3]) emit(`sea-boulder-${n}@${theme}`, sheet([drawThemeBoulder(theme, n, 0), drawThemeBoulder(theme, n, 1)]), 16, 12, ['idle', 'idle~1'], [8, 9]);
+    const f = FALLS_THEMES[theme]!;
+    for (const side of ['left', 'right'] as const) {
+      const bands = [0, 1, 2, 3].map((k) => drawFallsBand(side, false, k, f.stream)).concat([0, 1, 2, 3].map((k) => drawFallsBand(side, true, k, f.stream)));
+      emit(`falls-${side}@${theme}`, sheet(bands), 16, FACE_H, ['full', 'full~1', 'full~2', 'full~3', 'start', 'start~1', 'start~2', 'start~3'], side === 'left' ? [0, 0] : [0, 8]);
+    }
+    emit(`falls-foam@${theme}`, sheet([drawFallsFoam(0, f.foam), drawFallsFoam(1, f.foam)]), 16, 10, ['idle', 'idle~1'], [8, 7]);
+  }
+}
+
 packWalls();
+emitDressingThemes();
 for (const f of drawnFiles) if (!f.includes('@') && !f.includes('~n') && !WALL_FILE.test(f)) applyDrawn(f);
 
 /**

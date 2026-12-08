@@ -1,6 +1,6 @@
 # Edge dressing: design sheet
 
-**Status: signed off by the owner (2026-12-08) with every default in section 7. Step 1 (cliff details, section 12) and step 2 (shelf things, section 13) and step 3 (sea rocks, section 14) and step 4 (waterfalls, section 15) built the same day and put on the test build; waiting for the owner's playtest before step 5 (theme versions).**
+**Status: signed off by the owner (2026-12-08) with every default in section 7. Step 1 (cliff details, section 12) and step 2 (shelf things, section 13) and step 3 (sea rocks, section 14) step 4 (waterfalls, section 15) and step 5 (theme versions, section 16) built the same day and put on the test build. All five steps are built; waiting for the owner's playtest.**
 
 ## 1. The idea (owner, 2026-12-08)
 
@@ -196,3 +196,19 @@ The owner said "Proceed" after the extra rocks went on the test build.
 - **Not built (simplified):** the small trickle running off a shelf's low edge (section 5). The splash on the shelf reads well enough without it; it can be added if the owner misses it.
 - How often: on big courses about half get at least one waterfall; across all sizes about 1 course in 4, because small courses have fewer ponds.
 - Tests: in `tests/dressing.test.ts`.
+
+## 16. Built (2026-12-08): step 5, theme versions
+
+The owner said "Proceed" after the waterfalls went on the test build.
+
+![Spires in day, bog, thornwood and starfall; waterfalls in bog, thornwood and starfall; then every dressing sprite, one row per theme: day, bog, thornwood, starfall, underground, spooky](theme-dressing.png)
+
+As the table in section 6 says: bog, thornwood and starfall draw their own shapes; underground and spooky recolour the day art; night uses the day art as it is (the light darkens it).
+
+- **How it works:** art only. A theme's own shape is saved as `<id>@<theme>` (for example `sea-spire-1@bog`), which the game already picks over the plain sprite when that theme is on. No game code changed, and the rules (where things go) are the same in every theme. The art tool draws the own shapes first; the usual recolour then fills in everything a theme did not draw itself.
+- **Cliff details:** each theme's wall sheet keeps the day sheet's frames and sizes. Bog swaps vines for hanging moss strands and draws its moss slime-green; thornwood swaps vines for thorny creepers (pale thorns, the odd red berry); starfall swaps moss for glowing teal lichen and gives the vines small star-shaped flowers. Everything else on those sheets is the theme's recolour. A detail the owner has drawn is recoloured, never replaced.
+- **Sea rocks:** bog: a dead tree snag and a clump of reeds, mossy boulders, in rings of mud. Thornwood: one great curved thorn and a crossed pair, boulders wrapped in bramble, in dark spray. Starfall: crystal shards floating over the clouds (they bob a pixel between the two frames), with a wisp ring under them and cloud puffs round the boulders.
+- **Shelf things:** bog: reeds, a mud pool, a rotten log with moss spots (pebbles recoloured). Thornwood: thorny twigs, a heap of dead leaves, dark wood. Starfall: a cluster of crystal shards and a pool of stardust (pebbles and driftwood recoloured; the sheet named no starfall driftwood).
+- **Waterfalls:** bog murky green-brown, thornwood very dark, starfall dark violet with golden sparks ("falling stardust"), each with its own splash colours. **Changed while building:** thornwood's first, almost black water vanished against its dark cliffs; it is now a little lighter, still the darkest of the four.
+- **Each theme's surface is different** (a dark bog, a tangle of brambles, clouds over a starry sky), and the shapes were checked against each in the game.
+- Tests: in `tests/dressing.test.ts` (every theme has every dressing sprite at the day size and frames; bog, thornwood and starfall change the outline, underground and spooky do not).

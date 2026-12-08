@@ -14,6 +14,8 @@ import type { Manifest } from '../src/render/manifest';
 import { shelfGround } from '../src/render/shelves';
 import { bandKey, composeBand, edgeFootRows, edgeRandom, edgeTopRows, type Pixels, type WallLook } from '../src/render/walls';
 import { generateAttempt } from '../src/gen/generate';
+import { THEMES } from '../src/content/biomes';
+import { decodePng } from '../tools/png';
 
 const W = DRESSING.walls;
 const SIDES: readonly FaceSide[] = ['left', 'right'];
@@ -374,5 +376,45 @@ describe('waterfalls (step 4)', () => {
       expect([e.frameWidth, e.frameHeight]).toEqual([FACE_W, FACE_H]);
     }
     expect(manifest.sprites[F.foam]?.frames).toEqual(['idle', 'idle~1']);
+  });
+});
+
+describe('theme versions (step 5)', () => {
+  const manifest = JSON.parse(readFileSync('assets/manifest.json', 'utf8')) as Manifest;
+  const D = DRESSING;
+  const ids = [
+    ...D.shelves.kinds.map((k) => k.sprite),
+    ...D.seaRocks.spires,
+    ...D.seaRocks.boulders,
+    `${D.waterfalls.sprite}-left`,
+    `${D.waterfalls.sprite}-right`,
+    D.waterfalls.foam,
+    'wall-sheet-left',
+    'wall-sheet-right',
+  ];
+  // Night uses the day art, darkened by the light (B-Q2).
+  const themes = THEMES.filter((t) => t !== 'day' && t !== 'night');
+
+  it('every theme has every dressing sprite, the same size and frames as the day one', () => {
+    for (const id of ids) {
+      const day = manifest.sprites[id]!;
+      for (const t of themes) {
+        const e = manifest.sprites[`${id}@${t}`];
+        expect(e, `${id}@${t}`).toBeDefined();
+        expect([e!.frameWidth, e!.frameHeight, e!.frames, e!.anchor]).toEqual([day.frameWidth, day.frameHeight, day.frames, day.anchor]);
+      }
+    }
+  });
+
+  it('bog, thornwood and starfall draw their own shapes (not just a recolour of the day art)', () => {
+    // A recolour keeps every see-through pixel where it was; an own shape changes the outline.
+    const outline = (id: string) => {
+      const png = decodePng(readFileSync(`assets/${manifest.sprites[id]!.file}`));
+      return Array.from({ length: png.width * png.height }, (_, i) => (png.data[i * 4 + 3]! > 0 ? 1 : 0)).join('');
+    };
+    for (const t of ['bog', 'thornwood', 'starfall']) {
+      for (const id of [D.seaRocks.spires[0]!, 'shelf-seaweed', 'wall-sheet-left']) expect(outline(`${id}@${t}`), `${id}@${t}`).not.toBe(outline(id));
+    }
+    for (const t of ['underground', 'spooky']) expect(outline(`${D.seaRocks.spires[0]}@${t}`)).toBe(outline(D.seaRocks.spires[0]!));
   });
 });
