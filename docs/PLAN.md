@@ -411,3 +411,4 @@ Controller support; desktop packaging; open-world mode; daily seed. (Endless mod
 - 2026-12-08 — Test build updated (same private link, "DreamCourseDream M8 Build") with edge dressing step 4 (waterfalls).
 - 2026-12-08 — Edge dressing step 5 built: theme versions. Bog, thornwood and starfall draw their own cliff details, sea rocks, shelf things and waterfalls (snags and reeds, thorns and bramble, floating crystals and stardust); underground and spooky recolour the day art; night uses it. Art only, no game code changed (sheet section 16). 769 tests pass. All five edge dressing steps are built.
 - 2026-12-08 — Test build updated (same private link, "DreamCourseDream M8 Build") with edge dressing step 5 (theme versions).
+- 2026-12-08 — Owner: "Merge". The sloped shelves and all five edge dressing steps merged into main.
