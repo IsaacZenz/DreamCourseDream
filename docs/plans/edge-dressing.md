@@ -1,6 +1,6 @@
 # Edge dressing: design sheet
 
-**Status: signed off by the owner (2026-12-08) with every default in section 7. Step 1 (cliff details) built the same day (section 11) and put on the test build; waiting for the owner's playtest before step 2.**
+**Status: signed off by the owner (2026-12-08) with every default in section 7. Step 1 (cliff details, section 12) and step 2 (shelf things, section 13) built the same day and put on the test build; waiting for the owner's playtest before step 3.**
 
 ## 1. The idea (owner, 2026-12-08)
 
@@ -152,3 +152,14 @@ The owner signed the sheet off as written ("Proceed"), so every default in secti
 - **Switch:** "Edge dressing" in the U panel, or `?dressing=0` in the address.
 - **Testing aid:** test courses only get trees with `&region=2` (or 3) in the address, e.g. `?course=generated&seed=T12&budget=30&region=2`, which has a willow by the front edge.
 - Tests: `tests/dressing.test.ts`. The two wall-art tests in `tests/walls.test.ts` now check only the textures that come from drawn files.
+
+## 13. Built (2026-12-08): step 2, things on the shelves
+
+The owner said "Proceed" after step 1 went on the test build.
+
+- `DRESSING.shelves` in `src/content/dressing.ts`: the numbers of section 4 (a quarter of shelves, wet within 1 step of the surface, kinds and weights), plus `jitter: 0.15`, how far from the tile's centre a thing may sit.
+- `shelfThings` in `src/render/dressing.ts`: picks at most one thing per shelf by the rules (wet kinds near the surface, tide pools only on straight-leaning shelves), and places it on the rock's sloped surface. Its `skip` rule is ready for step 4 (no things where a waterfall lands).
+- `src/render/CourseScene.ts`: draws them with the ground, lying on the shelf like scenery, only when the switch is on and the course has shelves.
+- **Art:** `shelf-seaweed`, `shelf-pool`, `shelf-pebbles`, `shelf-driftwood` (14 x 10), recoloured per theme. **Changed while building:** the first versions were dark and blended into the shaded rock; they are now lighter, with a dark outline (pale pebbles and bleached driftwood, olive seaweed with lit tips, a bright pool). Pebbles were drawn fresh rather than reusing `scenery-pebbles`, which was too small and dark here.
+- Measured over 72 courses: about 25% of shelves get a thing. Pebbles turn up most, because only about a quarter of shelves are wet enough for seaweed or a pool.
+- Tests: in `tests/dressing.test.ts`.

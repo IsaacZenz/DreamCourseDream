@@ -1280,6 +1280,54 @@
         6
       ]
     },
+    "shelf-seaweed": {
+      "file": "sprites/shelf-seaweed.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-pool": {
+      "file": "sprites/shelf-pool.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-pebbles": {
+      "file": "sprites/shelf-pebbles.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-driftwood": {
+      "file": "sprites/shelf-driftwood.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
     "scenery-fireflies": {
       "file": "sprites/scenery-fireflies.png",
       "frameWidth": 14,
@@ -10961,6 +11009,54 @@
         6
       ]
     },
+    "shelf-seaweed@bog": {
+      "file": "sprites/shelf-seaweed@bog.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-pool@bog": {
+      "file": "sprites/shelf-pool@bog.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-pebbles@bog": {
+      "file": "sprites/shelf-pebbles@bog.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-driftwood@bog": {
+      "file": "sprites/shelf-driftwood@bog.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
     "scenery-fireflies@bog": {
       "file": "sprites/scenery-fireflies@bog.png",
       "frameWidth": 14,
@@ -12218,6 +12314,54 @@
       "anchor": [
         6,
         6
+      ]
+    },
+    "shelf-seaweed@thornwood": {
+      "file": "sprites/shelf-seaweed@thornwood.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-pool@thornwood": {
+      "file": "sprites/shelf-pool@thornwood.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-pebbles@thornwood": {
+      "file": "sprites/shelf-pebbles@thornwood.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-driftwood@thornwood": {
+      "file": "sprites/shelf-driftwood@thornwood.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
       ]
     },
     "scenery-fireflies@thornwood": {
@@ -13479,6 +13623,54 @@
         6
       ]
     },
+    "shelf-seaweed@underground": {
+      "file": "sprites/shelf-seaweed@underground.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-pool@underground": {
+      "file": "sprites/shelf-pool@underground.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-pebbles@underground": {
+      "file": "sprites/shelf-pebbles@underground.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-driftwood@underground": {
+      "file": "sprites/shelf-driftwood@underground.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
     "scenery-fireflies@underground": {
       "file": "sprites/scenery-fireflies@underground.png",
       "frameWidth": 14,
@@ -14738,6 +14930,54 @@
         6
       ]
     },
+    "shelf-seaweed@starfall": {
+      "file": "sprites/shelf-seaweed@starfall.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-pool@starfall": {
+      "file": "sprites/shelf-pool@starfall.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-pebbles@starfall": {
+      "file": "sprites/shelf-pebbles@starfall.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-driftwood@starfall": {
+      "file": "sprites/shelf-driftwood@starfall.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
     "scenery-fireflies@starfall": {
       "file": "sprites/scenery-fireflies@starfall.png",
       "frameWidth": 14,
@@ -15995,6 +16235,54 @@
       "anchor": [
         6,
         6
+      ]
+    },
+    "shelf-seaweed@spooky": {
+      "file": "sprites/shelf-seaweed@spooky.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-pool@spooky": {
+      "file": "sprites/shelf-pool@spooky.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-pebbles@spooky": {
+      "file": "sprites/shelf-pebbles@spooky.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
+      ]
+    },
+    "shelf-driftwood@spooky": {
+      "file": "sprites/shelf-driftwood@spooky.png",
+      "frameWidth": 14,
+      "frameHeight": 10,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        7
       ]
     },
     "scenery-fireflies@spooky": {

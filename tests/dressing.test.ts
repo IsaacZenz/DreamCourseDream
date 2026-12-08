@@ -5,7 +5,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DRESSING } from '../src/content/dressing';
-import { pickWallDetail, type EdgeFacts } from '../src/render/dressing';
+import { pickWallDetail, shelfThings, type EdgeFacts } from '../src/render/dressing';
+import { ISLAND_DEPTH } from '../src/content/surroundings';
+import { tileAt } from '../src/sim/course';
 import { FACE_FRAMES, FACE_H, FACE_W, type FaceSide } from '../src/render/faceShapes';
 import { buildDrawList } from '../src/render/iso';
 import type { Manifest } from '../src/render/manifest';
@@ -174,5 +176,61 @@ describe('detail art', () => {
       const sheet = manifest.sprites[`wall-sheet-${side}`]!;
       for (const id of [...W.roots.sprites, ...W.vines.sprites, ...W.moss.sprites]) expect(sheet.frames, `${id} ${side}`).toContain(id);
     }
+  });
+});
+
+describe('things on the shelves (step 2)', () => {
+  const S = DRESSING.shelves;
+  const grounds = Array.from({ length: 24 }, (_, i) => generateAttempt(`SH${i}`, [12, 20, 30][i % 3]!, 0))
+    .flatMap((r) => (r.ok ? [shelfGround(r.course, `SH${r.course.name}`)] : []));
+
+  it('lie on shelves only, at most one per shelf, at the rock\'s surface, about a quarter of shelves', () => {
+    let shelves = 0;
+    let things = 0;
+    for (const g of grounds) {
+      shelves += g.count;
+      const list = shelfThings(S, g, 'X');
+      things += list.length;
+      const tiles = new Set<string>();
+      for (const t of list) {
+        const tx = Math.floor(t.x);
+        const ty = Math.floor(t.y);
+        const tile = tileAt(g.course, tx + g.pad, ty + g.pad)!;
+        expect(tile.surface).toBe('shelf');
+        expect(tiles.has(`${tx},${ty}`)).toBe(false);
+        tiles.add(`${tx},${ty}`);
+        expect(t.z).toBeGreaterThanOrEqual(Math.min(...tile.corners));
+        expect(t.z).toBeLessThanOrEqual(Math.max(...tile.corners));
+        expect(Math.abs(t.x - tx - 0.5)).toBeLessThanOrEqual(S.jitter + 1e-9);
+      }
+    }
+    expect(things / shelves).toBeGreaterThan(S.chance - 0.04);
+    expect(things / shelves).toBeLessThan(S.chance + 0.04);
+  });
+
+  it('wet kinds only near the surface, pools only on shelves that lean straight out; every kind turns up', () => {
+    const seen = new Set<string>();
+    for (const g of grounds) {
+      for (const t of shelfThings(S, g, 'Y')) {
+        seen.add(t.kind);
+        const tile = tileAt(g.course, Math.floor(t.x) + g.pad, Math.floor(t.y) + g.pad)!;
+        const def = S.kinds.find((k) => k.id === t.kind)!;
+        if ('wet' in def && def.wet) expect(tile.base).toBeLessThanOrEqual(-ISLAND_DEPTH + S.wetWithin);
+        if ('straight' in def && def.straight) expect([...tile.shape].filter((c) => c !== '0')).toHaveLength(2);
+        expect(t.sprite).toBe(def.sprite);
+      }
+    }
+    expect([...seen].sort()).toEqual(S.kinds.map((k) => k.id).sort());
+  });
+
+  it('is fixed by the seed, and leaves skipped shelves bare', () => {
+    const g = grounds[0]!;
+    expect(shelfThings(S, g, 'Z')).toEqual(shelfThings(S, g, 'Z'));
+    expect(shelfThings(S, g, 'Z', () => true)).toHaveLength(0);
+  });
+
+  it('has art for every kind', () => {
+    const manifest = JSON.parse(readFileSync('assets/manifest.json', 'utf8')) as Manifest;
+    for (const k of S.kinds) expect(manifest.sprites[k.sprite], k.sprite).toBeDefined();
   });
 });

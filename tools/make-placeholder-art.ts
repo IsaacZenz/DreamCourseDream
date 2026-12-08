@@ -668,6 +668,54 @@ function drawScenery(kind: string): Image {
   return img;
 }
 
+// Edge dressing, step 2 (owner, 2026-12-08; sheet docs/plans/edge-dressing.md section 4): small things
+// lying on the sloped rock shelves. 14 x 10, anchored where they touch the rock.
+function drawShelfThing(kind: string): Image {
+  // Changed while building: lighter and outlined, so they read against the dark shelf rock.
+  const img = new Image(14, 10);
+  const put = (pts: readonly (readonly [number, number])[], c: string) => {
+    for (const [x, y] of pts) if (x >= 0 && y >= 0 && x < 14 && y < 10) img.set(x, y, hex2(c));
+  };
+  if (kind === 'seaweed') {
+    // Olive fronds draped down the slope towards the water, with a dark outline and lit tips.
+    const fronds = [[2, 6, -1], [5, 8, 0], [8, 8, 1], [11, 6, 1]] as const;
+    for (const [x0, len, lean] of fronds) {
+      for (let k = 0; k < len; k++) {
+        const x = x0 + Math.round((lean * k) / 3);
+        put([[x - 1, 1 + k], [x + 2, 1 + k]], '#1a2410');
+      }
+    }
+    for (const [x0, len, lean] of fronds) {
+      for (let k = 0; k < len; k++) {
+        const x = x0 + Math.round((lean * k) / 3);
+        put([[x, 1 + k]], k < 2 ? '#b8c860' : '#6a8a30');
+        put([[x + 1, 1 + k]], '#4a6a24');
+      }
+    }
+  } else if (kind === 'pool') {
+    // A small pool with a pale wet rim, bright water and a glint.
+    blob(img, 7, 5.5, 6.5, 3.6, '#b0b0a8', '#2a2620');
+    blob(img, 7, 5.5, 5, 2.6, '#3a8ad0', '#1c4a7a');
+    put([[5, 4], [6, 4], [9, 6]], '#e0f4ff');
+  } else if (kind === 'pebbles') {
+    blob(img, 4, 6.5, 2.8, 2, '#e0d8c8', '#2a2620');
+    blob(img, 9, 7.5, 2.3, 1.6, '#c8c0b0', '#2a2620');
+    blob(img, 11.5, 4.5, 1.8, 1.4, '#f0e8d8', '#2a2620');
+  } else if (kind === 'driftwood') {
+    // A short bleached branch lying across the slope, with a stub, outlined.
+    for (let x = 1; x < 13; x++) {
+      const y = 6 - Math.floor((x - 1) / 4);
+      put([[x, y - 1]], '#2a2620');
+      put([[x, y]], '#f0e8d8');
+      put([[x, y + 1]], '#a89a84');
+      put([[x, y + 2]], '#2a2620');
+    }
+    put([[9, 3], [10, 2]], '#f0e8d8');
+    put([[11, 2], [10, 1], [9, 2]], '#2a2620');
+  }
+  return img;
+}
+
 function drawRock(): Image {
   const img = new Image(20, 14);
   blob(img, 10, 8, 10, 6.5, '#8c8478');
@@ -1251,7 +1299,7 @@ const THEMES: Record<string, { sky: string; recolour?: Recolour }> = {
  * and so on) replaces the recolour. The day look stays exactly as supplied.
  */
 const themed = (id: string) =>
-  !id.endsWith('~n') && /^(tile-|face-|scenery-|wall-|willow-)/.test(id) || ['water-shore', 'rock', 'stump', 'dead-tree', 'low-wall', 'drawbridge-up'].includes(id);
+  !id.endsWith('~n') && /^(tile-|face-|scenery-|wall-|willow-|shelf-)/.test(id) || ['water-shore', 'rock', 'stump', 'dead-tree', 'low-wall', 'drawbridge-up'].includes(id);
 
 function recolourImage(src: Image, f: Recolour): Image {
   const out = new Image(src.width, src.height);
@@ -1366,6 +1414,7 @@ emit('switch', sheet([drawSwitch(false), drawSwitch(true)]), 32, 16, ['off', 'on
 emit('linked-gate', sheet([drawLinkedGate(true), drawLinkedGate(false)]), 32, 26, ['open', 'closed'], [16, 18]);
 emit('drawbridge-up', drawDrawbridgeUp(), 32, 28, ['idle'], [16, 22]);
 for (const k of ['tuft', 'flowers', 'pebbles', 'mushrooms', 'leaves', 'bones']) emit(`scenery-${k}`, drawScenery(k), 12, 8, ['idle'], [6, 6]);
+for (const k of ['seaweed', 'pool', 'pebbles', 'driftwood']) emit(`shelf-${k}`, drawShelfThing(k), 14, 10, ['idle'], [7, 7]);
 emit('scenery-fireflies', sheet([0, 1, 2, 3].map(drawFireflies)), 14, 12, ['0', '1', '2', '3'], [7, 18]);
 // Round 9L (owner, 2026-11-26): light props. Named light-* so themes don't recolour them (they glow).
 emit('light-mushroom', drawGlowMushroom(), 12, 10, ['idle'], [6, 8]);
@@ -2463,7 +2512,7 @@ for (const f of drawnFiles) if (!f.includes('@') && !f.includes('~n') && !WALL_F
  * turning away towards the edge. A hand-made art/drawn/<id>~n.png wins.
  * Flat things (tiles, walls, scenery lying on the ground) and HUD pictures get none.
  */
-const NO_NORMALS = /^(surround-|tile-|face-|wall-|room-|font|icon-|upgrade-|perm-|node-|trait-|rank-|scenery-|arrow|splash|water-|cracked-|danger-|target-|facing-|alert|cursor|place-tee|ball-shadow)/;
+const NO_NORMALS = /^(surround-|tile-|face-|wall-|shelf-|room-|font|icon-|upgrade-|perm-|node-|trait-|rank-|scenery-|arrow|splash|water-|cracked-|danger-|target-|facing-|alert|cursor|place-tee|ball-shadow)/;
 
 function normalMap(src: Image, fw: number, fh: number): Image {
   const out = new Image(src.width, src.height);

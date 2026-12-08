@@ -75,6 +75,7 @@ import { gearBoxes, getPanel, getTuning, preloadAssets, shared } from './shared'
 import { WallPainter } from './wallAtlas';
 import { shelfGround, type ShelfGround } from './shelves';
 import { DRESSING } from '../content/dressing';
+import { shelfThings } from './dressing';
 import { CourseLights } from './atmosphere/courseLights';
 import { buildDrawList, bumpTopDepth, courseBounds, DEPTH_PER_DIAGONAL, groundBump, HALF_H, horizonPeak, islandEdges, objectLooks, pickTile, project, tileDepth, tileVariant, type Placement } from './iso';
 import { Surroundings } from './surroundings';
@@ -1286,6 +1287,14 @@ export class CourseScene extends Phaser.Scene {
     // Owner, 2026-11-29: foam (mud, vines, wisps) where the cliffs meet the surface around the island.
     for (const p of islandEdges(ground, SURROUND_SPRITES.edge, EDGE_VARIANTS)) this.place(back(p));
     this.walls?.flush();
+    // Edge dressing, step 2 (owner, 2026-12-08): seaweed, tide pools, pebbles and driftwood on the shelves.
+    if (dressing && this.shelves) {
+      for (const th of shelfThings(DRESSING.shelves, this.shelves, seed)) {
+        const p = project(th.x, th.y, th.z);
+        const img = this.makeSprite(th.sprite).setPosition(Math.round(p.x), Math.round(p.y)).setDepth(tileDepth(Math.floor(th.x), Math.floor(th.y), 'arrow') + 0.5);
+        this.tileImgs.push(img);
+      }
+    }
   }
 
   /** Round 2b: the visual theme on this course ("day" is the plain sprites). */

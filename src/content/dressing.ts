@@ -22,6 +22,27 @@ export interface WallDressing {
   readonly mossOnly: readonly string[];
 }
 
+/** One kind of thing lying on the rock shelves (step 2, sheet section 4). */
+export interface ShelfThingDef {
+  readonly id: string;
+  readonly sprite: string;
+  readonly weight: number;
+  /** Only on wet shelves: the shelf's low edge within `wetWithin` steps of the surface. */
+  readonly wet?: boolean;
+  /** Only on shelves that lean straight out (two high corners), so a pool looks level. */
+  readonly straight?: boolean;
+}
+
+/** Step 2 (sheet section 4): small things on the sloped rock shelves. */
+export interface ShelfDressing {
+  /** Share of shelf tiles that get one thing. */
+  readonly chance: number;
+  readonly wetWithin: number;
+  /** How far from the tile's centre a thing may sit, in tiles. */
+  readonly jitter: number;
+  readonly kinds: readonly ShelfThingDef[];
+}
+
 export const DRESSING = {
   walls: {
     roots: { chance: 0.7, sprites: ['wall-earth-roots-1', 'wall-earth-roots-2'], under: ['willow', 'dead-tree', 'stump'] },
@@ -30,4 +51,15 @@ export const DRESSING = {
     materials: ['face-earth', 'face-shelf'],
     mossOnly: ['face-shelf'],
   } satisfies WallDressing,
+  shelves: {
+    chance: 0.25,
+    wetWithin: 1,
+    jitter: 0.15,
+    kinds: [
+      { id: 'seaweed', sprite: 'shelf-seaweed', weight: 4, wet: true },
+      { id: 'pool', sprite: 'shelf-pool', weight: 2, wet: true, straight: true },
+      { id: 'pebbles', sprite: 'shelf-pebbles', weight: 3 },
+      { id: 'driftwood', sprite: 'shelf-driftwood', weight: 1 },
+    ],
+  } satisfies ShelfDressing,
 } as const;
