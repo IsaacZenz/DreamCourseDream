@@ -1328,6 +1328,138 @@
         7
       ]
     },
+    "ruin-stone-1": {
+      "file": "sprites/ruin-stone-1.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-2": {
+      "file": "sprites/ruin-stone-2.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-3": {
+      "file": "sprites/ruin-stone-3.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-4": {
+      "file": "sprites/ruin-stone-4.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-5": {
+      "file": "sprites/ruin-stone-5.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-6": {
+      "file": "sprites/ruin-stone-6.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-7": {
+      "file": "sprites/ruin-stone-7.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-8": {
+      "file": "sprites/ruin-stone-8.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-brick": {
+      "file": "sprites/ruin-brick.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-pebbles": {
+      "file": "sprites/ruin-pebbles.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-clover": {
+      "file": "sprites/ruin-clover.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
     "sea-spire-1": {
       "file": "sprites/sea-spire-1.png",
       "frameWidth": 16,
@@ -11839,6 +11971,138 @@
         7
       ]
     },
+    "ruin-stone-1@bog": {
+      "file": "sprites/ruin-stone-1@bog.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-2@bog": {
+      "file": "sprites/ruin-stone-2@bog.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-3@bog": {
+      "file": "sprites/ruin-stone-3@bog.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-4@bog": {
+      "file": "sprites/ruin-stone-4@bog.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-5@bog": {
+      "file": "sprites/ruin-stone-5@bog.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-6@bog": {
+      "file": "sprites/ruin-stone-6@bog.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-7@bog": {
+      "file": "sprites/ruin-stone-7@bog.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-8@bog": {
+      "file": "sprites/ruin-stone-8@bog.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-brick@bog": {
+      "file": "sprites/ruin-brick@bog.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-pebbles@bog": {
+      "file": "sprites/ruin-pebbles@bog.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-clover@bog": {
+      "file": "sprites/ruin-clover@bog.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
     "scenery-fireflies@bog": {
       "file": "sprites/scenery-fireflies@bog.png",
       "frameWidth": 14,
@@ -13022,6 +13286,138 @@
       "anchor": [
         7,
         7
+      ]
+    },
+    "ruin-stone-1@thornwood": {
+      "file": "sprites/ruin-stone-1@thornwood.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-2@thornwood": {
+      "file": "sprites/ruin-stone-2@thornwood.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-3@thornwood": {
+      "file": "sprites/ruin-stone-3@thornwood.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-4@thornwood": {
+      "file": "sprites/ruin-stone-4@thornwood.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-5@thornwood": {
+      "file": "sprites/ruin-stone-5@thornwood.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-6@thornwood": {
+      "file": "sprites/ruin-stone-6@thornwood.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-7@thornwood": {
+      "file": "sprites/ruin-stone-7@thornwood.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-8@thornwood": {
+      "file": "sprites/ruin-stone-8@thornwood.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-brick@thornwood": {
+      "file": "sprites/ruin-brick@thornwood.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-pebbles@thornwood": {
+      "file": "sprites/ruin-pebbles@thornwood.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-clover@thornwood": {
+      "file": "sprites/ruin-clover@thornwood.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
       ]
     },
     "scenery-fireflies@thornwood": {
@@ -14243,6 +14639,138 @@
       "anchor": [
         7,
         7
+      ]
+    },
+    "ruin-stone-1@underground": {
+      "file": "sprites/ruin-stone-1@underground.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-2@underground": {
+      "file": "sprites/ruin-stone-2@underground.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-3@underground": {
+      "file": "sprites/ruin-stone-3@underground.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-4@underground": {
+      "file": "sprites/ruin-stone-4@underground.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-5@underground": {
+      "file": "sprites/ruin-stone-5@underground.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-6@underground": {
+      "file": "sprites/ruin-stone-6@underground.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-7@underground": {
+      "file": "sprites/ruin-stone-7@underground.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-8@underground": {
+      "file": "sprites/ruin-stone-8@underground.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-brick@underground": {
+      "file": "sprites/ruin-brick@underground.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-pebbles@underground": {
+      "file": "sprites/ruin-pebbles@underground.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-clover@underground": {
+      "file": "sprites/ruin-clover@underground.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
       ]
     },
     "sea-spire-1@underground": {
@@ -15644,6 +16172,138 @@
         7
       ]
     },
+    "ruin-stone-1@starfall": {
+      "file": "sprites/ruin-stone-1@starfall.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-2@starfall": {
+      "file": "sprites/ruin-stone-2@starfall.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-3@starfall": {
+      "file": "sprites/ruin-stone-3@starfall.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-4@starfall": {
+      "file": "sprites/ruin-stone-4@starfall.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-5@starfall": {
+      "file": "sprites/ruin-stone-5@starfall.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-6@starfall": {
+      "file": "sprites/ruin-stone-6@starfall.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-7@starfall": {
+      "file": "sprites/ruin-stone-7@starfall.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-8@starfall": {
+      "file": "sprites/ruin-stone-8@starfall.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-brick@starfall": {
+      "file": "sprites/ruin-brick@starfall.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-pebbles@starfall": {
+      "file": "sprites/ruin-pebbles@starfall.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-clover@starfall": {
+      "file": "sprites/ruin-clover@starfall.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
     "scenery-fireflies@starfall": {
       "file": "sprites/scenery-fireflies@starfall.png",
       "frameWidth": 14,
@@ -16863,6 +17523,138 @@
       "anchor": [
         7,
         7
+      ]
+    },
+    "ruin-stone-1@spooky": {
+      "file": "sprites/ruin-stone-1@spooky.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-2@spooky": {
+      "file": "sprites/ruin-stone-2@spooky.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-3@spooky": {
+      "file": "sprites/ruin-stone-3@spooky.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-4@spooky": {
+      "file": "sprites/ruin-stone-4@spooky.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-5@spooky": {
+      "file": "sprites/ruin-stone-5@spooky.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-6@spooky": {
+      "file": "sprites/ruin-stone-6@spooky.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-7@spooky": {
+      "file": "sprites/ruin-stone-7@spooky.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-stone-8@spooky": {
+      "file": "sprites/ruin-stone-8@spooky.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-brick@spooky": {
+      "file": "sprites/ruin-brick@spooky.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-pebbles@spooky": {
+      "file": "sprites/ruin-pebbles@spooky.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
+      ]
+    },
+    "ruin-clover@spooky": {
+      "file": "sprites/ruin-clover@spooky.png",
+      "frameWidth": 14,
+      "frameHeight": 8,
+      "frames": [
+        "idle"
+      ],
+      "anchor": [
+        7,
+        4
       ]
     },
     "sea-spire-1@spooky": {

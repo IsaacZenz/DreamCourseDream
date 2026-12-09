@@ -111,6 +111,8 @@ export class TuningPanel {
   cliffShelves = typeof window === 'undefined' || new URLSearchParams(window.location.search).get('shelves') !== '0';
   /** Edge dressing (owner, 2026-12-08): moss, roots, vines and the rest round the island's edges (off: none, for comparing; `?dressing=0`). */
   edgeDressing = typeof window === 'undefined' || new URLSearchParams(window.location.search).get('dressing') !== '0';
+  /** Region 1 ruins (owner, 2026-12-09): the old stone road and the hatch plazas (off: none, for comparing; `?ruins=0`). */
+  ruins = typeof window === 'undefined' || new URLSearchParams(window.location.search).get('ruins') !== '0';
   /** Round 3: draw every map node (off: only the path taken and the next choices). */
   wholeMap = false;
   /**
@@ -219,6 +221,11 @@ export class TuningPanel {
     const dressing = this.button(`Edge dressing: ${this.edgeDressing ? 'ON' : 'off'}`, () => {
       this.edgeDressing = !this.edgeDressing;
       dressing.textContent = `Edge dressing: ${this.edgeDressing ? 'ON' : 'off'}`;
+      this.onTheme?.();
+    });
+    const ruins = this.button(`Ruins (old road): ${this.ruins ? 'ON' : 'off'}`, () => {
+      this.ruins = !this.ruins;
+      ruins.textContent = `Ruins (old road): ${this.ruins ? 'ON' : 'off'}`;
       this.onTheme?.();
     });
     const whole = this.button('Show the whole map: off', () => {

@@ -670,6 +670,108 @@ function drawScenery(kind: string): Image {
 
 // Edge dressing, step 2 (owner, 2026-12-08; sheet docs/plans/edge-dressing.md section 4): small things
 // lying on the sloped rock shelves. 14 x 10, anchored where they touch the rock.
+/**
+ * Region 1 ruins (owner, 2026-12-09; sheet docs/plans/region1-ruins.md section 2): old flagstones
+ * lying flat in the grass, seen at the isometric angle. Weathered, chipped, some cracked or mossy.
+ * Kept low in contrast against the grass so slopes still read and the road never looks like a
+ * different surface.
+ */
+function drawRuinStone(n: number): Image {
+  const img = new Image(14, 8);
+  const r = (k: number) => hash(n, k, 913);
+  // Size: small to large; a diamond squashed 2:1 like a tile, each corner nudged.
+  const hw = 5 + Math.floor(r(1) * 3); // 5 .. 7
+  const hh = hw / 2;
+  const cx = 7;
+  const cy = 4;
+  const nudge = (k: number) => Math.round((r(k) - 0.5) * 2);
+  const quad: P[] = [
+    [cx - hw + nudge(2), cy + nudge(3) * 0.5],
+    [cx + nudge(4), cy - hh + nudge(5) * 0.5],
+    [cx + hw + nudge(6), cy + nudge(7) * 0.5],
+    [cx + nudge(8), cy + hh + nudge(9) * 0.5],
+  ];
+  const inside = (x: number, y: number) => {
+    let sign = 0;
+    for (let i = 0; i < 4; i++) {
+      const a = quad[i]!;
+      const b = quad[(i + 1) % 4]!;
+      const c = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+      if (c === 0) continue;
+      const sg = Math.sign(c);
+      if (sign && sg !== sign) return false;
+      sign = sg;
+    }
+    return true;
+  };
+  // One corner knocked off on most stones.
+  const chip = r(10) < 0.7 ? quad[Math.floor(r(11) * 4)]! : null;
+  const solid = (x: number, y: number) => inside(x + 0.5, y + 0.5) && !(chip && Math.abs(x + 0.5 - chip[0]) + Math.abs(y + 0.5 - chip[1]) * 2 < 2.6);
+  const shades = ramp('#94927c');
+  const edge = hex2('#5a6448');
+  const moss = [hex2('#4e7c34'), hex2('#66963e')];
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 14; x++) {
+      if (!solid(x, y)) continue;
+      const rim = !solid(x - 1, y) || !solid(x + 1, y) || !solid(x, y - 1) || !solid(x, y + 1);
+      // Only the very bottom edge is dark (the stone's thin side catching shade); the rest is a soft rim.
+      if (!solid(x, y + 1)) img.set(x, y, edge);
+      else if (rim && !solid(x + 1, y)) img.set(x, y, shades[1]!);
+      else if (rim) img.set(x, y, shades[4]!);
+      else img.set(x, y, hash(x, y, n * 7 + 1) < 0.15 ? shades[2]! : shades[3]!);
+    }
+  }
+  // A crack across some stones.
+  if (r(12) < 0.5) {
+    let y = 2 + Math.floor(r(13) * 4);
+    for (let x = 3; x < 11; x++) {
+      if (solid(x, y) && solid(x, y + 1)) img.set(x, y, shades[1]!);
+      if (hash(x, y, n) < 0.3) y += r(14) < 0.5 ? 1 : -1;
+      y = Math.max(1, Math.min(6, y));
+    }
+  }
+  // Moss creeping in from the edge on some stones.
+  if (r(15) < 0.6) {
+    const mx = cx + (r(16) - 0.5) * hw * 1.6;
+    const my = cy + (r(17) - 0.5) * hh * 1.6;
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 14; x++) {
+        if (!solid(x, y)) continue;
+        const d = Math.hypot(x + 0.5 - mx, (y + 0.5 - my) * 2);
+        if (d < 2.2 || (d < 3.4 && hash(x, y, n + 50) < 0.5)) img.set(x, y, moss[hash(x, y, n + 60) < 0.5 ? 0 : 1]!);
+      }
+    }
+  }
+  return img;
+}
+
+/** Small things beside the old road: a loose brick, pebbles, clover (sheet section 2). */
+function drawRuinBit(kind: string): Image {
+  const img = new Image(14, 8);
+  const put = (pts: readonly (readonly [number, number])[], c: string) => {
+    for (const [x, y] of pts) if (x >= 0 && y >= 0 && x < 14 && y < 8) img.set(x, y, hex2(c));
+  };
+  if (kind === 'brick') {
+    // A worn brick lying in the grass, its top face and a sliver of its side.
+    for (let k = 0; k < 6; k++) put([[4 + k, 3 - Math.floor(k / 2)], [5 + k, 3 - Math.floor(k / 2)]], '#a86a4a');
+    for (let k = 0; k < 6; k++) put([[4 + k, 4 - Math.floor(k / 2)]], '#7a4632');
+    put([[3, 3], [3, 4], [4, 5], [5, 5], [6, 4], [7, 4], [8, 3], [9, 3], [10, 2], [11, 2], [11, 1], [10, 0], [9, 0]], '#4e3426');
+    put([[6, 2], [8, 1]], '#c4886a');
+  } else if (kind === 'pebbles') {
+    blob(img, 4, 4.5, 2.2, 1.5, '#a8a690', '#4e5a40');
+    blob(img, 8.5, 5.5, 1.8, 1.3, '#94927c', '#4e5a40');
+    blob(img, 10.5, 3, 1.5, 1.2, '#b4b29a', '#4e5a40');
+  } else if (kind === 'clover') {
+    // A low patch of clover leaves, a shade off the grass, with two pale flowers.
+    for (const [x, y] of [[3, 4], [5, 3], [7, 4], [9, 3], [6, 5], [10, 5], [4, 5]] as const) {
+      put([[x, y], [x + 1, y]], '#3e8a34');
+      put([[x, y - 1]], '#5aa846');
+    }
+    put([[6, 2], [10, 2]], '#e8e4d0');
+  }
+  return img;
+}
+
 function drawShelfThing(kind: string): Image {
   // Changed while building: lighter and outlined, so they read against the dark shelf rock.
   const img = new Image(14, 10);
@@ -1455,7 +1557,7 @@ const THEMES: Record<string, { sky: string; recolour?: Recolour }> = {
  * and so on) replaces the recolour. The day look stays exactly as supplied.
  */
 const themed = (id: string) =>
-  !id.endsWith('~n') && /^(tile-|face-|scenery-|wall-|willow-|shelf-|sea-|falls-)/.test(id) || ['water-shore', 'rock', 'stump', 'dead-tree', 'low-wall', 'drawbridge-up'].includes(id);
+  !id.endsWith('~n') && /^(tile-|face-|scenery-|wall-|willow-|shelf-|sea-|falls-|ruin-)/.test(id) || ['water-shore', 'rock', 'stump', 'dead-tree', 'low-wall', 'drawbridge-up'].includes(id);
 
 function recolourImage(src: Image, f: Recolour): Image {
   const out = new Image(src.width, src.height);
@@ -1573,6 +1675,9 @@ emit('linked-gate', sheet([drawLinkedGate(true), drawLinkedGate(false)]), 32, 26
 emit('drawbridge-up', drawDrawbridgeUp(), 32, 28, ['idle'], [16, 22]);
 for (const k of ['tuft', 'flowers', 'pebbles', 'mushrooms', 'leaves', 'bones']) emit(`scenery-${k}`, drawScenery(k), 12, 8, ['idle'], [6, 6]);
 for (const k of ['seaweed', 'pool', 'pebbles', 'driftwood']) emit(`shelf-${k}`, drawShelfThing(k), 14, 10, ['idle'], [7, 7]);
+// Region 1 ruins, step 1 (owner, 2026-12-09): the old road's flagstones and the things beside it.
+for (let n = 1; n <= 8; n++) emit(`ruin-stone-${n}`, drawRuinStone(n), 14, 8, ['idle'], [7, 4]);
+for (const k of ['brick', 'pebbles', 'clover']) emit(`ruin-${k}`, drawRuinBit(k), 14, 8, ['idle'], [7, 4]);
 for (const n of [1, 2]) emit(`sea-spire-${n}`, sheet([drawSeaSpire(n, 0), drawSeaSpire(n, 1)]), 16, 40, ['idle', 'idle~1'], [8, 35]);
 for (const side of ['left', 'right'] as const) {
   const bands = [0, 1, 2, 3].map((k) => drawFallsBand(side, false, k)).concat([0, 1, 2, 3].map((k) => drawFallsBand(side, true, k)));
@@ -3059,7 +3164,7 @@ for (const f of drawnFiles) if (!f.includes('@') && !f.includes('~n') && !WALL_F
  * turning away towards the edge. A hand-made art/drawn/<id>~n.png wins.
  * Flat things (tiles, walls, scenery lying on the ground) and HUD pictures get none.
  */
-const NO_NORMALS = /^(surround-|tile-|face-|wall-|shelf-|sea-|falls-|room-|font|icon-|upgrade-|perm-|node-|trait-|rank-|scenery-|arrow|splash|water-|cracked-|danger-|target-|facing-|alert|cursor|place-tee|ball-shadow)/;
+const NO_NORMALS = /^(surround-|tile-|face-|wall-|shelf-|ruin-|sea-|falls-|room-|font|icon-|upgrade-|perm-|node-|trait-|rank-|scenery-|arrow|splash|water-|cracked-|danger-|target-|facing-|alert|cursor|place-tee|ball-shadow)/;
 
 function normalMap(src: Image, fw: number, fh: number): Image {
   const out = new Image(src.width, src.height);
