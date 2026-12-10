@@ -48,7 +48,7 @@ import {
 } from '../sim/play';
 import { STATUSES } from '../content/statuses';
 import { BURROW_ANIMS, DIR_ANIMS, ENEMY_ANIMS } from '../content/enemyAnims';
-import { BiteWatch, biterOf, BurrowAnimator, burrowView, DirAnimator, dirRow, EnemyAnimator, frameStart, LaunchWatch, screenFacing, stepsToKnock } from './enemyAnim';
+import { BiteWatch, biterOf, BurrowAnimator, burrowView, DirAnimator, dirRow, EnemyAnimator, frameStart, FxPlayer, LaunchWatch, screenFacing, stepsToKnock } from './enemyAnim';
 import { RANKS, TRAITS, TRAIT_RULES } from '../content/enemyMods';
 import { ELEMENT_IDS, OBJECTS, RAIL } from '../content/objects';
 import { GROUND_BUMPS, SCENERY } from '../content/scenery';
@@ -364,6 +364,8 @@ export class CourseScene extends Phaser.Scene {
    * by uid. Times are simulation time, so the frames follow the game's clock.
    */
   private enemyAnims = new Map<string, EnemyAnimator>();
+  /** Owner, 2026-12-10 (Stinkpuff v1 art): effect strips over enemies (the poison wisps), by enemy uid. */
+  private enemyFx = new Map<string, FxPlayer>();
   /**
    * Owner, 2026-12-02 (Pouncehopper art): launches seen coming on a copy of
    * the game, so a wind-up's kick frame lands on the launch step.
@@ -572,6 +574,7 @@ export class CourseScene extends Phaser.Scene {
     this.objectImgs = new Map();
     this.graves = null;
     this.enemyAnims = new Map();
+    this.enemyFx = new Map();
     this.launches = new LaunchWatch();
     this.burrowAnims = new Map();
     this.dirAnims = new Map();
@@ -831,7 +834,14 @@ export class CourseScene extends Phaser.Scene {
       if (e.defeated) continue;
       for (const [key, img] of this.objectImgs) if (key === e.uid || key.startsWith(`${e.uid}:seg:`)) enemyImgs.add(img);
     }
-    for (const [img, at] of this.worldOf) if (img.active) sprites.push({ img, ...at, occludes: img !== this.exitImg, ...(enemyImgs.has(img) && { glow: getPanel().lightLab.enemyGlow }) });
+    // Owner, 2026-12-10: an enemy's effect strip (the Stinkpuff's wisps) is gas: it glows like the enemy but casts no shadow.
+    const fxImgs = new Set<Phaser.GameObjects.Image>();
+    for (const [key, img] of this.objectImgs) if (key.includes(':fx:')) fxImgs.add(img);
+    for (const [img, at] of this.worldOf) {
+      if (!img.active) continue;
+      const glow = enemyImgs.has(img) || fxImgs.has(img);
+      sprites.push({ img, ...at, occludes: img !== this.exitImg && !fxImgs.has(img), ...(glow && { glow: getPanel().lightLab.enemyGlow }) });
+    }
     for (const p of this.atmo.standing) sprites.push({ img: p.img, x: p.x, y: p.y, z: this.groundZ(p.x, p.y), occludes: true });
     // Edge dressing, step 4: waterfalls are lit as their own things, with a glow so cliff shade never greys them.
     for (const f of this.fallsLit) if (f.img.active) sprites.push({ ...f, occludes: false, glow: DRESSING.waterfalls.glow });
@@ -1811,6 +1821,32 @@ export class CourseScene extends Phaser.Scene {
     this.enemyAnimFor(e)?.spat(this.simMs(), screenFacing(e.fx - e.fy) ?? undefined);
   }
 
+  /**
+   * Owner, 2026-12-10 (Stinkpuff v1 art): the game's `puff` event (never the
+   * ring telegraph before it). The attack is on its burst frame now, and the
+   * poison wisps start from this step. The game's poison rules are untouched.
+   */
+  private puffAnim(uid: string): void {
+    this.launches.forget(uid);
+    const e = this.play.enemies.find((x) => x.uid === uid);
+    const attack = e && ENEMY_ANIMS.get(e.def.id)?.animations.attack;
+    if (!e || !attack) return;
+    const now = this.simMs();
+    // A lethal side hit puffs on the same step it is defeated: the puff is real, so its wisps still show.
+    if (!e.defeated) this.enemyAnimFor(e)?.spat(now);
+    this.fxFor(uid).play('attack', attack, now, attack.releaseFrameIndex ?? 0);
+  }
+
+  /** An enemy's effect player (Stinkpuff v1 art). */
+  private fxFor(uid: string): FxPlayer {
+    let fx = this.enemyFx.get(uid);
+    if (!fx) {
+      fx = new FxPlayer();
+      this.enemyFx.set(uid, fx);
+    }
+    return fx;
+  }
+
   /** The game launched an enemy (its `launch` event): an animated launcher kicks off. */
   private launchAnim(uid: string): void {
     this.launches.forget(uid);
@@ -1969,6 +2005,9 @@ export class CourseScene extends Phaser.Scene {
       }
       const anim = this.enemyAnimFor(e);
       const dir = this.dirAnimFor(e);
+      // Owner, 2026-12-10 (Stinkpuff v1 art): effect strips over it (the poison wisps), at its foot point, in front of it.
+      const fx = this.enemyFx.get(e.uid)?.frames(this.simMs());
+      if (fx) for (const [key, f] of fx) show(`${e.uid}:fx:${key}`, f.art, e.x, e.y, e.z, { frame: manifest.sprites[f.art]?.frames[f.frame] ?? '0', depth: this.standingDepth(e.x, e.y) + 0.01 });
       // Owner, 2026-12-02: a burrowing enemy with strips (the Mole Cricket); its launch hole marks the takeoff spot until it lands.
       const burrow = this.burrowAnimFor(e);
       const hole = burrow?.hole;
@@ -2583,12 +2622,16 @@ export class CourseScene extends Phaser.Scene {
         case 'lob':
           this.spitAnim(e.enemy);
           break;
-        case 'defeat':
+        case 'defeat': {
           this.enemyAnimByUid(e.enemy)?.defeat(this.simMs());
+          // Owner, 2026-12-10: the Stinkpuff's defeat wisps (cosmetic: they never poison).
+          const defeat = ENEMY_ANIMS.get(e.enemy.split('#')[0]!)?.animations.defeat;
+          if (defeat?.fx) this.fxFor(e.enemy).play('defeat', defeat, this.simMs());
           this.burrowAnims.get(e.enemy)?.defeat(this.simMs());
           this.dirAnims.get(e.enemy)?.defeat(this.simMs());
           this.queueMessage(`${OBJECTS.get(e.enemy.split('#')[0]!)?.name ?? 'ENEMY'} DEFEATED!`, GOOD);
           break;
+        }
         case 'heart':
           this.queueMessage('+1 HEALTH', GOOD);
           break;
@@ -2708,6 +2751,7 @@ export class CourseScene extends Phaser.Scene {
           this.queueMessage('SOLDIER ANTS ARE COMING! (PURPLE RING)', GUIDE_WARN);
           break;
         case 'puff':
+          this.puffAnim(e.enemy);
           if (e.hit) this.showMessage('STINK!', PUFF_RING);
           break;
         case 'statusDamage':

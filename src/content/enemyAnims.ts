@@ -43,6 +43,25 @@ export interface AnimSpec {
    * look-ahead; the game draws the projectile itself.
    */
   readonly releaseFrameIndex?: number;
+  /**
+   * attack only, with `releaseFrameIndex` (owner, 2026-12-10: the Stinkpuff):
+   * the game event the release frame lands on: `lob` (a spit, the default) or
+   * `puff` (a Stinkpuff's puff, on its turn or when the ball hits its side).
+   */
+  readonly releaseEvent?: 'lob' | 'puff';
+  /**
+   * attack only, with `releaseFrameIndex`: a wind-up started by the look-ahead
+   * whose event has not come this long after the release frame started goes
+   * back to idle (the ball went elsewhere). Without it the strip plays on.
+   */
+  readonly releaseGraceMs?: number;
+  /**
+   * An effect strip drawn over the enemy, frame for frame with this strip,
+   * at the same foot point (owner, 2026-12-10: the Stinkpuff's wisps). It
+   * runs on its own clock from the game event, so it plays out even if the
+   * enemy is hurt or defeated meanwhile. Display only: it never does damage.
+   */
+  readonly fx?: string;
 }
 
 export interface AnimSheet {
@@ -165,6 +184,35 @@ export const ENEMY_ANIMS: ReadonlyMap<string, AnimSheet> = new Map<string, AnimS
         attack: { playback: 'once', frames: 6, art: { right: 'spittlebug-attack-se', left: 'spittlebug-attack-sw' }, durationsMs: [140, 130, 160, 90, 140, 240], releaseFrameIndex: 3 },
         hurt: { playback: 'once', frames: 4, art: { right: 'spittlebug-hurt-se', left: 'spittlebug-hurt-sw' }, durationsMs: [100, 100, 75, 150] },
         defeat: { playback: 'once', frames: 5, art: { right: 'spittlebug-defeat-se', left: 'spittlebug-defeat-sw' }, durationsMs: [100, 115, 150, 160, 110] },
+      },
+    },
+  ],
+  [
+    // Stinkpuff: the Stinkpuff v1 art (art/source/stinkpuff-v1/manifest.json), owner 2026-12-10.
+    // It never moves and has no real facing (its puff is a ring round it), so it always shows
+    // the approved south-west art. The delivered timings include display pauses for the preview;
+    // in play a 0 ms frame is skipped: attack, hurt and defeat frame 0 are its idle pose (the
+    // leading hold), and the trailing holds are shortened.
+    // Attack: frame 1 swells (the wind-up), frame 2 is the burst. Frame 2 starts on the step of the
+    // game's `puff` event, never on the ring telegraph (`puffMark`). The poison wisps are their own
+    // strip, drawn over it frame for frame from the puff. Hurt is red on every frame it plays.
+    // Defeat ends on an empty frame with the last of its cosmetic wisps, then the gravestone rises.
+    'stinkpuff',
+    {
+      animations: {
+        idle: { playback: 'loop', frames: 5, art: { right: 'stinkpuff', left: 'stinkpuff' }, durationsMs: [850, 250, 450, 180, 650] },
+        attack: {
+          playback: 'once',
+          frames: 6,
+          art: { right: 'stinkpuff-attack-sw', left: 'stinkpuff-attack-sw' },
+          durationsMs: [0, 320, 100, 140, 180, 250],
+          releaseFrameIndex: 2,
+          releaseEvent: 'puff',
+          releaseGraceMs: 50,
+          fx: 'stinkpuff-poison-wisps-fx',
+        },
+        hurt: { playback: 'once', frames: 5, art: { right: 'stinkpuff-hurt-sw', left: 'stinkpuff-hurt-sw' }, durationsMs: [0, 70, 100, 100, 0] },
+        defeat: { playback: 'once', frames: 6, art: { right: 'stinkpuff-defeat-sw', left: 'stinkpuff-defeat-sw' }, durationsMs: [0, 100, 120, 140, 150, 300], fx: 'stinkpuff-defeat-wisp-fx' },
       },
     },
   ],
