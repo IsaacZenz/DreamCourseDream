@@ -3187,18 +3187,6 @@
         14
       ]
     },
-    "stinkpuff": {
-      "file": "sprites/stinkpuff.png",
-      "frameWidth": 18,
-      "frameHeight": 15,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        9,
-        13
-      ]
-    },
     "grublet": {
       "file": "sprites/grublet.png",
       "frameWidth": 10,
@@ -6700,6 +6688,106 @@
         16
       ]
     },
+    "stinkpuff-attack-sw": {
+      "file": "sprites/stinkpuff-attack-sw.png",
+      "frameWidth": 20,
+      "frameHeight": 17,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        10,
+        15
+      ]
+    },
+    "stinkpuff-defeat-sw": {
+      "file": "sprites/stinkpuff-defeat-sw.png",
+      "frameWidth": 20,
+      "frameHeight": 17,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        10,
+        15
+      ]
+    },
+    "stinkpuff-defeat-wisp-fx": {
+      "file": "sprites/stinkpuff-defeat-wisp-fx.png",
+      "frameWidth": 40,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        20,
+        23
+      ]
+    },
+    "stinkpuff-hurt-sw": {
+      "file": "sprites/stinkpuff-hurt-sw.png",
+      "frameWidth": 20,
+      "frameHeight": 17,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        10,
+        15
+      ]
+    },
+    "stinkpuff-poison-wisps-fx": {
+      "file": "sprites/stinkpuff-poison-wisps-fx.png",
+      "frameWidth": 40,
+      "frameHeight": 32,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        20,
+        23
+      ]
+    },
+    "stinkpuff": {
+      "file": "sprites/stinkpuff.png",
+      "frameWidth": 20,
+      "frameHeight": 17,
+      "frames": [
+        "idle",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        10,
+        15
+      ]
+    },
     "trapjaw-attack-8dir": {
       "file": "sprites/trapjaw-attack-8dir.png",
       "frameWidth": 20,
@@ -8558,18 +8646,6 @@
         14
       ]
     },
-    "stinkpuff~n": {
-      "file": "sprites/stinkpuff~n.png",
-      "frameWidth": 18,
-      "frameHeight": 15,
-      "frames": [
-        "idle"
-      ],
-      "anchor": [
-        9,
-        13
-      ]
-    },
     "grublet~n": {
       "file": "sprites/grublet~n.png",
       "frameWidth": 10,
@@ -10400,6 +10476,72 @@
       "anchor": [
         9,
         16
+      ]
+    },
+    "stinkpuff-attack-sw~n": {
+      "file": "sprites/stinkpuff-attack-sw~n.png",
+      "frameWidth": 20,
+      "frameHeight": 17,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        10,
+        15
+      ]
+    },
+    "stinkpuff-defeat-sw~n": {
+      "file": "sprites/stinkpuff-defeat-sw~n.png",
+      "frameWidth": 20,
+      "frameHeight": 17,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "anchor": [
+        10,
+        15
+      ]
+    },
+    "stinkpuff-hurt-sw~n": {
+      "file": "sprites/stinkpuff-hurt-sw~n.png",
+      "frameWidth": 20,
+      "frameHeight": 17,
+      "frames": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        10,
+        15
+      ]
+    },
+    "stinkpuff~n": {
+      "file": "sprites/stinkpuff~n.png",
+      "frameWidth": 20,
+      "frameHeight": 17,
+      "frames": [
+        "idle",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "anchor": [
+        10,
+        15
       ]
     },
     "trapjaw-attack-8dir~n": {

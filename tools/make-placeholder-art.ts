@@ -1897,17 +1897,6 @@ function drawTrapjaw(): Image {
   return img;
 }
 
-function drawStinkpuff(): Image {
-  // A stink bug: a shield-shaped back with a vent on top, a small head.
-  const img = new Image(18, 15);
-  legs(img, [[3, 13], [6, 14], [11, 14], [14, 13]]);
-  rows(img, 2, 2, ['....oooooooo...', '..oo33333333oo.', '.o3344444443333o', 'o334444444433332', 'o333444443333320', '.o33333333333o..', '..oo33333333oo..', '....oo3333oo....', '......oooo......'], '#7a8a38', {}, '#202008');
-  blob(img, 4, 9, 2.5, 2.2, '#5a6a28', '#202008');
-  eyes(img, [[3, 8], [5, 8]], '#f8f070');
-  for (const [x, y] of [[10, 4], [9, 5], [11, 5], [10, 6]] as P[]) img.set(x, y, hex2('#c8e060'));
-  return img;
-}
-
 function drawGrublet(): Image {
   const img = new Image(10, 8);
   blob(img, 5, 5, 4.5, 3, '#e8d8b0', '#403020');
@@ -2106,7 +2095,7 @@ emit('danger-tile', drawDangerTile(), 32, 16, ['idle'], [16, 8]);
 emit('bristlecrawler', drawBristlecrawler(), 22, 14, ['idle'], [11, 12]);
 // The Glowmoth is drawn art (owner, 2026-12-05): art/drawn/glowmoth*.png, from the Glowmoth v1 delivery.
 emit('trapjaw', drawTrapjaw(), 20, 16, ['idle'], [10, 14]);
-emit('stinkpuff', drawStinkpuff(), 18, 15, ['idle'], [9, 13]);
+// The Stinkpuff is drawn art (owner, 2026-12-10): art/drawn/stinkpuff*.png, from the Stinkpuff v1 delivery.
 emit('grublet', drawGrublet(), 10, 8, ['idle'], [5, 7]);
 emit('frostgrub', drawCarrier('#90c8f0', mark('#f8f8f8', [[11, 4], [11, 5], [11, 6], [11, 7], [11, 8], [9, 6], [10, 6], [12, 6], [13, 6], [10, 5], [12, 7]])), 18, 16, ['idle'], [9, 14]);
 // Round 2b carriers: the grub with its ability's colour and mark.
@@ -3098,7 +3087,8 @@ function normalMap(src: Image, fw: number, fh: number): Image {
 }
 
 for (const [id, e] of [...images]) {
-  if (id.includes('@') || id.endsWith('~n') || NO_NORMALS.test(id)) continue;
+  // Gas effects drawn over an enemy (owner, 2026-12-10: the Stinkpuff's wisps, "<id>-fx") are see-through puffs, not solid shapes: no normal map.
+  if (id.includes('@') || id.endsWith('~n') || id.endsWith('-fx') || NO_NORMALS.test(id)) continue;
   emit(`${id}~n`, normalMap(e.img, e.frameWidth, e.frameHeight), e.frameWidth, e.frameHeight, e.frames, e.anchor);
 }
 for (const f of drawnFiles) if (f.includes('~n')) applyDrawn(f);
