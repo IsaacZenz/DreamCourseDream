@@ -1,0 +1,47 @@
+{
+  "animations": {
+    "idle": {
+      "playback": "loop",
+      "frames": 5,
+      "art": {
+        "right": "grublet-idle-sw",
+        "left": "grublet-idle-sw"
+      },
+      "durationsMs": [
+        650,
+        180,
+        350,
+        150,
+        300
+      ]
+    },
+    "hurt": {
+      "playback": "once",
+      "frames": 3,
+      "art": {
+        "right": "grublet-hurt-sw",
+        "left": "grublet-hurt-sw"
+      },
+      "durationsMs": [
+        100,
+        160,
+        650
+      ]
+    },
+    "defeat": {
+      "playback": "once",
+      "frames": 5,
+      "art": {
+        "right": "grublet-defeat-sw",
+        "left": "grublet-defeat-sw"
+      },
+      "durationsMs": [
+        100,
+        100,
+        110,
+        120,
+        650
+      ]
+    }
+  }
+}

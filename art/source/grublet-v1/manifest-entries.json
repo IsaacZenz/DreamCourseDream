@@ -1,0 +1,48 @@
+{
+  "grublet-idle-sw": {
+    "file": "sprites/grublet-idle-sw.png",
+    "frameWidth": 10,
+    "frameHeight": 8,
+    "frames": [
+      "idle-0",
+      "idle-1",
+      "idle-2",
+      "idle-3",
+      "idle-4"
+    ],
+    "anchor": [
+      5,
+      7
+    ]
+  },
+  "grublet-hurt-sw": {
+    "file": "sprites/grublet-hurt-sw.png",
+    "frameWidth": 10,
+    "frameHeight": 8,
+    "frames": [
+      "hurt-0",
+      "hurt-1",
+      "hurt-2"
+    ],
+    "anchor": [
+      5,
+      7
+    ]
+  },
+  "grublet-defeat-sw": {
+    "file": "sprites/grublet-defeat-sw.png",
+    "frameWidth": 10,
+    "frameHeight": 8,
+    "frames": [
+      "defeat-0",
+      "defeat-1",
+      "defeat-2",
+      "defeat-3",
+      "defeat-4"
+    ],
+    "anchor": [
+      5,
+      7
+    ]
+  }
+}

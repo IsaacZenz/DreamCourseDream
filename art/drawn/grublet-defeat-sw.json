@@ -1,0 +1,15 @@
+{
+  "frameWidth": 10,
+  "frameHeight": 8,
+  "frames": [
+    "defeat-0",
+    "defeat-1",
+    "defeat-2",
+    "defeat-3",
+    "defeat-4"
+  ],
+  "anchor": [
+    5,
+    7
+  ]
+}

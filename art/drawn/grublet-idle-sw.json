@@ -1,0 +1,15 @@
+{
+  "frameWidth": 10,
+  "frameHeight": 8,
+  "frames": [
+    "idle-0",
+    "idle-1",
+    "idle-2",
+    "idle-3",
+    "idle-4"
+  ],
+  "anchor": [
+    5,
+    7
+  ]
+}

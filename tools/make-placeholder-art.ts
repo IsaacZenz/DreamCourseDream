@@ -2107,6 +2107,7 @@ emit('bristlecrawler', drawBristlecrawler(), 22, 14, ['idle'], [11, 12]);
 // The Glowmoth is drawn art (owner, 2026-12-05): art/drawn/glowmoth*.png, from the Glowmoth v1 delivery.
 emit('trapjaw', drawTrapjaw(), 20, 16, ['idle'], [10, 14]);
 emit('stinkpuff', drawStinkpuff(), 18, 15, ['idle'], [9, 13]);
+// The Grublet is drawn art (owner, 2026-12-10): art/drawn/grublet*.png, from the Grublet v1 delivery. This placeholder is replaced by it.
 emit('grublet', drawGrublet(), 10, 8, ['idle'], [5, 7]);
 emit('frostgrub', drawCarrier('#90c8f0', mark('#f8f8f8', [[11, 4], [11, 5], [11, 6], [11, 7], [11, 8], [9, 6], [10, 6], [12, 6], [13, 6], [10, 5], [12, 7]])), 18, 16, ['idle'], [9, 14]);
 // Round 2b carriers: the grub with its ability's colour and mark.
