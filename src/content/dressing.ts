@@ -134,3 +134,66 @@ export const DRESSING = {
     glow: 0.42,
   } satisfies WaterfallDressing,
 } as const;
+
+/**
+ * Region 1 ruins, step 1 (owner, 2026-12-09; sheet docs/plans/region1-ruins.md sections 2 and 3):
+ * an old road of half-buried flagstones from the start to the exit hatch, and broken paving
+ * round both hatches. Flat things drawn on the ground under the ball; display only.
+ */
+export interface RoadDressing {
+  /** Themes that get the road (sheet section 7, decision 4: region 1's day theme only for now). */
+  readonly themes: readonly string[];
+  /** Surfaces a stone may lie on (flat tiles only). */
+  readonly surfaces: readonly string[];
+  /** The route's cost to cross a tile: plain flat ground 1, a slope this, anything else `otherCost`. */
+  readonly slopeCost: number;
+  /** Bridges, sand, water and so on: the route may cross them but gets no stones there. */
+  readonly otherCost: number;
+  /** Extra cost to step up or down a cliff between tiles (the road breaks there). */
+  readonly ledgeCost: number;
+  /** Crossing a gap with no ground (the ball flies it; the old road fell away there). */
+  readonly voidCost: number;
+  /** Surfaces the route never crosses. */
+  readonly never: readonly string[];
+  readonly stonesPerTile: readonly [number, number];
+  /** Chance a stretch of road is missing, and how many tiles long such a gap is. */
+  readonly gapChance: number;
+  readonly gapLength: readonly [number, number];
+  /** No gap starts within this many tiles of either hatch. */
+  readonly gapClear: number;
+  /** How far a stone may sit off the line, in tiles. */
+  readonly offset: number;
+  /**
+   * Chance of each stone height, drawn from its own tile (which may already be bumped up 0 to 2 px):
+   * [-1 px (sunk), 0, +1 px]. Owner, 2026-12-09: relative, so a stone never stands clear of the ground.
+   */
+  readonly liftWeights: readonly [number, number, number];
+  /** Chance of a loose brick, pebbles or clover beside a road tile. */
+  readonly bitsChance: number;
+  readonly stones: readonly string[];
+  readonly bits: readonly string[];
+  /** Hatch plazas: tiles within `radius` of each hatch, each paved with this chance. */
+  readonly plaza: { readonly radius: number; readonly tileChance: number; readonly stonesPerTile: readonly [number, number] };
+}
+
+export const RUINS = {
+  road: {
+    themes: ['day'],
+    surfaces: ['grass', 'rough', 'path'],
+    slopeCost: 3,
+    otherCost: 6,
+    ledgeCost: 10,
+    voidCost: 12,
+    never: ['shelf'],
+    stonesPerTile: [1, 3],
+    gapChance: 0.25,
+    gapLength: [1, 3],
+    gapClear: 2,
+    offset: 0.25,
+    liftWeights: [0.3, 0.5, 0.2],
+    bitsChance: 0.15,
+    stones: ['ruin-stone-1', 'ruin-stone-2', 'ruin-stone-3', 'ruin-stone-4', 'ruin-stone-5', 'ruin-stone-6', 'ruin-stone-7', 'ruin-stone-8'],
+    bits: ['ruin-brick', 'ruin-pebbles', 'ruin-clover'],
+    plaza: { radius: 1, tileChance: 0.6, stonesPerTile: [1, 2] },
+  } satisfies RoadDressing,
+} as const;

@@ -74,8 +74,9 @@ import { LAST_REGION } from '../content/run';
 import { gearBoxes, getPanel, getTuning, preloadAssets, shared } from './shared';
 import { WallPainter } from './wallAtlas';
 import { shelfGround, type ShelfGround } from './shelves';
-import { DRESSING } from '../content/dressing';
+import { DRESSING, RUINS } from '../content/dressing';
 import { seaRocks, shelfThings, waterfalls, type Waterfall } from './dressing';
+import { ruinStones, type RuinStone } from './ruins';
 import { CourseLights } from './atmosphere/courseLights';
 import { buildDrawList, bumpTopDepth, courseBounds, DEPTH_PER_DIAGONAL, FLOOR_HEIGHT, groundBump, HALF_H, horizonPeak, islandEdges, objectLooks, pickTile, project, STEP_PX, tileDepth, tileVariant, type Placement } from './iso';
 import { Surroundings } from './surroundings';
@@ -1318,7 +1319,26 @@ export class CourseScene extends Phaser.Scene {
         if (getPanel().animatedSurroundings && entry.frames.includes('idle~1')) this.animated.push({ img, frame: 'idle', entry });
       }
     }
+    // Region 1 ruins, step 1 (owner, 2026-12-09; docs/plans/region1-ruins.md): the old road from the start to the
+    // exit hatch and broken paving round both hatches. Flat stones under the ball, never on a tile with something
+    // on it; each sits -1 to +1 px from its tile as drawn (so it moves with the ground bumps). Display only.
+    if (getPanel().ruins && courseOnly && (RUINS.road.themes as readonly string[]).includes(this.theme)) {
+      // Worked out once per course: a bridge coming down redraws the ground but must not move the road.
+      const key = `${seed}|${course.name}|${course.width}x${course.height}`;
+      if (this.ruinsFor?.key !== key) {
+        const blocked = new Set(course.objects.map((o) => `${Math.floor(o.x)},${Math.floor(o.y)}`));
+        this.ruinsFor = { key, stones: ruinStones(RUINS.road, course, seed, blocked) };
+      }
+      for (const st of this.ruinsFor.stones) {
+        const p = project(st.x, st.y, st.z);
+        p.y -= this.bumpAt(st.x, st.y) + st.lift;
+        this.tileImgs.push(this.makeSprite(st.sprite).setPosition(Math.round(p.x), Math.round(p.y)).setDepth(tileDepth(st.tx, st.ty, 'arrow') + 0.2));
+      }
+    }
   }
+
+  /** Region 1 ruins: this course's stones, kept so a ground redraw shows the same road. */
+  private ruinsFor: { key: string; stones: RuinStone[] } | null = null;
 
   /** The waterfalls' images and where they stand (grid; height in tiles), for the light. */
   private fallsLit: { img: Phaser.GameObjects.Image; x: number; y: number; z: number }[] = [];

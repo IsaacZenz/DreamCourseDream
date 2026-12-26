@@ -1,6 +1,6 @@
 # Region 1 ruins: design sheet
 
-**Status: draft, waiting for the owner's sign-off. Nothing on this sheet is built.**
+**Status: signed off by the owner (2026-12-09, "All defaults") with every default in section 7. Step 1 (the old road and the hatch plazas, sections 2 and 3) built the same day on branch `milestone-9-region1-ruins`; waiting for the owner's playtest. Steps 2 to 4 not started.**
 
 ## 1. The idea (owner, 2026-12-09)
 
@@ -120,3 +120,12 @@ Each has a default; sign off with "all defaults" or change any of them.
 - Does the ball ever look as if it sinks into or rolls through a stone?
 - With the "Ruins" switch on and off, does anything about how the course plays feel different? (It should not.)
 - Do the broken gaps look buried, or just missing?
+
+## 9. As built: step 1 (2026-12-09)
+
+- Placement: `src/render/ruins.ts` (`roadRoute`, `ruinStones`), no Phaser, tested in `tests/ruins.test.ts`. Numbers and sprite ids: `RUINS.road` in `src/content/dressing.ts`. Drawn in `CourseScene.drawGround`.
+- **Changed while building:** some courses have stretches with no ground between areas (the ball flies over them), so no route existed. The route may now cross such a gap at a high cost (`voidCost: 12`) and simply has no stones there, like a road that fell away. It may also step up or down a cliff (`ledgeCost: 10`) and cross other surfaces such as bridges or sand (`otherCost: 6`), again with no stones there.
+- The hatch tiles themselves stay bare (the hatch covers them); the plaza paving is on the tiles round them.
+- The road is worked out once per course, so when a bridge comes down and the ground is redrawn, the road does not move.
+- Art: 8 placeholder flagstones (`ruin-stone-1` to `-8`) and 3 bits (`ruin-brick`, `ruin-pebbles`, `ruin-clover`), 14 by 8 pixels, made by `npm run art`. A file in `art/drawn/` with the same name replaces any of them.
+- Switch: "Ruins (old road)" in the U panel, or `?ruins=0` in the address.
