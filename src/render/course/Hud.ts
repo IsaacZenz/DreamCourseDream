@@ -57,6 +57,8 @@ export class Hud {
     this.endScreen = null;
     this.statusKey = '';
     this.wildUntil = 0;
+    // Left set, a card open during a restart stopped every later food card, and the world waited for ever (found 2026-12-26).
+    this.foodCard = null;
   }
 
   createMeter(): void {
