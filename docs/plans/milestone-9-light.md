@@ -291,6 +291,18 @@ Built to the sheet's section 2.4 with its starting numbers; Defaults used where 
 - Display only: nothing in `src/sim/` or `src/gen/` changed. 4 new tests (615 in total).
 - **Signed off** by the owner on 2026-11-29 ("approved. merge"). Merged into main.
 
+### 9.4d Step B4: the camera (owner: "proceed", 2026-11-29)
+
+Built to the sheet's sections 2.5 and 2.6; Defaults where it left a choice:
+
+- **How:** the game picture and the HUD are now drawn by two cameras. Phaser runs "filters" over everything a camera draws, so the grade, vignette and blur go on the game camera, and a second camera draws only the HUD on top, untouched. Each frame every object is told which camera draws it, so things added later are sorted too. `src/render/atmosphere/finish.ts`; the grade's maths in `grade.ts` (tested in Node).
+- **Colour grade** per theme: saturation, contrast, a gain per colour channel (warms or cools the bright parts) and a lift (tints the dark parts, e.g. blue shadows at night). **Vignette** per theme (0.15 to 0.3). `GRADE_B` in `src/content/atmosphere.ts`.
+- **Tilt-shift: off by default** (sheet). A trial switch in the U panel (`?tiltshift=1`). Phaser's tilt-shift is a bokeh blur; its "contrast" and "amount" squared the colours and boosted bright ones, so both are 0 (a plain blur), it grows only with the distance from the middle row (no sideways blur), and it runs first so the grade after it makes every pixel solid again (Phaser's blur leaves them see-through).
+- **Particles** per theme (`PARTICLES_B`, sprites `particle-dot`, `particle-mote`, `particle-leaf` made white by the art tool and tinted from the data): day dust motes and pollen; bog spores and midges; Thornwood falling leaves; night glimmers; Starfall star sparkles; underground dripping dust; spooky embers and wisps. At most 40 of a kind (sheet). Glowing ones are drawn over the light; the rest under it, so they are lit like the world. Hidden during the opening zoom and the overview. Ordinary randomness (display only). Not built yet: the particles kicked up by the rolling ball (they belong with the "animation for most actions" work).
+- **Light lab:** saturation, contrast, vignette and particle count per theme; "Copy light numbers" adds the `GRADE_B` line. **U panel:** "Colour grade and vignette" (`?finish=0` starts it off), "Tilt-shift blur (trial)", "Particles: full / half / off" (`?particles=0`).
+- **Speed** (test browser, software graphics, `?course=1`): lighting *light*: 144 ms a frame without the finish and particles, 168 with; lighting off: 58 and 89; tilt-shift: 557. On a graphics card these full-screen passes are cheap; the tilt-shift blur is the one that costs. **The speed pass on the owner's laptop is still to do:** the owner reads the frames-per-second counter with each setting.
+- Display only: nothing in `src/sim/` or `src/gen/` changed. 3 new tests (618 in total).
+
 ### 9.5 Questions for the owner
 
 **Owner, 2026-11-28: signed off; all four take their Defaults** (full screen size; dark themes drawn with the day art and made dark by the light; a simplified option B as the light setting; steps B1 to B4 in order).

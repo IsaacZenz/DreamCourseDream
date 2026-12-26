@@ -180,6 +180,96 @@ export function airFor(theme: string): AirB {
 export const SPARKLE_SURFACES: readonly string[] = ['water', 'ice'];
 
 /**
+ * Step B4 (round 9L sheet section 2.6, option B): the camera's finish for each
+ * theme, over the whole picture except the HUD. Display only.
+ * - saturation: 1 = colours as drawn, less = greyer, more = richer.
+ * - contrast: 1 = as drawn.
+ * - gain: multiplies each colour channel (warms or cools the bright parts).
+ * - lift: added to each channel (tints the dark parts; e.g. blue shadows at night).
+ * - vignette: how much the corners darken, 0 to 1.
+ * - tiltShift: the Octopath-style blur at the top and bottom of the screen; off by
+ *   default (sheet: it can make the course's edges hard to read), U panel to try.
+ * Starting values from the sheet's table 2.1; tune them in the light lab.
+ */
+export interface GradeB {
+  readonly saturation: number;
+  readonly contrast: number;
+  readonly gain: readonly [number, number, number];
+  readonly lift: readonly [number, number, number];
+  readonly vignette: number;
+  readonly tiltShift: boolean;
+}
+
+export const GRADE_B: Readonly<Record<string, GradeB>> = {
+  day: { saturation: 1.1, contrast: 1.04, gain: [1.03, 1, 0.96], lift: [0, 0, 0.01], vignette: 0.15, tiltShift: false },
+  bog: { saturation: 0.8, contrast: 1, gain: [0.98, 1.02, 0.95], lift: [0, 0.02, 0.01], vignette: 0.2, tiltShift: false },
+  thornwood: { saturation: 1, contrast: 1.04, gain: [1.05, 1, 0.92], lift: [0, 0.02, 0.03], vignette: 0.2, tiltShift: false },
+  night: { saturation: 0.9, contrast: 1.02, gain: [1.02, 1, 0.98], lift: [0, 0.005, 0.03], vignette: 0.25, tiltShift: false },
+  starfall: { saturation: 0.95, contrast: 1.02, gain: [0.98, 0.95, 1.05], lift: [0.02, 0, 0.04], vignette: 0.25, tiltShift: false },
+  underground: { saturation: 0.75, contrast: 1.04, gain: [1.03, 1, 0.95], lift: [0.01, 0.01, 0.01], vignette: 0.3, tiltShift: false },
+  spooky: { saturation: 0.7, contrast: 1.02, gain: [0.97, 1.03, 0.98], lift: [0, 0.03, 0.02], vignette: 0.25, tiltShift: false },
+};
+
+/** A theme's grade (a theme the list doesn't name gets day's). */
+export function gradeFor(theme: string): GradeB {
+  return GRADE_B[theme] ?? GRADE_B.day!;
+}
+
+/**
+ * Step B4 (sheet section 2.5): small moving pixels for each theme. Display only;
+ * they may use ordinary randomness (they never touch the game).
+ * - sprite: a white particle sprite, tinted with one of `colours` (0 to 1 per channel).
+ * - count: at most this many on screen at once (the sheet's cap is 40 per type).
+ * - motion: drift (wander slowly), fall, rise, tumble (fall turning, a leaf), swarm (buzz round a spot).
+ * - speed: art pixels per second; life: seconds before it fades and starts again elsewhere.
+ * - twinkle: the brightness pulses. glow: drawn over the light, so the dark never hides it.
+ */
+export interface ParticleKind {
+  readonly name: string;
+  readonly sprite: 'particle-dot' | 'particle-mote' | 'particle-leaf';
+  readonly colours: readonly (readonly [number, number, number])[];
+  readonly count: number;
+  readonly motion: 'drift' | 'fall' | 'rise' | 'tumble' | 'swarm';
+  readonly speed: number;
+  readonly life: number;
+  readonly alpha: number;
+  readonly twinkle?: boolean;
+  readonly glow?: boolean;
+}
+
+export const PARTICLES_B: Readonly<Record<string, readonly ParticleKind[]>> = {
+  day: [
+    { name: 'dust motes', sprite: 'particle-mote', colours: [[1, 0.97, 0.85]], count: 16, motion: 'drift', speed: 4, life: 7, alpha: 0.55 },
+    { name: 'pollen', sprite: 'particle-dot', colours: [[1, 0.92, 0.45], [1, 1, 0.75]], count: 14, motion: 'drift', speed: 7, life: 6, alpha: 0.8 },
+  ],
+  bog: [
+    { name: 'spores', sprite: 'particle-mote', colours: [[0.78, 0.9, 0.6], [0.9, 0.95, 0.75]], count: 18, motion: 'rise', speed: 3, life: 8, alpha: 0.6 },
+    { name: 'midges', sprite: 'particle-dot', colours: [[0.15, 0.17, 0.12]], count: 16, motion: 'swarm', speed: 22, life: 5, alpha: 0.9 },
+  ],
+  thornwood: [
+    { name: 'falling leaves', sprite: 'particle-leaf', colours: [[0.86, 0.55, 0.22], [0.72, 0.42, 0.18], [0.9, 0.75, 0.3]], count: 14, motion: 'tumble', speed: 9, life: 9, alpha: 0.95 },
+  ],
+  night: [
+    { name: 'night glimmers', sprite: 'particle-dot', colours: [[0.85, 0.95, 0.45]], count: 12, motion: 'drift', speed: 5, life: 6, alpha: 0.9, twinkle: true, glow: true },
+  ],
+  starfall: [
+    { name: 'star sparkles', sprite: 'particle-mote', colours: [[1, 1, 1], [0.85, 0.75, 1]], count: 18, motion: 'fall', speed: 6, life: 6, alpha: 0.9, twinkle: true, glow: true },
+  ],
+  underground: [
+    { name: 'dripping dust', sprite: 'particle-dot', colours: [[0.75, 0.72, 0.66]], count: 16, motion: 'fall', speed: 10, life: 4, alpha: 0.6 },
+  ],
+  spooky: [
+    { name: 'embers', sprite: 'particle-dot', colours: [[1, 0.55, 0.2], [1, 0.75, 0.3]], count: 12, motion: 'rise', speed: 8, life: 5, alpha: 0.95, twinkle: true, glow: true },
+    { name: 'wisps', sprite: 'particle-mote', colours: [[0.7, 1, 0.85]], count: 6, motion: 'drift', speed: 3, life: 9, alpha: 0.5, glow: true },
+  ],
+};
+
+/** A theme's particles (a theme the list doesn't name gets day's). */
+export function particlesFor(theme: string): readonly ParticleKind[] {
+  return PARTICLES_B[theme] ?? PARTICLES_B.day!;
+}
+
+/**
  * Owner, 2026-11-29 (option B): the small dark patch straight under the ball
  * and the walking hero, drawn by the light shader. Radius in tiles; `dark` is
  * how much light it takes away at its middle (0 to 1).
