@@ -96,7 +96,7 @@ export class BossHud {
     const top = pixelText(this.scene, shared.manifest, 0, 8, head, { color: UI_DIM });
     top.setX(Math.round((w - top.width) / 2));
     c.add(top);
-    const img = this.scene.makeSprite(enemy.sprite, shared.manifest.sprites[enemy.sprite]!.frames[0]!).setPosition(w / 2, 72).setScale(1.5);
+    const img = this.scene.world.makeSprite(enemy.sprite, shared.manifest.sprites[enemy.sprite]!.frames[0]!).setPosition(w / 2, 72).setScale(1.5);
     c.add(img);
     const name = pixelText(this.scene, shared.manifest, 0, 84, def.name.toUpperCase(), { color: BOSS_BAR });
     name.setX(Math.round((w - name.width) / 2));

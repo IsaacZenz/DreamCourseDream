@@ -115,8 +115,8 @@ export class Hud {
         .setOrigin(tileEntry.anchor[0] / tileEntry.frameWidth, tileEntry.anchor[1] / tileEntry.frameHeight)
         .setScrollFactor(0);
     }
-    const ball = this.scene.makeSprite(this.scene.courseBall()).setScrollFactor(0).setPosition(cx - 64, cy + 8).setDepth(10);
-    const shadow = this.scene.makeSprite('ball-shadow').setScrollFactor(0).setPosition(cx - 64, cy + 12).setDepth(9);
+    const ball = this.scene.world.makeSprite(this.scene.world.courseBall()).setScrollFactor(0).setPosition(cx - 64, cy + 8).setDepth(10);
+    const shadow = this.scene.world.makeSprite('ball-shadow').setScrollFactor(0).setPosition(cx - 64, cy + 12).setDepth(9);
     this.scene.tweens.add({ targets: [ball, shadow], x: cx + 64, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.scene.tweens.add({ targets: ball, y: cy - 6, duration: 230, yoyo: true, repeat: -1, ease: 'Quad.easeOut' });
   }
@@ -148,7 +148,7 @@ export class Hud {
     // While the bot plays, it stashes what it finds (or eats it when the bag is full).
     if (getPanel().botPlays) {
       decideFood(this.scene.play, false);
-      this.scene.showEvents(drainLog(this.scene.play));
+      this.scene.eventFx.show(drainLog(this.scene.play));
       return;
     }
     const id = this.scene.play.foodPending[0];
@@ -165,7 +165,7 @@ export class Hud {
       c.add(txt);
     };
     line(7, `YOU FOUND ${f.name.toUpperCase()}!`, 0xf8d030);
-    c.add(this.scene.makeSprite(f.icon).setPosition(w / 2, 34).setScale(2));
+    c.add(this.scene.world.makeSprite(f.icon).setPosition(w / 2, 34).setScale(2));
     line(44, foodDesc(id), UI_TEXT);
     line(54, 'EATEN NOW, IT WORKS FROM NOW ON. LASTS 1 TO 3 COURSES', UI_DIM);
     line(68, 'E: EAT IT NOW', GOOD);
@@ -175,7 +175,7 @@ export class Hud {
       c.destroy();
       this.foodCard = null;
       decideFood(this.scene.play, eatIt);
-      this.scene.showEvents(drainLog(this.scene.play));
+      this.scene.eventFx.show(drainLog(this.scene.play));
     };
     // Caught before the game sees it, so the key does nothing else.
     const onKey = (ev: KeyboardEvent) => {
