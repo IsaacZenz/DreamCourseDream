@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { GENERATED_ID, TEST_COURSES } from '../content/courses';
 import { GEN } from '../content/gen';
 import { CHARACTERS, DEFAULT_CHARACTER } from '../content/characters';
-import { generateCourse, type GenOptions, type GenResult } from '../gen/validate';
+import { generateCourse, type GenResult } from '../gen/validate';
 import { botBrain, watchBotConfig, type BotMove } from '../gen/bot';
 import { Rng } from '../sim/rng';
 import { SeedViewer } from '../ui/seedViewer';
@@ -10,25 +10,24 @@ import { BENCH_ID, benchChoices, benchCourse } from '../content/courses/testBenc
 import { SURFACES } from '../content/surfaces';
 import { parseCourse, railTileList, tileAt, type Course } from '../sim/course';
 import { STEP_HEIGHT, type Tuning } from '../content/tuning';
-import { DT, groundAt, type BallState, type ShotCommand, type ShotType } from '../sim/ball';
+import { DT, groundAt, type BallState, type ShotCommand, type ShotEvent } from '../sim/ball';
 import {
   ballNow,
   canShoot,
   canUseAbility,
   createPlay,
   debugWin,
-  decideFood,
   settleFood,
   drainLog,
   equipGear,
   isBoss,
   isImmune,
   previewShot,
-  shieldsLeft,
   takeShot,
   tick,
   type PlayEvent,
   type PlayState,
+  type TickInput,
   type Preview,
   floatOf,
   shellIsOpen,
@@ -52,37 +51,30 @@ import { BiteWatch, biterOf, BurrowAnimator, burrowView, DirAnimator, dirRow, En
 import { RANKS, TRAITS, TRAIT_RULES } from '../content/enemyMods';
 import { ELEMENT_IDS, OBJECTS, RAIL } from '../content/objects';
 import { GROUND_BUMPS, SCENERY } from '../content/scenery';
-import { COURSE_MODS, type CourseMod } from '../content/modifiers';
-import type { Direction } from '../content/surfaces';
-import { courseModBanner, courseModShort } from './courseModView';
-import { RULES } from '../content/rules';
+import { courseModBanner } from './courseModView';
 import { ABILITIES, ABILITY_IDS } from '../content/abilities';
 import { SPIN_LEVELS, chargeMeter, dragShot, spinValue } from '../input/aim';
-import type { TuningPanel } from '../ui/tuningPanel';
-import { GEAR, GEAR_CATEGORIES, GEAR_LIST } from '../content/gear';
-import { UPGRADE_LIST, botShotsFor } from '../content/run';
+import { GEAR, GEAR_LIST } from '../content/gear';
+import { UPGRADE_LIST } from '../content/run';
 import { placeGear } from '../gen/placeGear';
-import { mixFor, regionDefFor, upcomingJobs, addUpgrade, bossBlueStars, debugSetCountdown, enemyModifiersFor, finishCourse, genOptionsFor, loadoutOf, rewardFor, bossHealthFor } from '../sim/run';
-import { ARENAS, arenaData } from '../content/arenas';
+import { upcomingJobs, addUpgrade, debugSetCountdown, enemyModifiersFor, finishCourse, genOptionsFor, loadoutOf, bossHealthFor } from '../sim/run';
+import { arenaData } from '../content/arenas';
 import { activeRun, newRunSeed, persist, session, startRun, type RunCourse } from './runSession';
-import { ACORNS, FOOD, FOODS } from '../content/consumables';
-import { foodDesc } from './bagMenu';
+import { ACORNS, FOODS } from '../content/consumables';
 import { jobKey, madeCourse, prefetch, want, type Made } from './genQueue';
 import { BOSSES } from '../content/bosses';
-import { BLUE_STARS } from '../content/progress';
-import { LAST_REGION } from '../content/run';
-import { gearBoxes, getPanel, getTuning, preloadAssets, shared } from './shared';
+import { getPanel, getTuning, preloadAssets, shared } from './shared';
 import { WallPainter } from './wallAtlas';
 import { shelfGround, type ShelfGround } from './shelves';
 import { DRESSING, RUINS } from '../content/dressing';
 import { seaRocks, shelfThings, waterfalls, type Waterfall } from './dressing';
 import { ruinStones, type RuinStone } from './ruins';
 import { CourseLights } from './atmosphere/courseLights';
-import { buildDrawList, bumpTopDepth, courseBounds, DEPTH_PER_DIAGONAL, FLOOR_HEIGHT, groundBump, HALF_H, horizonPeak, islandEdges, objectLooks, pickTile, project, STEP_PX, tileDepth, tileVariant, type Placement } from './iso';
+import { buildDrawList, bumpTopDepth, courseBounds, DEPTH_PER_DIAGONAL, FLOOR_HEIGHT, groundBump, HALF_H, horizonPeak, islandEdges, objectLooks, project, STEP_PX, tileDepth, tileVariant, type Placement } from './iso';
 import { Surroundings } from './surroundings';
 import { EDGE_VARIANTS, HORIZON, SURROUND_SPRITES } from '../content/surroundings';
 import { frameIndex, themedSprite, type Manifest } from './manifest';
-import { THEMES, biomeForRegion, themeForRegion } from '../content/biomes';
+import { THEMES, themeForRegion } from '../content/biomes';
 import { pixelText } from './pixelText';
 import { LIGHT_B, VIEW_HEIGHT, VIEW_WIDTH, pixelCamera, snapPx } from './config';
 import { LIGHT_LAYER_NAME, LightB, type StandingSprite } from './atmosphere/lightB';
@@ -93,17 +85,13 @@ import { labAir, labGrade, labTheme } from '../ui/lightLab';
 import { COURSE_INTRO, HATCH } from '../content/places';
 import { HERO_ANIMS, type HeroAnimSheet } from '../content/heroAnims';
 import { HeroAnimator } from './heroAnim';
-import { goRun, walking } from './nav';
+import { goRun } from './nav';
 import practiceGreen from '../content/courses/practice-green.json';
-import type { Loadout } from '../sim/play';
-
-/** The practice green's loadout: the run's gear, ability and upgrades, full health, no course modifier. */
-function practiceLoadout(): Loadout {
-  const run = session.run!;
-  const out: Loadout & { health?: number } = { ...loadoutOf(run), courseMod: null };
-  delete out.health;
-  return out;
-}
+import { Hud } from './course/Hud';
+import { BossHud } from './course/BossHud';
+import { DebugOverlay, DEBUG_MODES, type DebugMode } from './course/DebugOverlay';
+import { practiceLoadout, gen, testCourseMod, testRegionOpts, settings, seedFrom, newSeed } from './course/courseSetup';
+import { HUD_DEPTH, OVERLAY_DEPTH, UI_TEXT, UI_DIM, UI_BG, GUIDE, GUIDE_AIR, STAR_FILL, GOOD, WHEEL_FILLED, WHEEL_EMPTY, SLAM_RING, PUFF_RING, SOLDIER_RING, FUSE_RING, FROZEN, STATIC_FIELD, BAD, GUIDE_WARN, DEBUG_ZONE } from './course/palette';
 
 /**
  * The HUD: everything pinned to the screen, which the opening zoom and the
@@ -114,125 +102,33 @@ function isHud(o: Phaser.GameObjects.GameObject): boolean {
   return (o as unknown as { scrollFactorX?: number }).scrollFactorX === 0 && o.name !== LIGHT_LAYER_NAME;
 }
 
-/** Loaded from assets/manifest.json on first boot. */
-let manifest: Manifest = { version: 1, sprites: {} };
 /** The ?run= address starts a run only once, not on every restart. */
 let runStartedFromUrl = false;
-
-/** Debug overlay modes, cycled with the G key. */
-const DEBUG_MODES = ['off', 'coords', 'heights', 'surfaces', 'areas'] as const;
-type DebugMode = (typeof DEBUG_MODES)[number];
-
 const PAN_SPEED = 160; // screen pixels per second
-const HUD_DEPTH = 1_000_000;
-const OVERLAY_DEPTH = 900_000;
-
-// Colours for debug and HUD only. Game objects get their look from sprites.
-const UI_TEXT = 0xf0f0f0;
-const UI_DIM = 0xa0a8c0;
-const UI_BG = 0x101020;
-const GRID_LINE = 0xffffff;
-const GUIDE = 0xffffff;
-const GUIDE_AIR = 0xf8e048;
-const METER_BG = 0x202038;
-const METER_FILL = 0xf8b048;
-const METER_FULL = 0xff6040;
-const METER_PLAN = 0xffffff;
-const STAR_FILL = 0xf8d030;
-const HEALTH_LOST = 0x403040;
-const GOOD = 0x80f080;
-/** Milestone 7 display colours: success wheel slices, the boss bar and the slam ring. */
-const WHEEL_FILLED = 0x40c060;
-const WHEEL_EMPTY = 0x404058;
-const BOSS_BAR = 0xe04040;
-const SLAM_RING = 0xff4030;
-// Milestone 8 marks on the ground.
-const PUFF_RING = 0x90d040;
 /** Owner, 2026-11-29: a gravestone rising (ms), and how high its star floats (px). */
 const GRAVE_RISE = { delayMs: 120, growMs: 260, starLift: 26 };
-const SOLDIER_RING = 0xc060f0;
-const FUSE_RING = 0xff9020;
-const FROZEN = 0xd8f0ff;
-const STATIC_FIELD = 0xfff060;
 
 /** An element's tint from the asset manifest (Milestone 8 sheet section 3: colours live with the art). */
 function elementTint(el: string): number | undefined {
-  const hex = manifest.tints?.[el];
+  const hex = shared.manifest.tints?.[el];
   return hex ? parseInt(hex.slice(1), 16) : undefined;
 }
-const BAD = 0xff8080;
-const GUIDE_WARN = 0xf89038;
-const DEBUG_OUTER = 0xf8e048;
-const DEBUG_INNER = 0xff6040;
-const DEBUG_PATH = 0x80c8ff;
-const DEBUG_ZONE = 0xf8f040;
 
 /** Owner, 2026-11-26: how long the character stays curled up after a hit that does not move it, in ms. */
 const CURL_MS = 600;
-
 /** Keyboard aiming (owner, 2026-11-14: every mechanic works from the keyboard alone). Degrees per second. */
 const AIM_TURN = 90;
 const AIM_TURN_FINE = 20;
 /** Planned power change per second while Up or Down is held. */
 const PLAN_RATE = 0.6;
-
-/** Shared by every course and kept across restarts, so live tuning sticks. */
-let tuning: Tuning | null = null;
-let panel: TuningPanel | null = null;
-
 /** The test bench: what stands at the centre, and the ability to start with. Kept across restarts. */
 const bench = { object: 'snoozegrub', ability: '', rank: '', trait: '', element: '' };
 let benchShown = false;
-
-/** Generated courses (Milestone 5): the budget in use, and the last course made (kept so R does not regenerate). */
-let genBudget: number | null = null;
-let lastGen: { result: GenResult; ms: number } | null = null;
-
-/**
- * Testing aid (round 2a): ?region=N makes the generated test course the size,
- * mix and detail of a late course in region N (after 6 counted nodes), so the
- * detail dial and scenery can be seen without playing a run there.
- */
-/** Testing aid (round 2b): ?mod=wind|lowGravity|darkness (and &dir=ne|se|sw|nw for wind) gives a test course that modifier. */
-function testCourseMod(): CourseMod | null {
-  const params = new URLSearchParams(window.location.search);
-  const id = params.get('mod');
-  if (!id || !COURSE_MODS.has(id)) return null;
-  const dir = params.get('dir') as Direction | null;
-  const st = Number(params.get('strength'));
-  const strength = st === 1 || st === 2 || st === 3 ? st : 2;
-  return id === 'wind' ? { id: 'wind', dir: dir && ['ne', 'se', 'sw', 'nw'].includes(dir) ? dir : 'ne', strength } : { id: id as CourseMod['id'] };
-}
-
-function testRegionOpts(): GenOptions {
-  return { ...testRegionSize(), ...testEdges() };
-}
-
-/** Testing aid (natural edges, 2026-12-07): ?edges=0 gives the test course the old rectangular areas, to compare. */
-function testEdges(): GenOptions {
-  return new URLSearchParams(window.location.search).get('edges') === '0' ? { outline: { ...GEN.outline, enabled: false } } : {};
-}
-
-function testRegionSize(): GenOptions {
-  const n = Number(new URLSearchParams(window.location.search).get('region'));
-  const mod = testCourseMod();
-  if (!n) return mod ? { loadout: { courseMod: mod } } : {};
-  const r = regionDefFor(n);
-  const areas = Math.min(r.areas.max, r.areas.start + Math.floor(6 / r.areas.every));
-  const lfScale = biomeForRegion(n).landformScale;
-  return {
-    size: { areas: [areas, areas], areaSize: r.areaSize, maxEnemies: r.maxEnemies, botShots: botShotsFor(areas), mix: mixFor(n), detail: r.detail, ...(Object.keys(lfScale).length && { landformScale: lfScale }) },
-    ...(mod && { loadout: { courseMod: mod } }),
-  };
-}
 let viewer: SeedViewer | null = null;
 /** How fast the bot replays (B key), as a multiple of real time. */
 const WATCH_SPEED = 2;
 /** The bot's next shot is drawn this long before it is taken, in ms. */
 const WATCH_PREVIEW = 700;
-
-/** Shot settings the player has chosen. Kept across course switches. */
-const settings = { type: 'ground' as ShotType, top: 0, side: 0, quickShot: false, help: true };
 
 /**
  * The two-phase shot (owner, 2026-11-14):
@@ -260,44 +156,25 @@ export interface CourseSceneData {
   practice?: boolean;
 }
 
-/** Six letters and digits from a random stream, for the next generated course's seed. */
-function seedFrom(rng: Rng): string {
-  const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  let out = '';
-  for (let i = 0; i < 6; i++) out += chars[rng.int(0, 35)];
-  return out;
-}
-
-/** A short random seed for a new course. The display may use Math.random; the simulation never does. */
-function newSeed(): string {
-  return Math.floor(Math.random() * 36 ** 6)
-    .toString(36)
-    .toUpperCase()
-    .padStart(6, '0');
-}
-
 /**
- * Draws a course from its data file and plays it (Milestones 2 and 3), with
- * camera pan, a HUD and a debug overlay. All rules and ball movement come from
- * src/sim/play.ts and src/sim/ball.ts; this scene only reads the simulation's
- * state and draws it.
+ * Draws a course from its data file and plays it (Milestones 2 and 3). All
+ * rules and ball movement come from src/sim/play.ts and src/sim/ball.ts; this
+ * scene only reads the simulation's state and draws it.
+ *
+ * The scene itself chooses and makes the course, steps the simulation and
+ * reports the result to the run. The rest is in its helpers in
+ * src/render/course/, one per job. A helper reaches the others through the scene.
  */
 export class CourseScene extends Phaser.Scene {
-  private course: Course | null = null;
-  private courseIndex = 0;
-  private debugMode: DebugMode = 'off';
-  private overlay: Phaser.GameObjects.GameObject[] = [];
-  private hoverPanel: Phaser.GameObjects.Container | null = null;
-  private hoverKey = '';
+  course: Course | null = null;
+  courseIndex = 0;
   private keys!: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'i' | 'j' | 'k' | 'l' | 'shift', Phaser.Input.Keyboard.Key>;
   private camX = 0;
   private camY = 0;
   private ballScreen = { x: 0, y: 0 };
-
-  // The shot
-  private phase: Phase = 'plan';
-  private play!: PlayState;
-  private seed = '';
+  phase: Phase = 'plan';
+  play!: PlayState;
+  seed = '';
   private prevBall: BallState | null = null;
   /** Owner, 2026-11-29 (smooth movement): the ball as last drawn (between two steps), for its shadow and light. */
   private ballDrawn: BallState | null = null;
@@ -308,20 +185,9 @@ export class CourseScene extends Phaser.Scene {
   private lerpAlpha = 1;
   /** Where each object was drawn last frame (unrounded), to tell moving things from resting ones. */
   private lastDrawn = new Map<string, { x: number; y: number }>();
-
-  /** Positions of the things that move (enemies, movers), by uid. */
-  private objectSnapshot(): Map<string, { x: number; y: number; z: number }> {
-    const m = new Map<string, { x: number; y: number; z: number }>();
-    for (const e of this.play.enemies) m.set(e.uid, { x: e.x, y: e.y, z: e.z });
-    for (const o of this.play.movers) m.set(o.uid, { x: o.x, y: o.y, z: o.z });
-    return m;
-  }
   private accumulator = 0;
   private boostQueued = false;
   private abilityQueued = false;
-  /** Wild pickup: the HUD ability slot flicks through the icons until this time. */
-  private wildUntil = 0;
-  private debugDyn!: Phaser.GameObjects.Graphics;
   private ballFrame = '';
   /** Owner, 2026-12-05 (Rollo v1 art): the hero's idle, curl, roll and uncurl, for a character that has them. */
   private heroAnim: HeroAnimator | null = null;
@@ -331,27 +197,15 @@ export class CourseScene extends Phaser.Scene {
   private heroLast = { x: NaN, y: NaN, z: NaN };
   /** Owner, 2026-11-26: hurt while standing (and not moved), Rollo curls into the ball until this time, then stands. */
   private curlUntil = 0;
-  private chargeStart = 0;
+  chargeStart = 0;
   private dragFrom = { x: 0, y: 0 };
   private aim = 0;
-  private power = 0;
+  power = 0;
   /** Power chosen while planning. A preview only: the meter alone sets the real power. */
-  private planPower = 0;
-  private message: Phaser.GameObjects.Container | null = null;
-  private messageUntil = 0;
-  /** Messages wait their turn so several things in one shot can all be read. */
-  private messageQueue: { text: string; color: number; ms?: number }[] = [];
-
-  // Display
+  planPower = 0;
   private ballImg!: Phaser.GameObjects.Image;
   private shadowImg!: Phaser.GameObjects.Image;
   private guide!: Phaser.GameObjects.Graphics;
-  private meter!: Phaser.GameObjects.Graphics;
-  private shotHud: Phaser.GameObjects.Container | null = null;
-  private helpHud: Phaser.GameObjects.Container[] = [];
-  private statusHud: Phaser.GameObjects.Container | null = null;
-  private statusKey = '';
-  private endScreen: Phaser.GameObjects.Container | null = null;
   /** Course objects on screen, by their uid in the simulation. */
   private objectImgs = new Map<string, Phaser.GameObjects.Image>();
   /** Owner, 2026-11-28: each blocker's look (neighbouring willows differ), worked out once per course. */
@@ -394,11 +248,68 @@ export class CourseScene extends Phaser.Scene {
   /** Thumbnail mode for the contact sheet (?thumb=1): no HUD, whole course in view. */
   private thumb = false;
   /** Milestone 6: playing the run's current course node. */
-  private runMode = false;
+  runMode = false;
   /** The course result has been given to the run (only once). */
   private runReported = false;
   /** Milestone 8b (sheet section 2.3): the practice green. Nothing counts; Esc or sinking the ball goes back to town. */
-  private practiceMode = false;
+  practiceMode = false;
+  /** Owner, 2026-11-23: true while the course opens zoomed in on the ball; no input and no play until it ends. */
+  private intro = false;
+  /** Owner, 2026-11-26: the drop from the sky at the start of a course (start -1: on the next frame; null: done). */
+  private dropIn: { start: number; landed: () => void } | null = null;
+  private sceneryImgs: Phaser.GameObjects.Image[] = [];
+  /** Animated scenery (fireflies): the image, its sprite and how fast it flickers; each starts at its own point. */
+  private sceneryAnims: { img: Phaser.GameObjects.Image; sprite: string; frameMs: number; offset: number }[] = [];
+  /**
+   * Round 9L (owner, 2026-11-26): the course's light: placed lamps and
+   * mushrooms, the hero's light, the glowing exit, glowing enemies and
+   * fireflies, over the theme's ambient colour. Off in the U panel: none.
+   */
+  private atmo: CourseLights | null = null;
+  /** Option B prototype: the shader light, and where each standing sprite stands (grid x, y; height in tiles). */
+  private lightB: LightB | null = null;
+  private worldOf = new Map<Phaser.GameObjects.Image, { x: number; y: number; z: number }>();
+  private static lightBCount = 0;
+  /** Step B4: the camera's finish and the theme's particles. */
+  private finish: CameraFinish | null = null;
+  private particles: Particles | null = null;
+  private darkness: Phaser.GameObjects.Image | null = null;
+  private brain: ReturnType<typeof botBrain> | null = null;
+  private botThinkAt = 0;
+  /** The ground's images, so the ground can be drawn again when it changes (a drawbridge coming down). */
+  private tileImgs: Phaser.GameObjects.Image[] = [];
+  /** Owner, 2026-11-26: paints the walls with organic textures (null when switched off in the U panel). */
+  private walls: WallPainter | null = null;
+  /**
+   * Natural edges, part B (owner, 2026-12-07): the rock shelves below this course's cliffs, or
+   * null. Display only. Generated and run courses only (not boss arenas or hand-built courses).
+   */
+  private shelves: ShelfGround | null = null;
+  /** Region 1 ruins: this course's stones, kept so a ground redraw shows the same road. */
+  private ruinsFor: { key: string; stones: RuinStone[] } | null = null;
+  /** The waterfalls' images and where they stand (grid; height in tiles), for the light. */
+  private fallsLit: { img: Phaser.GameObjects.Image; x: number; y: number; z: number }[] = [];
+  /** Round 2b: the visual theme on this course ("day" is the plain sprites). */
+  private theme = 'day';
+  /** Round 4: the leg ring flashes after a sweep until this time. */
+  private sweepFlashUntil = 0;
+  private spikeMarksShown = 0;
+  // Success wheels (owner, 2026-11-17): the simulation has already decided; this only shows the spin.
+  private wheels: { c: Phaser.GameObjects.Container; hand: Phaser.GameObjects.Graphics; from: number; to: number; start: number; done: boolean; success: boolean; label: Phaser.GameObjects.Container }[] = [];
+  private marksGfx: Phaser.GameObjects.Graphics | null = null;
+
+  // The helpers (src/render/course/). They live as long as this scene does and are reused for every course.
+  readonly hud = new Hud(this);
+  readonly bossHud = new BossHud(this);
+  readonly debug = new DebugOverlay(this);
+
+  /** Positions of the things that move (enemies, movers), by uid. */
+  private objectSnapshot(): Map<string, { x: number; y: number; z: number }> {
+    const m = new Map<string, { x: number; y: number; z: number }>();
+    for (const e of this.play.enemies) m.set(e.uid, { x: e.x, y: e.y, z: e.z });
+    for (const o of this.play.movers) m.set(o.uid, { x: o.x, y: o.y, z: o.z });
+    return m;
+  }
 
   constructor() {
     super('course');
@@ -411,9 +322,9 @@ export class CourseScene extends Phaser.Scene {
     const fromUrl = TEST_COURSES.findIndex((c) => c.id === wanted);
     this.courseIndex = data.courseIndex ?? (fromUrl >= 0 ? fromUrl : 0);
     this.seed = data.seed ?? params.get('seed')?.toUpperCase() ?? newSeed();
-    if (genBudget === null) genBudget = Number(params.get('budget')) || GEN.defaultBudget;
-    if (data.budget !== undefined) genBudget = data.budget;
-    genBudget = Phaser.Math.Clamp(Math.round(genBudget), GEN.minBudget, GEN.maxBudget);
+    if (gen.budget === null) gen.budget = Number(params.get('budget')) || GEN.defaultBudget;
+    if (data.budget !== undefined) gen.budget = data.budget;
+    gen.budget = Phaser.Math.Clamp(Math.round(gen.budget), GEN.minBudget, GEN.maxBudget);
     this.watching = data.watch === true;
     this.runMode = data.run === true && !!session.run?.current;
     this.practiceMode = data.practice === true && !!session.run;
@@ -426,7 +337,7 @@ export class CourseScene extends Phaser.Scene {
     // Milestone 8: &rank=1|2, &trait=<id>, &element=fire|ice|shock for the enemy on the bench.
     if (!benchShown) for (const k of ['rank', 'trait', 'element'] as const) if (params.get(k) !== null) bench[k] = params.get(k)!;
     const urlDebug = params.get('debug');
-    this.debugMode = data.debug ?? (DEBUG_MODES.includes(urlDebug as DebugMode) ? (urlDebug as DebugMode) : urlDebug === '1' ? 'coords' : 'off');
+    this.debug.mode = data.debug ?? (DEBUG_MODES.includes(urlDebug as DebugMode) ? (urlDebug as DebugMode) : urlDebug === '1' ? 'coords' : 'off');
   }
 
   preload(): void {
@@ -436,21 +347,10 @@ export class CourseScene extends Phaser.Scene {
   create(): void {
     // Option B: a screen-sized canvas, the art scaled by a whole number (config.ts).
     pixelCamera(this.cameras.main);
-    // Step B4: the colour grade and vignette over the game picture (a second camera draws the HUD).
-    this.finish = LIGHT_B ? new CameraFinish(this, isHud) : null;
-    this.particles = null;
-    this.worldOf = new Map();
-    this.lightB = null;
-    this.prevObj = new Map();
-    this.lastDrawn = new Map();
-    this.ballDrawn = null;
+    this.resetWorld();
     // A restart during the opening zoom must not leave input switched off.
-    this.intro = false;
-    this.dropIn = null;
     this.input.enabled = true;
     if (this.input.keyboard) this.input.keyboard.enabled = true;
-    manifest = shared.manifest;
-    tuning = getTuning();
     if (this.runMode) this.seed = session.run!.current!.courseSeed;
     // ?run=<seed> (or #run, #run=<seed> where the address cannot carry a query) starts a run (Milestone 6), once.
     const hash = window.location.hash.slice(1);
@@ -475,7 +375,7 @@ export class CourseScene extends Phaser.Scene {
       if (!ready) {
         this.course = null;
         this.setupKeys();
-        this.showLoading();
+        this.hud.showLoading();
         this.requestRunGen();
         return;
       }
@@ -488,7 +388,7 @@ export class CourseScene extends Phaser.Scene {
         // Not made yet: show the loading screen and make it in the background, then start again.
         this.course = null;
         this.setupKeys();
-        this.showLoading();
+        this.hud.showLoading();
         this.requestGen();
         return;
       }
@@ -498,33 +398,22 @@ export class CourseScene extends Phaser.Scene {
     this.setupKeys();
     if (!parsed.ok) {
       this.course = null;
-      this.showErrors(file.id, parsed.errors);
+      this.hud.showErrors(file.id, parsed.errors);
       return;
     }
     const course = parsed.course;
     this.course = course;
 
-    this.animated = [];
-    this.animPhase = -1;
-    this.overview = false;
-    this.atmo = null;
-    this.hiddenHud = [];
-    this.tileImgs = [];
-    // Round 2b: the region's theme (or the U panel's pick, or ?theme= / ?region= on a test course).
-    this.theme = this.pickTheme();
-    this.cameras.main.setBackgroundColor(manifest.themes?.[this.theme]?.sky ?? '#1d2b53');
-    // Owner, 2026-11-29: the course is an island in its theme's surface, under a sky.
-    new Surroundings(this, manifest, { theme: this.theme, animated: getPanel().animatedSurroundings, peak: horizonPeak(course, HORIZON.gap) });
-    this.drawGround(course);
+    this.createGround(course);
 
-    panel = getPanel();
+    const panel = getPanel();
     panel.setLightTheme(this.theme);
     // Round 2b: picking a theme in the U panel shows this course again in it.
     panel.onTheme = () => (this.runMode ? this.scene.restart({ run: true }) : this.practiceMode ? this.scene.restart({ practice: true }) : this.restartCourse());
 
     const run = this.runMode ? session.run : null;
     const urlMod = testCourseMod();
-    this.play = createPlay(course, tuning, {
+    this.play = createPlay(course, getTuning(), {
       seed: this.runMode ? run!.current!.courseSeed : this.seed,
       // Round 3: the run's character (or, on the practice green, the one chosen in the Burrow).
       ...(run ? { character: run.character } : this.practiceMode ? { character: session.run?.character ?? session.profile.character } : {}),
@@ -534,7 +423,7 @@ export class CourseScene extends Phaser.Scene {
     this.setRunPanel();
     // Owner, 2026-11-19: a boss fight opens with the boss's introduction card.
     // Milestone 8b: unless it was just shown at the boss gate.
-    if (run && arena && run.current?.boss && !session.skipBossIntro) this.showBossIntro(run.current.boss, run.region);
+    if (run && arena && run.current?.boss && !session.skipBossIntro) this.bossHud.showIntro(run.current.boss, run.region);
     session.skipBossIntro = false;
     // Owner, 2026-11-18: while this course is played, make the next ones in the background.
     if (run && run.status === 'course') prefetch(upcomingJobs(run));
@@ -542,9 +431,9 @@ export class CourseScene extends Phaser.Scene {
     // The first visit to the bench opens the panel, so the choices are easy to find.
     if (file.id === BENCH_ID && !benchShown) {
       benchShown = true;
-      panel?.toggle(true);
+      panel.toggle(true);
     }
-    panel?.setBench({
+    panel.setBench({
       choices: benchChoices(),
       abilities: [{ id: '', label: '(none)' }, ...ABILITY_IDS.map((id) => ({ id, label: ABILITIES.get(id)!.name }))],
       current: bench,
@@ -562,20 +451,80 @@ export class CourseScene extends Phaser.Scene {
     // Each course starts with no spin or curve (owner, 2026-11-15).
     settings.top = 0;
     settings.side = 0;
-    this.messageQueue = [];
+    // Phaser reuses this scene object (and its helpers) for every course, and the old course's drawings are
+    // destroyed with it. Found 2026-11-24: some were kept, so from the second course on the warning marks (spike
+    // lines, the centipede's circle, soldier and puff rings, the slam ring) were drawn on destroyed objects and
+    // never showed. So each helper forgets its drawings here.
+    this.hud.reset();
+    this.bossHud.reset();
+    this.resetEventFx();
     // Round 2b: a course modifier is announced as the course opens.
-    if (this.play.courseMod) this.queueMessage(courseModBanner(this.play.courseMod), 0xf8a040, 4000);
-    this.message = null;
-    this.endScreen = null;
-    this.statusKey = '';
-    // Phaser reuses this scene object for every course, and the old course's drawings are destroyed with it.
-    // Found 2026-11-24: these were kept, so from the second course on the warning marks (spike lines, the
-    // centipede's circle, soldier and puff rings, the slam ring) were drawn on destroyed objects and never showed.
+    if (this.play.courseMod) this.hud.queueMessage(courseModBanner(this.play.courseMod), 0xf8a040, 4000);
+    this.createStandingSprites();
+    this.createGuide();
+    this.debug.create();
+    this.createObjects(course);
+    this.accumulator = 0;
+    this.clearQueuedKeys();
+    this.hud.createMeter();
+    this.drawBall(this.play.ball);
+    this.setupPlayKeys();
+    this.setupShotInput();
+
+    // Camera: start on the ball, keep the course in view.
+    this.setCameraBounds(course);
+    this.cameras.main.setRoundPixels(true);
+    // The bounds are kept for applyCamera's own clamp; Phaser's clamp assumes a camera scaled from its middle.
+    this.cameras.main.useBounds = false;
+    this.centreOnBall();
+
+    this.hud.draw(file.id, course);
+    this.hud.drawShotHud();
+    this.debug.draw();
+
+    if (file.id === GENERATED_ID) {
+      this.updateViewer();
+      this.startReplay(gen.last!.result.bot?.moves ?? null);
+    } else this.watching = false;
+    if (this.thumb) this.thumbView(course);
+    else this.startIntro();
+    // Owner, 2026-11-29: the light is ready on the very first frame (the opening zoom), not from the next update.
+    this.drawLights();
+  }
+
+  /** A new course is about to be shown: forget the last one's light, particles and positions. */
+  private resetWorld(): void {
+    // Step B4: the colour grade and vignette over the game picture (a second camera draws the HUD).
+    this.finish = LIGHT_B ? new CameraFinish(this, isHud) : null;
+    this.particles = null;
+    this.worldOf = new Map();
+    this.lightB = null;
+    this.prevObj = new Map();
+    this.lastDrawn = new Map();
+    this.ballDrawn = null;
+    this.intro = false;
+    this.dropIn = null;
+  }
+
+  /** The surroundings and the ground, before the simulation starts. */
+  private createGround(course: Course): void {
+    this.animated = [];
+    this.animPhase = -1;
+    this.overview = false;
+    this.atmo = null;
+    this.hiddenHud = [];
+    this.tileImgs = [];
+    // Round 2b: the region's theme (or the U panel's pick, or ?theme= / ?region= on a test course).
+    this.theme = this.pickTheme();
+    this.cameras.main.setBackgroundColor(shared.manifest.themes?.[this.theme]?.sky ?? '#1d2b53');
+    // Owner, 2026-11-29: the course is an island in its theme's surface, under a sky.
+    new Surroundings(this, shared.manifest, { theme: this.theme, animated: getPanel().animatedSurroundings, peak: horizonPeak(course, HORIZON.gap) });
+    this.drawGround(course);
+  }
+
+  /** The ball, its shadow and the exit hatch. */
+  private createStandingSprites(): void {
     this.marksGfx = null;
-    this.slamGfx = null;
-    this.bossHud = null;
-    this.bossKey = '';
-    this.spikeMarksShown = 0;
     this.sweepFlashUntil = 0;
     this.objectImgs = new Map();
     this.graves = null;
@@ -592,52 +541,38 @@ export class CourseScene extends Phaser.Scene {
     this.heroAnim = heroSheet ? new HeroAnimator(heroSheet) : null;
     this.exitImg = this.makeSprite('exit', 'closed');
     this.hatchDrop = null;
-    this.guide = this.add.graphics().setDepth(OVERLAY_DEPTH - 1);
-    this.debugDyn = this.add.graphics().setDepth(OVERLAY_DEPTH - 2);
+    this.ballFrame = '';
+  }
+
+  /** Everything standing on the ground, and the light on it. */
+  private createObjects(course: Course): void {
     this.syncObjects();
     this.drawRails(course);
     this.drawScenery(course);
     this.setupLights(course);
     this.setupParticles();
-    this.accumulator = 0;
-    this.boostQueued = false;
-    this.abilityQueued = false;
-    this.wildUntil = 0;
-    this.ballFrame = '';
-    this.meter = this.add.graphics().setScrollFactor(0).setDepth(HUD_DEPTH);
-    this.drawBall(this.play.ball);
-    this.setupShotInput();
+  }
 
-    // Camera: start on the ball, keep the course in view.
+  /** The camera's limits: the course and a margin round it. */
+  private setCameraBounds(course: Course): void {
     const b = courseBounds(course);
     const margin = 48;
     this.cameras.main.setBounds(b.left - margin, b.top - margin, b.right - b.left + margin * 2, b.bottom - b.top + margin * 2);
-    this.cameras.main.setRoundPixels(true);
-    // The bounds are kept for applyCamera's own clamp; Phaser's clamp assumes a camera scaled from its middle.
-    this.cameras.main.useBounds = false;
-    this.centreOnBall();
-
-    this.drawHud(file.id, course);
-    this.drawShotHud();
-    this.drawOverlay();
-
-    if (file.id === GENERATED_ID) {
-      this.updateViewer();
-      const bot = lastGen!.result.bot;
-      this.botMoves = this.watching && bot ? bot.moves : [];
-      this.botNext = 0;
-      this.botAt = 0;
-      if (this.watching) this.showMessage(bot ? 'WATCHING THE BOT' : 'NO BOT GAME TO WATCH', 0x80c8ff);
-      if (!bot) this.watching = false;
-    } else this.watching = false;
-    if (this.thumb) this.thumbView(course);
-    else this.startIntro();
-    // Owner, 2026-11-29: the light is ready on the very first frame (the opening zoom), not from the next update.
-    this.drawLights();
   }
 
-  /** Owner, 2026-11-23: true while the course opens zoomed in on the ball; no input and no play until it ends. */
-  private intro = false;
+  private resetEventFx(): void {
+    this.spikeMarksShown = 0;
+  }
+
+  private createGuide(): void {
+    this.guide = this.add.graphics().setDepth(OVERLAY_DEPTH - 1);
+  }
+
+  /** Forget a boost or ability key pressed but not yet used. */
+  private clearQueuedKeys(): void {
+    this.boostQueued = false;
+    this.abilityQueued = false;
+  }
 
   /**
    * The opening zoom: close in on the ball (the walking camera's zoom), hold,
@@ -676,9 +611,6 @@ export class CourseScene extends Phaser.Scene {
     this.ballBlob = null;
   }
 
-  /** Owner, 2026-11-26: the drop from the sky at the start of a course (start -1: on the next frame; null: done). */
-  private dropIn: { start: number; landed: () => void } | null = null;
-
   /**
    * The drop: the ball falls from above the top of the screen onto the start,
    * squashes, makes one small bounce, and the hero stands up. Display only.
@@ -707,7 +639,7 @@ export class CourseScene extends Phaser.Scene {
       const first = this.ballFrame === '';
       this.ballFrame = frame;
       const id = curled ? this.courseBall() : this.courseWalk(facing[1] === 'l');
-      const e = manifest.sprites[id]!;
+      const e = shared.manifest.sprites[id]!;
       this.ballImg.setTexture(id, curled ? 0 : frameIndex(e, `${facing}-stand`));
       this.ballImg.setOrigin(e.anchor[0] / e.frameWidth, e.anchor[1] / e.frameHeight);
       if (!curled && !first) this.tweens.add({ targets: this.ballImg, scaleX: { from: 1.2, to: 1 }, scaleY: { from: 0.8, to: 1 }, duration: 140, ease: 'Sine.easeOut' });
@@ -764,9 +696,6 @@ export class CourseScene extends Phaser.Scene {
    * Scenery (round 2a sheet section 2.6): props lying on the ground, under the
    * ball and everything standing. Looks only. The U panel can hide them all.
    */
-  private sceneryImgs: Phaser.GameObjects.Image[] = [];
-  /** Animated scenery (fireflies): the image, its sprite and how fast it flickers; each starts at its own point. */
-  private sceneryAnims: { img: Phaser.GameObjects.Image; sprite: string; frameMs: number; offset: number }[] = [];
   private drawScenery(course: Course): void {
     this.sceneryAnims = [];
     this.sceneryImgs = course.scenery.map((s, k) => {
@@ -774,7 +703,7 @@ export class CourseScene extends Phaser.Scene {
       const z = groundAt(course, s.x, s.y)?.h ?? 0;
       const p = project(s.x, s.y, z / STEP_HEIGHT);
       p.y -= this.bumpAt(s.x, s.y);
-      const frame = manifest.sprites[this.sprite(def.sprite)]?.frames[0] ?? 'idle';
+      const frame = shared.manifest.sprites[this.sprite(def.sprite)]?.frames[0] ?? 'idle';
       // Lying on the ground, under everything standing; fireflies float above what stands on their tile.
       const depth = def.floats ? this.standingDepth(s.x, s.y) + 0.2 : tileDepth(Math.floor(s.x), Math.floor(s.y), 'arrow') + 0.5;
       const img = this.makeSprite(def.sprite, frame).setPosition(Math.round(p.x), Math.round(p.y)).setDepth(depth);
@@ -783,19 +712,6 @@ export class CourseScene extends Phaser.Scene {
     });
     this.syncScenery();
   }
-  /**
-   * Round 9L (owner, 2026-11-26): the course's light: placed lamps and
-   * mushrooms, the hero's light, the glowing exit, glowing enemies and
-   * fireflies, over the theme's ambient colour. Off in the U panel: none.
-   */
-  private atmo: CourseLights | null = null;
-  /** Option B prototype: the shader light, and where each standing sprite stands (grid x, y; height in tiles). */
-  private lightB: LightB | null = null;
-  private worldOf = new Map<Phaser.GameObjects.Image, { x: number; y: number; z: number }>();
-  private static lightBCount = 0;
-  /** Step B4: the camera's finish and the theme's particles. */
-  private finish: CameraFinish | null = null;
-  private particles: Particles | null = null;
 
   private setupParticles(): void {
     this.particles?.destroy();
@@ -804,7 +720,7 @@ export class CourseScene extends Phaser.Scene {
     if (!LIGHT_B || mode === 'off') return;
     const amount = labTheme(getPanel().lightLab, this.theme).particles * (mode === 'half' ? 0.5 : 1);
     // Under the light layer (lit like the world), or over the light and air when they glow.
-    this.particles = new Particles(this, manifest, particlesFor(this.theme), amount, OVERLAY_DEPTH - 41, OVERLAY_DEPTH - 39);
+    this.particles = new Particles(this, shared.manifest, particlesFor(this.theme), amount, OVERLAY_DEPTH - 41, OVERLAY_DEPTH - 39);
   }
 
   /** Step B4, every frame: the finish, and the particles moved on (hidden during the opening zoom and the overview). */
@@ -821,12 +737,12 @@ export class CourseScene extends Phaser.Scene {
   private setupLights(course: Course): void {
     this.atmo = null;
     this.lightB = null;
-    if (!(panel?.lighting ?? true)) return;
+    if (!getPanel().lighting) return;
     const seed = this.runMode || this.isGenerated ? this.seed : course.name;
     this.atmo = new CourseLights(
       {
         scene: this,
-        manifest,
+        manifest: shared.manifest,
         groundPx: (x, y) => {
           const p = project(x, y, (groundAt(course, x, y)?.h ?? 0) / STEP_HEIGHT);
           p.y -= this.bumpAt(x, y);
@@ -850,7 +766,6 @@ export class CourseScene extends Phaser.Scene {
       this.lightB = new LightB(this, this.shelves?.course ?? course, OVERLAY_DEPTH - 40, `lightb-${++CourseScene.lightBCount}`, getPanel().lightQuality === 'light' ? 'light' : 'full', fixed, this.shelves?.pad ?? 0);
     }
   }
-
 
   /** Option B prototype: ground height in tiles. */
   private groundZ(x: number, y: number): number {
@@ -890,6 +805,7 @@ export class CourseScene extends Phaser.Scene {
     const blobs = this.ballBlob ? [{ x: this.ballBlob.x, y: this.ballBlob.y, r: BLOB.ball * size, dark: BLOB.dark * size }] : [];
     this.lightB.update(sprites, lights, { ambient, dir: sky.sun, colour: dark ? [0, 0, 0] : (sky.sunColour.map((c) => c * tune.sun) as [number, number, number]) }, undefined, blobs, getPanel().air ? labAir(getPanel().lightLab, this.theme) : null);
   }
+
   private drawLights(): void {
     if (this.lightB) return this.drawLightB();
     if (!this.atmo || !this.play) return;
@@ -899,10 +815,10 @@ export class CourseScene extends Phaser.Scene {
   }
 
   private syncScenery(): void {
-    const show = panel?.showScenery ?? true;
+    const show = getPanel().showScenery;
     for (const img of this.sceneryImgs) if (img.visible !== show) img.setVisible(show);
     for (const a of this.sceneryAnims) {
-      const entry = manifest.sprites[a.sprite];
+      const entry = shared.manifest.sprites[a.sprite];
       if (!entry) continue;
       const f = entry.frames[Math.floor((this.time.now + a.offset) / a.frameMs) % entry.frames.length]!;
       a.img.setFrame(frameIndex(entry, f));
@@ -913,7 +829,6 @@ export class CourseScene extends Phaser.Scene {
    * Darkness (round 2b sheet section 3): the screen darkens away from the ball.
    * Looks only; the rule part is the shorter aim guide (a stat).
    */
-  private darkness: Phaser.GameObjects.Image | null = null;
   private drawDarkness(): void {
     // Round 9L: with the lighting on, the light map draws the darkness (the hero's light instead of this fade).
     if (this.play?.courseMod?.id !== 'darkness' || this.atmo) {
@@ -947,69 +862,35 @@ export class CourseScene extends Phaser.Scene {
    * so you can watch it. It thinks for a moment first (the game pauses while
    * it tries shots in its head), and answers the food card by stashing.
    */
-  private brain: ReturnType<typeof botBrain> | null = null;
-  private botThinkAt = 0;
   private botTurn(): void {
-    const on = !!panel?.botPlays;
+    const on = getPanel().botPlays;
     if (!on || !this.play || this.watching || this.play.status !== 'playing') {
       this.brain = null;
       this.botThinkAt = 0;
       return;
     }
-    if (!canShoot(this.play) || this.phase === 'flight' || this.foodCard) return;
+    if (!canShoot(this.play) || this.phase === 'flight' || this.hud.foodCard) return;
     if (!this.brain) this.brain = botBrain(this.course!, getTuning(), watchBotConfig());
     // Show "thinking" for a moment (and let that frame draw) before the pause while it tries shots.
     if (!this.botThinkAt) {
       this.botThinkAt = this.time.now + 600;
-      this.showMessage('BOT THINKING...', 0x80c8ff);
+      this.hud.showMessage('BOT THINKING...', 0x80c8ff);
       return;
     }
     if (this.time.now < this.botThinkAt) return;
     this.botThinkAt = 0;
     const pick = this.brain.choose(this.play);
     if (!pick.chosen) {
-      panel?.setBotPlays(false);
-      this.showMessage(`BOT STOPPED: ${pick.reason.toUpperCase()}`, BAD);
+      getPanel().setBotPlays(false);
+      this.hud.showMessage(`BOT STOPPED: ${pick.reason.toUpperCase()}`, BAD);
       return;
     }
     this.fire(pick.chosen.cmd);
   }
 
-  /**
-   * The wind vane (owner, 2026-11-21): an arrow pointing the way the wind
-   * blows on screen, and a gauge of 1 to 3 bars for its strength.
-   */
-  private windVane(dir: Direction, strength: number, x: number, y: number): Phaser.GameObjects.Container {
-    const c = this.add.container(x, y);
-    const g = this.add.graphics();
-    c.add(g);
-    g.fillStyle(UI_BG, 0.85).fillRect(0, 0, 34, 16);
-    g.lineStyle(1, 0x5a6080, 1).strokeRect(0.5, 0.5, 33, 15);
-    // Grid directions on screen: x runs down-right, y down-left (iso.ts).
-    const [gx, gy] = { ne: [0, -1], se: [1, 0], sw: [0, 1], nw: [-1, 0] }[dir] as [number, number];
-    const sx = gx - gy;
-    const sy = (gx + gy) / 2;
-    const len = Math.hypot(sx, sy);
-    const ux = sx / len;
-    const uy = sy / len;
-    const cx = 9;
-    const cy = 8;
-    g.lineStyle(1, 0xf8a040, 1).lineBetween(cx - ux * 6, cy - uy * 6, cx + ux * 6, cy + uy * 6);
-    // Arrow head.
-    const hx = cx + ux * 6;
-    const hy = cy + uy * 6;
-    g.fillStyle(0xf8a040, 1).fillTriangle(hx, hy, hx - ux * 4 - uy * 3, hy - uy * 4 + ux * 3, hx - ux * 4 + uy * 3, hy - uy * 4 - ux * 3);
-    // Strength gauge: 1 to 3 bars, rising.
-    for (let k = 0; k < 3; k++) {
-      const on = k < strength;
-      g.fillStyle(on ? 0xf8a040 : 0x303448, 1).fillRect(20 + k * 4, 12 - (k + 1) * 3, 3, (k + 1) * 3);
-    }
-    return c;
-  }
-
   /** The generated course for this seed and budget, if it has been made (kept for restarts). */
   private cachedGen(): { result: GenResult; ms: number } | null {
-    return lastGen && lastGen.result.seed === this.seed && lastGen.result.budget === genBudget ? lastGen : null;
+    return gen.last && gen.last.result.seed === this.seed && gen.last.result.budget === gen.budget ? gen.last : null;
   }
 
   /** The run's current course: seed, budget and the bot's loadout. A different key means it must be made again. */
@@ -1039,7 +920,7 @@ export class CourseScene extends Phaser.Scene {
       if (session.pending !== key) return;
       session.pending = null;
       this.storeRunCourse(m);
-      if (this.scene.isActive()) this.scene.restart({ run: true, debug: this.debugMode });
+      if (this.scene.isActive()) this.scene.restart({ run: true, debug: this.debug.mode });
     };
     // Owner, 2026-11-18: often it was made in the background already (genQueue.ts).
     want(cur.courseSeed, cur.budget, opts, done);
@@ -1055,7 +936,7 @@ export class CourseScene extends Phaser.Scene {
   }
 
   /** The course result goes back to the run, once. */
-  private reportRun(): void {
+  reportRun(): void {
     const run = session.run;
     if (!this.runMode || this.runReported || !run || run.status !== 'course') return;
     this.runReported = true;
@@ -1080,7 +961,7 @@ export class CourseScene extends Phaser.Scene {
     const img = this.makeSprite('puff', '0');
     const p = project(x, y, z / STEP_HEIGHT);
     img.setPosition(Math.round(p.x), Math.round(p.y)).setDepth(this.standingDepth(x, y) + 0.1);
-    const entry = manifest.sprites.puff!;
+    const entry = shared.manifest.sprites.puff!;
     [1, 2].forEach((f, i) => this.time.delayedCall(120 * (i + 1), () => img.setTexture('puff', frameIndex(entry, String(f)))));
     this.time.delayedCall(400, () => img.destroy());
   }
@@ -1097,15 +978,14 @@ export class CourseScene extends Phaser.Scene {
       // Milestone 7: runs start from the Burrow.
       this.scene.start('burrow');
     } else if (run.status === 'course') {
-      if (!this.runMode) this.scene.restart({ run: true, debug: this.debugMode });
+      if (!this.runMode) this.scene.restart({ run: true, debug: this.debug.mode });
     } else goRun(this);
   }
 
   /** The run section of the U panel (testing aids). */
   private setRunPanel(): void {
     const run = activeRun();
-    const p = panel;
-    if (!p) return;
+    const p = getPanel();
     if (!run) {
       p.setRun(null);
       return;
@@ -1118,16 +998,16 @@ export class CourseScene extends Phaser.Scene {
       onStars: () => {
         if (this.runMode) this.play.wallet += 20;
         else run.wallet += 20;
-        this.statusKey = '';
+        this.hud.statusKey = '';
       },
       onGear: (id) => {
         if (this.runMode) equipGear(this.play, id);
-        this.statusKey = '';
-        this.showMessage(`GOT ${GEAR.get(id)!.name.toUpperCase()}`, GOOD);
+        this.hud.statusKey = '';
+        this.hud.showMessage(`GOT ${GEAR.get(id)!.name.toUpperCase()}`, GOOD);
       },
       onUpgrade: (id) => {
         addUpgrade(run, id);
-        this.showMessage(this.runMode ? 'UPGRADE ADDED: IT APPLIES FROM THE NEXT COURSE' : 'UPGRADE ADDED', GOOD);
+        this.hud.showMessage(this.runMode ? 'UPGRADE ADDED: IT APPLIES FROM THE NEXT COURSE' : 'UPGRADE ADDED', GOOD);
       },
       onCountdown: (n) => debugSetCountdown(run, n),
       onWin: () => {
@@ -1160,12 +1040,12 @@ export class CourseScene extends Phaser.Scene {
   /** Make the course in a background worker (or right here if workers are not available), then start again. */
   private requestGen(): void {
     const seed = this.seed;
-    const budget = genBudget!;
+    const budget = gen.budget!;
     const done = (result: GenResult, ms: number) => {
-      lastGen = { result, ms };
+      gen.last = { result, ms };
       (result.fallback ? console.warn : console.info)(`${result.summary}, ${Math.round(ms)} ms`);
       // Only if the player has not moved on to something else meanwhile.
-      if (this.seed === seed && genBudget === budget && this.scene.isActive()) this.scene.restart({ courseIndex: this.courseIndex, debug: this.debugMode, seed, budget, watch: this.watching });
+      if (this.seed === seed && gen.budget === budget && this.scene.isActive()) this.scene.restart({ courseIndex: this.courseIndex, debug: this.debug.mode, seed, budget, watch: this.watching });
     };
     try {
       const worker = new Worker(new URL('./genWorker.ts', import.meta.url), { type: 'module' });
@@ -1173,40 +1053,14 @@ export class CourseScene extends Phaser.Scene {
         worker.terminate();
         done(e.data.result, e.data.ms);
       };
-      worker.postMessage({ seed, budget, tuning, opts: testRegionOpts() });
+      worker.postMessage({ seed, budget, tuning: getTuning(), opts: testRegionOpts() });
     } catch {
       this.time.delayedCall(50, () => {
         const t0 = performance.now();
-        const result = generateCourse(seed, budget, tuning!, testRegionOpts());
+        const result = generateCourse(seed, budget, getTuning(), testRegionOpts());
         done(result, performance.now() - t0);
       });
     }
-  }
-
-  /** Loading screen while a course is made (owner, 2026-11-15): a ball bouncing along a strip of checkered ground. */
-  private showLoading(): void {
-    const cx = VIEW_WIDTH / 2;
-    const cy = VIEW_HEIGHT / 2;
-    this.cameras.main.setScroll(0, 0);
-    const cur = this.runMode ? session.run?.current : null;
-    const what = cur ? `MAKING THE NEXT COURSE  ${cur.type === 'hard' ? 'HARD COURSE' : 'COURSE'}  BUDGET ${cur.budget}` : `GENERATING THE JOURNEY  #${this.seed}  BUDGET ${genBudget}`;
-    const title = pixelText(this, manifest, 0, 0, what, { color: UI_TEXT, background: UI_BG }).setScrollFactor(0);
-    title.setPosition(Math.round(cx - title.width / 2), cy - 40);
-    const hint = pixelText(this, manifest, 0, 0, 'BIG COURSES TAKE A FEW SECONDS: THE BOT IS CHECKING IT CAN BE BEATEN', { color: UI_DIM, background: UI_BG }).setScrollFactor(0);
-    hint.setPosition(Math.round(cx - hint.width / 2), cy + 34);
-    // A strip of checkered tiles, drawn from the real tile sprites.
-    const tileEntry = manifest.sprites['tile-grass']!;
-    for (let i = -4; i <= 4; i++) {
-      const p = { x: cx + i * 16, y: cy + 12 + (i % 2 === 0 ? 0 : 0) };
-      this.add
-        .image(p.x, p.y + Math.abs(i) * 0, 'tile-grass', frameIndex(tileEntry, i % 2 === 0 ? '0000' : '0000b'))
-        .setOrigin(tileEntry.anchor[0] / tileEntry.frameWidth, tileEntry.anchor[1] / tileEntry.frameHeight)
-        .setScrollFactor(0);
-    }
-    const ball = this.makeSprite(this.courseBall()).setScrollFactor(0).setPosition(cx - 64, cy + 8).setDepth(10);
-    const shadow = this.makeSprite('ball-shadow').setScrollFactor(0).setPosition(cx - 64, cy + 12).setDepth(9);
-    this.tweens.add({ targets: [ball, shadow], x: cx + 64, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    this.tweens.add({ targets: ball, y: cy - 6, duration: 230, yoyo: true, repeat: -1, ease: 'Quad.easeOut' });
   }
 
   /** Thumbnail for the contact sheet: no HUD, zoomed out so the whole course shows. */
@@ -1218,12 +1072,12 @@ export class CourseScene extends Phaser.Scene {
       const hud = o as unknown as { scrollFactorX?: number; setVisible?: (v: boolean) => void };
       if (isHud(o)) hud.setVisible?.(false);
     }
-    this.statusHud?.setVisible(false);
+    this.hud.statusHud?.setVisible(false);
   }
 
   private updateViewer(): void {
-    if (!viewer || !lastGen) return;
-    const { result: r, ms } = lastGen;
+    if (!viewer || !gen.last) return;
+    const { result: r, ms } = gen.last;
     const lines: string[] = [];
     lines.push(r.fallback ? 'Every attempt failed: this is the fallback course.' : `Accepted on attempt ${r.attempts}.`);
     const rej = Object.entries(r.rejections);
@@ -1243,56 +1097,57 @@ export class CourseScene extends Phaser.Scene {
 
   /** Load a generated course (key 6, the seed viewer, [ and ], Enter after a win). */
   private loadGenerated(seed: string, budget: number, watch = false): void {
-    this.scene.restart({ courseIndex: TEST_COURSES.findIndex((c) => c.id === GENERATED_ID), debug: this.debugMode, seed, budget, watch });
+    this.scene.restart({ courseIndex: TEST_COURSES.findIndex((c) => c.id === GENERATED_ID), debug: this.debug.mode, seed, budget, watch });
   }
 
-  private get isGenerated(): boolean {
+  get isGenerated(): boolean {
     return TEST_COURSES[this.courseIndex]?.id === GENERATED_ID;
   }
 
   override update(_time: number, deltaMs: number): void {
+    this.updateWorld();
+    // Owner, 2026-11-23: the round waits for the opening zoom.
+    if (this.intro) {
+      this.updateIntro();
+      return;
+    }
+    this.botTurn();
+    this.panWithKeys(deltaMs);
+    this.debug.updateHover();
+    if (!this.course) return;
+    this.updateShot(deltaMs / 1000);
+    this.animateTiles();
+    this.syncObjects();
+    this.hud.drawStatusHud();
+    this.bossHud.draw();
+    this.animateWheels();
+    this.hud.updateMessages();
+  }
+
+  /** The parts of the world drawn every frame, whatever the game is doing. */
+  private updateWorld(): void {
     this.syncScenery();
     this.drawDarkness();
     this.drawLights();
     this.drawFinish();
-    // Owner, 2026-11-23: the round waits for the opening zoom.
-    if (this.intro) {
-      if (this.dropIn && this.course) this.drawDropIn();
-      if (this.course) {
-        this.animateTiles();
-        this.syncObjects();
-      }
-      return;
-    }
-    this.botTurn();
+  }
+
+  /** One frame of the opening: the drop from the sky and the zoom. */
+  private updateIntro(): void {
+    if (!this.course) return;
+    if (this.dropIn) this.drawDropIn();
+    this.animateTiles();
+    this.syncObjects();
+  }
+
+  /** Camera pan moved to I/J/K/L: the arrows and WASD aim (owner, 2026-11-14). */
+  private panWithKeys(deltaMs: number): void {
     const k = this.keys;
     const step = (PAN_SPEED * deltaMs) / 1000;
-    // Camera pan moved to I/J/K/L: the arrows and WASD aim (owner, 2026-11-14).
     const dx = (k.l.isDown ? 1 : 0) - (k.j.isDown ? 1 : 0);
     const dy = (k.k.isDown ? 1 : 0) - (k.i.isDown ? 1 : 0);
     if (dx || dy) this.panBy(dx * step, dy * step);
-    this.updateHover();
-    if (!this.course) return;
-    this.updateShot(tuning!, deltaMs / 1000);
-    this.animateTiles();
-    this.syncObjects();
-    this.drawStatusHud();
-    this.drawBossHud();
-    this.animateWheels();
-    if (this.message && this.time.now > this.messageUntil) {
-      this.message.destroy();
-      this.message = null;
-    }
-    if (!this.message && this.messageQueue.length) {
-      const m = this.messageQueue.shift()!;
-      this.showMessage(m.text, m.color, m.ms);
-    }
   }
-
-  // -------------------------------------------------------------------------
-
-  /** The ground's images, so the ground can be drawn again when it changes (a drawbridge coming down). */
-  private tileImgs: Phaser.GameObjects.Image[] = [];
 
   /** Round 2b: draw the ground again from the course as it is now. */
   private redrawGround(): void {
@@ -1302,15 +1157,6 @@ export class CourseScene extends Phaser.Scene {
     this.animated = [];
     this.drawGround(this.play.course);
   }
-
-  /** Owner, 2026-11-26: paints the walls with organic textures (null when switched off in the U panel). */
-  private walls: WallPainter | null = null;
-
-  /**
-   * Natural edges, part B (owner, 2026-12-07): the rock shelves below this course's cliffs, or
-   * null. Display only. Generated and run courses only (not boss arenas or hand-built courses).
-   */
-  private shelves: ShelfGround | null = null;
 
   /** Draw every tile, face and overlay of the ground. */
   private drawGround(course: Course): void {
@@ -1324,7 +1170,7 @@ export class CourseScene extends Phaser.Scene {
     // Edge dressing (owner, 2026-12-08): roots hang under trees, so the wall painter needs to know where they stand.
     const rootsUnder: readonly string[] = DRESSING.walls.roots.under;
     const dressing = getPanel().edgeDressing && courseOnly ? { trees: new Set(course.objects.filter((o) => rootsUnder.includes(o.id)).map((o) => `${o.x},${o.y}`)) } : null;
-    this.walls = getPanel().organicWalls ? new WallPainter(this, manifest, { seed, theme: this.artTheme, overhang: getPanel().wallOverhang, dressing }) : null;
+    this.walls = getPanel().organicWalls ? new WallPainter(this, shared.manifest, { seed, theme: this.artTheme, overhang: getPanel().wallOverhang, dressing }) : null;
     const back = (p: Placement): Placement =>
       pad ? { ...p, y: p.y - 2 * pad * HALF_H, depth: p.depth - 2 * pad * DEPTH_PER_DIAGONAL, tile: { x: p.tile.x - pad, y: p.tile.y - pad } } : p;
     const ground = this.shelves?.course ?? course;
@@ -1357,7 +1203,7 @@ export class CourseScene extends Phaser.Scene {
         const p = project(r.x, r.y, FLOOR_HEIGHT);
         const img = this.makeSprite(r.sprite).setPosition(Math.round(p.x), Math.round(p.y)).setDepth(tileDepth(Math.floor(r.x), Math.floor(r.y), 'exit'));
         this.tileImgs.push(img);
-        const entry = manifest.sprites[this.sprite(r.sprite)]!;
+        const entry = shared.manifest.sprites[this.sprite(r.sprite)]!;
         if (getPanel().animatedSurroundings && entry.frames.includes('idle~1')) this.animated.push({ img, frame: 'idle', entry });
       }
     }
@@ -1379,12 +1225,6 @@ export class CourseScene extends Phaser.Scene {
     }
   }
 
-  /** Region 1 ruins: this course's stones, kept so a ground redraw shows the same road. */
-  private ruinsFor: { key: string; stones: RuinStone[] } | null = null;
-
-  /** The waterfalls' images and where they stand (grid; height in tiles), for the light. */
-  private fallsLit: { img: Phaser.GameObjects.Image; x: number; y: number; z: number }[] = [];
-
   /** One band of a waterfall's stream over a cliff face band, and the splash at its foot (edge dressing, step 4). */
   private placeFalls(p: Placement, f: Waterfall | undefined): void {
     if (!f || !p.wall || p.wall.depth < f.start * STEP_PX) return;
@@ -1393,7 +1233,7 @@ export class CourseScene extends Phaser.Scene {
     const band = this.makeSprite(`${def.sprite}-${f.side}`, p.wall.depth === f.start * STEP_PX ? 'start' : 'full').setPosition(p.x, p.y).setDepth(p.depth + 0.5);
     this.tileImgs.push(band);
     this.fallsLit.push({ img: band, x: f.foot.x, y: f.foot.y, z: f.foot.z / 4 });
-    const entry = manifest.sprites[this.sprite(`${def.sprite}-${f.side}`)]!;
+    const entry = shared.manifest.sprites[this.sprite(`${def.sprite}-${f.side}`)]!;
     if (animate) this.animated.push({ img: band, frame: p.wall.depth === f.start * STEP_PX ? 'start' : 'full', entry });
     // The splash once per waterfall: with the band at the edge's foot.
     if (p.wall.depth + STEP_PX < p.wall.height) return;
@@ -1402,12 +1242,10 @@ export class CourseScene extends Phaser.Scene {
     const foam = this.makeSprite(def.foam).setPosition(Math.round(at.x), Math.round(at.y)).setDepth(tileDepth(front[0]!, front[1]!, 'exit'));
     this.tileImgs.push(foam);
     this.fallsLit.push({ img: foam, x: f.foot.x, y: f.foot.y, z: f.foot.z / 4 });
-    const foamEntry = manifest.sprites[this.sprite(def.foam)]!;
+    const foamEntry = shared.manifest.sprites[this.sprite(def.foam)]!;
     if (animate) this.animated.push({ img: foam, frame: 'idle', entry: foamEntry });
   }
 
-  /** Round 2b: the visual theme on this course ("day" is the plain sprites). */
-  private theme = 'day';
   private pickTheme(): string {
     const chosen = getPanel().theme;
     if (chosen) return chosen;
@@ -1426,12 +1264,12 @@ export class CourseScene extends Phaser.Scene {
 
   /** The sprite to draw for an id in this course's theme. */
   private sprite(id: string): string {
-    return themedSprite(manifest, id, this.artTheme);
+    return themedSprite(shared.manifest, id, this.artTheme);
   }
 
   private place(p: Placement): void {
     const id = this.sprite(p.sprite);
-    const entry = manifest.sprites[id];
+    const entry = shared.manifest.sprites[id];
     if (!entry) throw new Error(`Sprite "${id}" is not in the asset manifest.`);
     // Organic walls: the same band, at the same place and depth, painted from the wall textures.
     const wall = this.walls?.frameFor(p);
@@ -1443,7 +1281,7 @@ export class CourseScene extends Phaser.Scene {
     if (tint) img.setTint(tint);
     this.tileImgs.push(img);
     // Owner, 2026-11-21: ground bumps, for looks only.
-    const t = p.kind === 'top' && panel?.groundBumps !== false ? tileAt(this.course!, p.tile.x, p.tile.y) : null;
+    const t = p.kind === 'top' && getPanel().groundBumps ? tileAt(this.course!, p.tile.x, p.tile.y) : null;
     const lift = t ? groundBump(t) : 0;
     if (lift && t) {
       const depth = bumpTopDepth(this.course!, t);
@@ -1471,7 +1309,7 @@ export class CourseScene extends Phaser.Scene {
     const g = groundAt(this.course!, x, y);
     const p = project(x, y, (g?.h ?? 0) / STEP_HEIGHT);
     const img = this.makeSprite('splash', '0').setPosition(p.x, p.y).setDepth(this.standingDepth(x, y) + 0.3);
-    const entry = manifest.sprites['splash']!;
+    const entry = shared.manifest.sprites['splash']!;
     for (let f = 1; f < 4; f++) this.time.delayedCall(f * 90, () => img.setFrame(frameIndex(entry, String(f))));
     this.time.delayedCall(360, () => img.destroy());
   }
@@ -1494,7 +1332,7 @@ export class CourseScene extends Phaser.Scene {
       l: kb.addKey(K.L),
       shift: kb.addKey(K.SHIFT),
     };
-    kb.on('keydown-G', () => this.cycleDebug());
+    kb.on('keydown-G', () => this.debug.cycle());
     kb.on('keydown-C', () => this.centreOnBall());
     kb.on('keydown-O', () => this.toggleOverview());
     kb.on('keydown-ONE', () => this.switchCourse(0));
@@ -1502,23 +1340,23 @@ export class CourseScene extends Phaser.Scene {
     kb.on('keydown-THREE', () => this.switchCourse(2));
     kb.on('keydown-FOUR', () => this.switchCourse(3));
     kb.on('keydown-FIVE', () => this.switchCourse(4));
-    kb.on('keydown-SIX', () => this.loadGenerated(this.isGenerated ? this.seed : newSeed(), genBudget!));
+    kb.on('keydown-SIX', () => this.loadGenerated(this.isGenerated ? this.seed : newSeed(), gen.budget!));
     // Generated course: [ and ] lower or raise the budget by 2 and make a new course.
-    kb.on('keydown-OPEN_BRACKET', () => this.isGenerated && this.loadGenerated(newSeed(), Math.max(GEN.minBudget, genBudget! - 2)));
-    kb.on('keydown-CLOSED_BRACKET', () => this.isGenerated && this.loadGenerated(newSeed(), Math.min(GEN.maxBudget, genBudget! + 2)));
+    kb.on('keydown-OPEN_BRACKET', () => this.isGenerated && this.loadGenerated(newSeed(), Math.max(GEN.minBudget, gen.budget! - 2)));
+    kb.on('keydown-CLOSED_BRACKET', () => this.isGenerated && this.loadGenerated(newSeed(), Math.min(GEN.maxBudget, gen.budget! + 2)));
     kb.on('keydown-V', () => {
-      if (!viewer) viewer = new SeedViewer({ generate: (seed, budget) => this.loadGenerated(seed, budget), watchBot: () => this.loadGenerated(this.seed, genBudget!, true) });
+      if (!viewer) viewer = new SeedViewer({ generate: (seed, budget) => this.loadGenerated(seed, budget), watchBot: () => this.loadGenerated(this.seed, gen.budget!, true) });
       viewer.toggle();
-      if (viewer.visible && !this.isGenerated) this.loadGenerated(newSeed(), genBudget!);
+      if (viewer.visible && !this.isGenerated) this.loadGenerated(newSeed(), gen.budget!);
       else this.updateViewer();
     });
-    kb.on('keydown-B', () => this.isGenerated && this.loadGenerated(this.seed, genBudget!, !this.watching));
+    kb.on('keydown-B', () => this.isGenerated && this.loadGenerated(this.seed, gen.budget!, !this.watching));
     kb.on('keydown-N', () => this.switchCourse((this.courseIndex + 1) % TEST_COURSES.length));
     // Owner, 2026-11-21: Y lets the bot play this game (and the next ones) until Y again.
     kb.on('keydown-Y', () => {
       const p = getPanel();
       p.setBotPlays(!p.botPlays);
-      this.showMessage(p.botPlays ? 'THE BOT PLAYS. Y: TAKE OVER' : 'YOU PLAY AGAIN', 0x80c8ff);
+      this.hud.showMessage(p.botPlays ? 'THE BOT PLAYS. Y: TAKE OVER' : 'YOU PLAY AGAIN', 0x80c8ff);
     });
     kb.on('keydown-SEVEN', () => this.openRun());
 
@@ -1534,12 +1372,12 @@ export class CourseScene extends Phaser.Scene {
 
   private switchCourse(index: number): void {
     if (index >= TEST_COURSES.length) return;
-    this.scene.restart({ courseIndex: index, debug: this.debugMode });
+    this.scene.restart({ courseIndex: index, debug: this.debug.mode });
   }
 
   /** Start this course again from the beginning, with the same seed. */
   private restartCourse(): void {
-    this.scene.restart({ courseIndex: this.courseIndex, debug: this.debugMode, seed: this.seed, ...(this.isGenerated && { budget: genBudget! }) });
+    this.scene.restart({ courseIndex: this.courseIndex, debug: this.debug.mode, seed: this.seed, ...(this.isGenerated && { budget: gen.budget! }) });
   }
 
   private panBy(dx: number, dy: number): void {
@@ -1577,8 +1415,7 @@ export class CourseScene extends Phaser.Scene {
       for (const o of this.hiddenHud) o.setVisible(false);
       this.viewAt(Math.min(1, VIEW_WIDTH / (b.right - b.left + 16), VIEW_HEIGHT / (b.bottom - b.top + 16)), (b.left + b.right) / 2, (b.top + b.bottom) / 2);
     } else {
-      const margin = 48;
-      cam.setBounds(b.left - margin, b.top - margin, b.right - b.left + margin * 2, b.bottom - b.top + margin * 2);
+      this.setCameraBounds(this.course);
       pixelCamera(cam);
       for (const o of this.hiddenHud) o.setVisible(true);
       this.hiddenHud = [];
@@ -1597,12 +1434,9 @@ export class CourseScene extends Phaser.Scene {
     cam.setScroll(snapPx(this.camX, true), snapPx(this.camY, true));
   }
 
-  // -------------------------------------------------------------------------
-  // The shot
-
-  private makeSprite(spriteId: string, frame = 'idle'): Phaser.GameObjects.Image {
+  makeSprite(spriteId: string, frame = 'idle'): Phaser.GameObjects.Image {
     const id = this.sprite(spriteId);
-    const entry = manifest.sprites[id];
+    const entry = shared.manifest.sprites[id];
     if (!entry) throw new Error(`Sprite "${id}" is not in the asset manifest.`);
     return this.add
       .image(0, 0, id, frameIndex(entry, frame))
@@ -1619,10 +1453,6 @@ export class CourseScene extends Phaser.Scene {
     const ty = Math.floor(y);
     return tileDepth(tx, ty, 'ball') + (x - tx + (y - ty) - 1) * 0.4;
   }
-
-  /** Round 4: the leg ring flashes after a sweep until this time. */
-  private sweepFlashUntil = 0;
-  private spikeMarksShown = 0;
 
   /**
    * Round 4: a point `out` tiles out from the centipede's edge at edge point
@@ -1963,7 +1793,7 @@ export class CourseScene extends Phaser.Scene {
   private crumble(x: number, y: number, z: number, look: string): void {
     this.puffAt(x, y, z);
     const p = project(x, y, z / STEP_HEIGHT);
-    const chip = manifest.sprites['grave-chip'];
+    const chip = shared.manifest.sprites['grave-chip'];
     const kind = look.replace('grave-', '');
     for (let k = 0; k < 6; k++) {
       const img = this.makeSprite('grave-chip', chip?.frames.includes(kind) ? kind : chip?.frames[0]);
@@ -1993,11 +1823,11 @@ export class CourseScene extends Phaser.Scene {
       seen.add(uid);
       let img = this.objectImgs.get(uid);
       if (!img) {
-        img = this.makeSprite(sprite, opts.frame ?? manifest.sprites[sprite]?.frames[0] ?? 'idle');
+        img = this.makeSprite(sprite, opts.frame ?? shared.manifest.sprites[sprite]?.frames[0] ?? 'idle');
         this.objectImgs.set(uid, img);
       }
       const themedId = this.sprite(sprite);
-      const entry = manifest.sprites[themedId]!;
+      const entry = shared.manifest.sprites[themedId]!;
       if (img.texture.key !== themedId || opts.frame) img.setTexture(themedId, frameIndex(entry, opts.frame ?? entry.frames[0]!));
       // Owner, 2026-11-29 (smooth movement): a moving thing (and its parts: shadow, marks, segments)
       // is drawn between its last two steps, as the ball is.
@@ -2059,7 +1889,7 @@ export class CourseScene extends Phaser.Scene {
       const dir = this.dirAnimFor(e);
       // Owner, 2026-12-10 (Stinkpuff v1 art): effect strips over it (the poison wisps), at its foot point, in front of it.
       const fx = this.enemyFx.get(e.uid)?.frames(this.simMs());
-      if (fx) for (const [key, f] of fx) show(`${e.uid}:fx:${key}`, f.art, e.x, e.y, e.z, { frame: manifest.sprites[f.art]?.frames[f.frame] ?? '0', depth: this.standingDepth(e.x, e.y) + 0.01 });
+      if (fx) for (const [key, f] of fx) show(`${e.uid}:fx:${key}`, f.art, e.x, e.y, e.z, { frame: shared.manifest.sprites[f.art]?.frames[f.frame] ?? '0', depth: this.standingDepth(e.x, e.y) + 0.01 });
       // Owner, 2026-12-02: a burrowing enemy with strips (the Mole Cricket); its launch hole marks the takeoff spot until it lands.
       const burrow = this.burrowAnimFor(e);
       const hole = burrow?.hole;
@@ -2068,7 +1898,7 @@ export class CourseScene extends Phaser.Scene {
         // An animated enemy stays until its defeat strip has played once.
         const f = anim?.frame(this.simMs()) ?? burrow?.frame(this.simMs()) ?? dir?.frame(this.simMs());
         if (f) {
-          show(e.uid, f.art, e.x, e.y, e.z, { frame: manifest.sprites[f.art]?.frames[f.frame] ?? '0' });
+          show(e.uid, f.art, e.x, e.y, e.z, { frame: shared.manifest.sprites[f.art]?.frames[f.frame] ?? '0' });
           // Owner, 2026-12-05 (Glowmoth v1): a floating enemy's ground shadow stays while it falls.
           if (floatOf(e) > 0) this.floatShadow(e, show);
         }
@@ -2077,7 +1907,7 @@ export class CourseScene extends Phaser.Scene {
       const bf = burrow?.frame(this.simMs());
       if (e.burrowed && bf) {
         // Buried: the strips carry their own soil (asleep, or the warning once set off); drawn flat like the molehill.
-        show(e.uid, bf.art, e.x, e.y, e.z, { frame: manifest.sprites[bf.art]?.frames[bf.frame] ?? '0', depth: tileDepth(Math.floor(e.x), Math.floor(e.y), 'shadow') });
+        show(e.uid, bf.art, e.x, e.y, e.z, { frame: shared.manifest.sprites[bf.art]?.frames[bf.frame] ?? '0', depth: tileDepth(Math.floor(e.x), Math.floor(e.y), 'shadow') });
         continue;
       }
       if (e.burrowed) {
@@ -2090,17 +1920,17 @@ export class CourseScene extends Phaser.Scene {
       const inner = e.stats.get('innerRadius');
       const near = moving && inner > 0 && e.def.triggers.passBy !== 'none' && Math.hypot(ball.x - e.x, ball.y - e.y) < inner + 0.5;
       // Milestone 8: Gloamhorn shows its open shell; an enemy with an element is tinted (the colour is in the manifest).
-      const open = isBoss(e) && shellIsOpen(this.play, e) && manifest.sprites[e.def.sprite]?.frames.includes(`open${e.phase + 1}`);
+      const open = isBoss(e) && shellIsOpen(this.play, e) && shared.manifest.sprites[e.def.sprite]?.frames.includes(`open${e.phase + 1}`);
       const tint = e.element ? elementTint(e.element) : undefined;
       const af = anim?.frame(this.simMs()) ?? dir?.frame(this.simMs()) ?? bf;
       const sprite = af?.art ?? e.def.sprite;
-      const animFrame = af ? { frame: manifest.sprites[af.art]?.frames[af.frame] ?? 'idle' } : {};
+      const animFrame = af ? { frame: shared.manifest.sprites[af.art]?.frames[af.frame] ?? 'idle' } : {};
       show(e.uid, sprite, e.x, e.y, e.z, { alpha: near && Math.floor(now / 80) % 2 ? 0.45 : 1, ...(isBoss(e) && { frame: `${open ? 'open' : 'phase'}${e.phase + 1}` }), ...animFrame, ...(tint !== undefined && { tint }) });
       if (e.activated) show(`${e.uid}:alert`, 'alert', e.x, e.y, e.z, { lift: 18 + bob, depth: HUD_DEPTH - 10 });
       // A floating Glowmoth casts a shadow on the ground, so its height is easy to read.
       if (floatOf(e) > 0) this.floatShadow(e, show);
       // Statuses: one icon each, side by side above it.
-      const sts = e.statuses.map((st) => STATUSES.get(st.id)?.icon).filter((i): i is string => !!i && !!manifest.sprites[i]);
+      const sts = e.statuses.map((st) => STATUSES.get(st.id)?.icon).filter((i): i is string => !!i && !!shared.manifest.sprites[i]);
       sts.forEach((icon, k) => show(`${e.uid}:st:${icon}`, icon, e.x, e.y, e.z, { lift: 22, dx: (k - (sts.length - 1) / 2) * 11, depth: HUD_DEPTH - 10 }));
       // Rank, traits and carried gear (sheet section 7.0a): a row of small badges above it.
       const badges: string[] = [];
@@ -2109,7 +1939,7 @@ export class CourseScene extends Phaser.Scene {
       for (const t of e.traits) badges.push(`trait-${t}`);
       if (e.gear) badges.push(GEAR.get(e.gear)!.icon);
       // Measured from the ground point (the anchor), so art drawn with room below it (the Mole Cricket's 40 x 32 frames) is not overshot.
-      const lift = isBoss(e) ? 44 : 14 + (manifest.sprites[e.def.sprite]?.anchor[1] ?? 14) - 6;
+      const lift = isBoss(e) ? 44 : 14 + (shared.manifest.sprites[e.def.sprite]?.anchor[1] ?? 14) - 6;
       badges.forEach((b, k) => show(`${e.uid}:b:${b}`, b, e.x, e.y, e.z, { lift: lift + (e.gear && k === badges.length - 1 ? 3 : 0), dx: (k - (badges.length - 1) / 2) * 9, depth: HUD_DEPTH - 11 }));
       // A bug whose front or back matters shows which way it faces.
       if (!isBoss(e) && [...e.guardedSides, ...e.weakSpots].some((sd) => sd === 'front' || sd === 'behind')) {
@@ -2149,7 +1979,7 @@ export class CourseScene extends Phaser.Scene {
       const t = groundAt(c, c.exit.x + 0.5, c.exit.y + 0.5);
       const p = project(c.exit.x + 0.5, c.exit.y + 0.5, (t?.h ?? 0) / STEP_HEIGHT);
       p.y -= this.bumpAt(c.exit.x + 0.5, c.exit.y + 0.5);
-      const entry = manifest.sprites.exit!;
+      const entry = shared.manifest.sprites.exit!;
       this.worldOf.set(this.exitImg, { x: c.exit.x + 0.5, y: c.exit.y + 0.5, z: (t?.h ?? 0) / STEP_HEIGHT / 4 });
       // Owner, 2026-11-26: a locked hatch has its lights off; once open for the ball, the green lights chase round the rim.
       const lit = Math.floor(this.time.now / HATCH.lightMs) % 2 ? 'lit-b' : 'lit-a';
@@ -2158,22 +1988,22 @@ export class CourseScene extends Phaser.Scene {
         .setPosition(Math.round(p.x), Math.round(p.y))
         .setDepth(tileDepth(c.exit.x, c.exit.y, 'exit'));
     }
-    this.drawDebugDynamic();
+    this.debug.drawMoving();
   }
 
-  /** Put the ball and its shadow on screen. Heights in the sim are tiles; the screen uses steps. */
   /**
    * Owner, 2026-11-21: pixels a thing at (x, y), at height z (tiles), is drawn
    * raised because its tile is drawn raised (ground bumps). Fades out as it
    * rises above the ground, so flying things do not jump between tiles.
    */
   private bumpAt(x: number, y: number, z?: number): number {
-    if (panel?.groundBumps === false || !this.course) return 0;
+    if (!getPanel().groundBumps || !this.course) return 0;
     const g = groundAt(this.course, x, y);
     if (!g) return 0;
     return groundBump(g.tile) * Math.max(0, 1 - ((z ?? g.h) - g.h) / 0.25);
   }
 
+  /** Put the ball and its shadow on screen. Heights in the sim are tiles; the screen uses steps. */
   private drawBall(b: BallState): void {
     if (this.hatchDrop) return this.drawHatchDrop();
     const course = this.course!;
@@ -2206,15 +2036,15 @@ export class CourseScene extends Phaser.Scene {
         this.ballImg.setTexture(id, hero.frame);
       } else if (this.play.tornado) {
         id = 'ball-tornado';
-        this.ballImg.setTexture(id, frameIndex(manifest.sprites[id]!, frame.slice(1)));
+        this.ballImg.setTexture(id, frameIndex(shared.manifest.sprites[id]!, frame.slice(1)));
       } else if (standing) {
         id = this.courseWalk(facing[1] === 'l');
-        this.ballImg.setTexture(id, frameIndex(manifest.sprites[id]!, `${facing}-stand`));
+        this.ballImg.setTexture(id, frameIndex(shared.manifest.sprites[id]!, `${facing}-stand`));
       } else {
         id = this.courseBall();
         this.ballImg.setTexture(id, 0);
       }
-      const e = manifest.sprites[id]!;
+      const e = shared.manifest.sprites[id]!;
       this.ballImg.setOrigin(e.anchor[0] / e.frameWidth, e.anchor[1] / e.frameHeight);
     }
     this.worldOf.set(this.ballImg, { x: b.x, y: b.y, z: b.z / STEP_HEIGHT / 4 });
@@ -2254,7 +2084,7 @@ export class CourseScene extends Phaser.Scene {
     return left ? `${walk}-left` : walk;
   }
 
-  private courseBall(): string {
+  courseBall(): string {
     // The loading screen can show before the first course's play exists (a generated test course): use the default hero.
     if (!this.play) return HERO_ANIMS.get(DEFAULT_CHARACTER)?.courseBall ?? CHARACTERS.get(DEFAULT_CHARACTER)!.sprite;
     return this.heroSheet?.courseBall ?? this.play.character.sprite;
@@ -2269,29 +2099,13 @@ export class CourseScene extends Phaser.Scene {
     return `${sy < 0 ? 'u' : 'd'}${sx < 0 ? 'l' : 'r'}`;
   }
 
-  private setupShotInput(): void {
+  /** Restart, continue, the testing panel and the help lines. */
+  private setupPlayKeys(): void {
     const kb = this.input.keyboard!;
     const onKey = (key: string, fn: () => void) => kb.on(`keydown-${key}`, fn);
-    onKey('T', () => {
-      settings.type = settings.type === 'ground' ? 'lofted' : 'ground';
-      this.drawShotHud();
-    });
-    const spin = (which: 'top' | 'side', d: number) => () => {
-      settings[which] = Phaser.Math.Clamp(settings[which] + d, -SPIN_LEVELS, SPIN_LEVELS);
-      this.drawShotHud();
-    };
-    onKey('X', spin('top', 1));
-    onKey('Z', spin('top', -1));
-    onKey('E', spin('side', 1));
-    onKey('Q', spin('side', -1));
-    onKey('P', () => {
-      settings.quickShot = !settings.quickShot;
-      this.cancelCharge();
-      this.drawShotHud();
-    });
     onKey('R', () => {
       if (this.practiceMode) this.scene.restart({ practice: true });
-      else if (this.runMode) this.showMessage('NO RESTARTS IN A RUN', BAD);
+      else if (this.runMode) this.hud.showMessage('NO RESTARTS IN A RUN', BAD);
       else this.restartCourse();
     });
     onKey('ENTER', () => {
@@ -2307,16 +2121,36 @@ export class CourseScene extends Phaser.Scene {
       }
       if (this.play.status === 'won' && this.isGenerated) {
         // Owner, 2026-11-15: the next generated course's budget rises by a random 0 to 4, from the seed.
-        const rng = Rng.fromSeed(`next/${this.seed}/${genBudget}`);
-        const budget = Math.min(GEN.maxBudget, genBudget! + rng.int(GEN.climbMin, GEN.climbMax));
+        const rng = Rng.fromSeed(`next/${this.seed}/${gen.budget}`);
+        const budget = Math.min(GEN.maxBudget, gen.budget! + rng.int(GEN.climbMin, GEN.climbMax));
         this.loadGenerated(seedFrom(rng), budget);
       } else if (this.play.status === 'won') this.switchCourse((this.courseIndex + 1) % TEST_COURSES.length);
       else if (this.play.status === 'lost') this.restartCourse();
     });
-    onKey('U', () => panel?.toggle());
-    onKey('H', () => {
-      settings.help = !settings.help;
-      for (const h of this.helpHud) h.setVisible(settings.help);
+    onKey('U', () => getPanel().toggle());
+    onKey('H', () => this.hud.toggleHelp());
+  }
+
+  /** The keys and mouse buttons that plan and take a shot. */
+  private setupShotInput(): void {
+    const kb = this.input.keyboard!;
+    const onKey = (key: string, fn: () => void) => kb.on(`keydown-${key}`, fn);
+    onKey('T', () => {
+      settings.type = settings.type === 'ground' ? 'lofted' : 'ground';
+      this.hud.drawShotHud();
+    });
+    const spin = (which: 'top' | 'side', d: number) => () => {
+      settings[which] = Phaser.Math.Clamp(settings[which] + d, -SPIN_LEVELS, SPIN_LEVELS);
+      this.hud.drawShotHud();
+    };
+    onKey('X', spin('top', 1));
+    onKey('Z', spin('top', -1));
+    onKey('E', spin('side', 1));
+    onKey('Q', spin('side', -1));
+    onKey('P', () => {
+      settings.quickShot = !settings.quickShot;
+      this.cancelCharge();
+      this.hud.drawShotHud();
     });
     // Space: bounce boost in flight; while aiming, hold to charge and release to shoot (keyboard play).
     onKey('SPACE', () => {
@@ -2329,7 +2163,7 @@ export class CourseScene extends Phaser.Scene {
       this.phase = 'charge';
       this.chargeStart = this.time.now;
       this.power = 0;
-      this.drawShotHud();
+      this.hud.drawShotHud();
     });
     kb.on('keyup-SPACE', () => {
       if (this.phase === 'charge' && canShoot(this.play) && !this.input.activePointer.leftButtonDown()) this.shoot(this.power);
@@ -2359,7 +2193,7 @@ export class CourseScene extends Phaser.Scene {
         this.chargeStart = this.time.now;
         this.power = 0;
       }
-      this.drawShotHud();
+      this.hud.drawShotHud();
     });
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
       if (!p.leftButtonReleased() || !canShoot(this.play)) return;
@@ -2369,7 +2203,7 @@ export class CourseScene extends Phaser.Scene {
         else if (settings.quickShot) this.shoot(this.planPower);
         else this.phase = 'set';
       }
-      if (this.phase !== 'flight') this.drawShotHud();
+      if (this.phase !== 'flight') this.hud.drawShotHud();
     });
   }
 
@@ -2378,15 +2212,15 @@ export class CourseScene extends Phaser.Scene {
     if (this.phase !== 'flight') this.phase = 'plan';
     this.power = 0;
     this.planPower = 0;
-    this.drawShotHud();
+    this.hud.drawShotHud();
   }
 
   /**
    * A release in the top `perfectWindow` of the bar. Quick-shot mode (testing
    * only) uses the same rule on the pull.
    */
-  private isPerfect(power: number): boolean {
-    return power >= 1 - tuning!.perfectWindow;
+  isPerfect(power: number): boolean {
+    return power >= 1 - getTuning().perfectWindow;
   }
 
   private command(power: number) {
@@ -2410,16 +2244,16 @@ export class CourseScene extends Phaser.Scene {
     this.power = cmd.power;
     const shot = takeShot(this.play, cmd);
     this.prevBall = { ...shot.ball };
-    this.boostQueued = false;
-    this.abilityQueued = false;
+    this.clearQueuedKeys();
     this.phase = 'flight';
-    this.messageQueue = [];
-    if (shot.cmd.perfect) this.showMessage('PERFECT!', 0xf8e048);
+    this.hud.messageQueue = [];
+    if (shot.cmd.perfect) this.hud.showMessage('PERFECT!', 0xf8e048);
     this.guide.clear();
-    this.drawShotHud();
+    this.hud.drawShotHud();
   }
 
-  private updateShot(t: Tuning, dt: number): void {
+  /** One frame of the plan: the meter, the pull, or the aiming keys. */
+  private updateAim(t: Tuning, dt: number): void {
     const pointer = this.input.activePointer;
     const ballH = this.play.ball.z / STEP_HEIGHT;
     const k = this.keys;
@@ -2429,7 +2263,7 @@ export class CourseScene extends Phaser.Scene {
       if (m.expired) {
         // Held too long: the meter ran out, so the ball goes anyway, weakly.
         this.shoot(t.autoLaunchPower);
-        this.showMessage('TOO SLOW!', 0xa0a8c0);
+        this.hud.showMessage('TOO SLOW!', 0xa0a8c0);
       } else this.power = m.power;
     } else if (this.phase === 'pull') {
       const zoom = this.cameras.main.zoom;
@@ -2450,102 +2284,163 @@ export class CourseScene extends Phaser.Scene {
         this.phase = 'set';
         this.aim += (turn * (k.shift.isDown ? AIM_TURN_FINE : AIM_TURN) * Math.PI * dt) / 180;
         this.planPower = Phaser.Math.Clamp(this.planPower + pw * PLAN_RATE * dt, t.minPower, 1);
-        this.drawShotHud();
+        this.hud.drawShotHud();
       }
     }
 
-    // The world runs all the time in fixed steps of 1/120 s: things move while you aim.
-    const speed = this.watching ? WATCH_SPEED : 1;
+  }
+
+  /** One frame of play: read the aim, run the simulation, then draw where things are now. */
+  private updateShot(dt: number): void {
+    this.updateAim(getTuning(), dt);
+    this.runSteps(dt);
+
+    // Knocked while aiming (a Trundler, a Lunger, a Snatchwing): drop the plan and watch.
+    if (this.phase !== 'flight' && !canShoot(this.play)) this.knockedWhileAiming();
+    if (this.phase === 'flight' && canShoot(this.play)) {
+      this.endShot();
+    } else if (this.play.status !== 'playing' && !this.hud.endScreen && !this.hatchDrop) {
+      this.endShot();
+    }
+
+    this.drawBetweenSteps(this.accumulator / DT);
+    if (this.phase === 'flight') {
+      if (this.play.shot) this.followBall(dt);
+    } else this.drawGuide(this.watching ? this.replayPreview() : this.planPreview());
+    this.hud.drawMeter();
+  }
+
+  /** The world runs all the time in fixed steps of 1/120 s: things move while you aim. */
+  private runSteps(dt: number): void {
+    const speed = this.replaySpeed;
     this.accumulator = Math.min(this.accumulator + dt * speed, 0.25 * speed);
     while (this.accumulator >= DT && this.play.status === 'playing') {
       // Round 2a (owner, 2026-11-21): picked-up food asks "eat now or stash it?" and the world waits.
       if (this.play.foodPending.length) {
         this.accumulator = 0;
-        this.showFoodPrompt();
+        this.hud.showFoodPrompt();
         break;
       }
-      // Bot replay (B key): take its next shot on exactly the clock step it took it.
-      const move = this.watching && canShoot(this.play) ? this.botMoves[this.botNext] : undefined;
-      if (move) {
-        if (move.clock !== this.play.clock) {
-          this.watching = false;
-          this.showMessage('BOT REPLAY OUT OF STEP', BAD);
-        } else {
-          // Show the shot it chose first; the world waits meanwhile, so the replay stays in step.
-          if (!this.botAt) this.botAt = this.time.now + WATCH_PREVIEW / speed;
-          if (this.time.now < this.botAt) {
-            this.accumulator = 0;
-            break;
-          }
-          this.botAt = 0;
-          this.botNext++;
-          this.fire(move.cmd);
-        }
+      // Bot replay (B key): the world waits while the next shot is shown.
+      if (this.replayHolds()) {
+        this.accumulator = 0;
+        break;
       }
-      // Owner, 2026-11-29 (smooth movement): remember the state before the LAST step; drawing goes
-      // between it and the newest by the time left over (standard interpolation). Taking the state
-      // before the first step made the lag change with how many steps a frame took, a visible jitter.
-      this.prevBall = { ...ballNow(this.play) };
-      this.prevObj = this.objectSnapshot();
-      // Tornado and Gyre steer with Left/Right; Drift moves in screen directions with the arrows or W A S D (round 2b).
-      const lr = (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0);
-      const ud = (k.down.isDown || k.s.isDown ? 1 : 0) - (k.up.isDown || k.w.isDown ? 1 : 0);
-      const steer = this.play.tornado || this.play.steering?.kind === 'gyre' ? lr : 0;
-      const drift = this.play.steering?.kind === 'drift' && (lr || ud) ? { x: lr, y: ud } : undefined;
-      const input = { ...(this.boostQueued && { boost: true }), ...(this.abilityQueued && { ability: true }), ...(steer && { steer }), ...(drift && { move: drift }) };
-      this.boostQueued = false;
-      this.abilityQueued = false;
+      this.rememberStep();
+      const input = this.takeInput();
       const shot = this.play.shot;
       const evBefore = shot?.events.length ?? 0;
       tick(this.play, input);
-      if (shot) {
-        for (const e of shot.events.slice(evBefore)) {
-          if ((e.kind === 'bounce' && e.boosted) || e.kind === 'railBoost' || (e.kind === 'splash' && e.boosted)) this.showMessage('BOOST!', 0xf8e048);
-          if (e.kind === 'splash') {
-            this.splash(e.x, e.y);
-            if (e.skip && !e.boosted) this.showMessage('SKIP!', 0x80c8ff);
-          }
-        }
-      }
+      if (shot) this.showShotEvents(shot.events.slice(evBefore));
       this.showEvents(drainLog(this.play));
       this.accumulator -= DT;
     }
+  }
 
-    // Knocked while aiming (a Trundler, a Lunger, a Snatchwing): drop the plan and watch.
-    if (this.phase !== 'flight' && !canShoot(this.play)) {
-      this.phase = 'flight';
-      this.power = 0;
-      this.planPower = 0;
-      this.guide.clear();
-      this.drawShotHud();
-    }
-    if (this.phase === 'flight' && canShoot(this.play)) {
-      this.endShot();
-    } else if (this.play.status !== 'playing' && !this.endScreen && !this.hatchDrop) {
-      this.endShot();
-    }
+  /** How many times real speed the world runs at. */
+  private get replaySpeed(): number {
+    return this.watching ? WATCH_SPEED : 1;
+  }
 
+  /**
+   * Before each step: take the replay's next shot on exactly the clock step it
+   * was taken on. True while the world must wait, showing the shot first.
+   */
+  private replayHolds(): boolean {
+    const move = this.watching && canShoot(this.play) ? this.botMoves[this.botNext] : undefined;
+    if (!move) return false;
+    if (move.clock !== this.play.clock) {
+      this.watching = false;
+      this.hud.showMessage('BOT REPLAY OUT OF STEP', BAD);
+      return false;
+    }
+    // Show the shot it chose first; the world waits meanwhile, so the replay stays in step.
+    if (!this.botAt) this.botAt = this.time.now + WATCH_PREVIEW / WATCH_SPEED;
+    if (this.time.now < this.botAt) return true;
+    this.botAt = 0;
+    this.botNext++;
+    this.fire(move.cmd);
+    return false;
+  }
+
+  /** The aim guide for the shot about to be replayed (null: none is waiting). */
+  private replayPreview(): Preview | null {
+    const next = this.botAt ? this.botMoves[this.botNext] : undefined;
+    return next ? previewShot(this.play, next.cmd) : null;
+  }
+
+  /** Start the recorded game, if one was asked for (`watching`). Null: this course has none. */
+  private startReplay(moves: readonly BotMove[] | null): void {
+    this.botMoves = this.watching && moves ? moves : [];
+    this.botNext = 0;
+    this.botAt = 0;
+    if (this.watching) this.hud.showMessage(moves ? 'WATCHING THE BOT' : 'NO BOT GAME TO WATCH', 0x80c8ff);
+    if (!moves) this.watching = false;
+  }
+
+  /**
+   * Owner, 2026-11-29 (smooth movement): remember the state before the LAST step; drawing goes
+   * between it and the newest by the time left over (standard interpolation). Taking the state
+   * before the first step made the lag change with how many steps a frame took, a visible jitter.
+   */
+  private rememberStep(): void {
+    this.prevBall = { ...ballNow(this.play) };
+    this.prevObj = this.objectSnapshot();
+  }
+
+  /** What the player asks of the next step: boost, ability and steering. */
+  private takeInput(): TickInput {
+    const k = this.keys;
+    // Tornado and Gyre steer with Left/Right; Drift moves in screen directions with the arrows or W A S D (round 2b).
+    const lr = (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0);
+    const ud = (k.down.isDown || k.s.isDown ? 1 : 0) - (k.up.isDown || k.w.isDown ? 1 : 0);
+    const steer = this.play.tornado || this.play.steering?.kind === 'gyre' ? lr : 0;
+    const drift = this.play.steering?.kind === 'drift' && (lr || ud) ? { x: lr, y: ud } : undefined;
+    const input = { ...(this.boostQueued && { boost: true }), ...(this.abilityQueued && { ability: true }), ...(steer && { steer }), ...(drift && { move: drift }) };
+    this.clearQueuedKeys();
+    return input;
+  }
+
+  /** What happened to the ball during a step of its shot: boosts and splashes. */
+  private showShotEvents(events: readonly ShotEvent[]): void {
+    for (const e of events) {
+      if ((e.kind === 'bounce' && e.boosted) || e.kind === 'railBoost' || (e.kind === 'splash' && e.boosted)) this.hud.showMessage('BOOST!', 0xf8e048);
+      if (e.kind === 'splash') {
+        this.splash(e.x, e.y);
+        if (e.skip && !e.boosted) this.hud.showMessage('SKIP!', 0x80c8ff);
+      }
+    }
+  }
+
+  private knockedWhileAiming(): void {
+    this.phase = 'flight';
+    this.power = 0;
+    this.planPower = 0;
+    this.guide.clear();
+    this.hud.drawShotHud();
+  }
+
+  /** Draw the ball (and note how far to draw everything else) `alpha` of the way from the last step to the newest. */
+  private drawBetweenSteps(alpha: number): void {
     const now = ballNow(this.play);
     const a = this.prevBall && Math.hypot(this.prevBall.x - now.x, this.prevBall.y - now.y) < 0.5 ? this.prevBall : now;
-    const alpha = this.accumulator / DT;
     this.lerpAlpha = alpha;
     const lerp = (p: number, q: number) => p + (q - p) * alpha;
     this.ballDrawn = { ...now, x: lerp(a.x, now.x), y: lerp(a.y, now.y), z: lerp(a.z, now.z) };
     this.drawBall(this.ballDrawn);
+  }
 
-    if (this.phase === 'flight') {
-      if (this.play.shot) {
-        // Camera follows the ball.
-        this.camX += (this.ballScreen.x - VIEW_WIDTH / 2 - this.camX) * Math.min(1, dt * 6);
-        this.camY += (this.ballScreen.y - VIEW_HEIGHT / 2 - this.camY) * Math.min(1, dt * 6);
-        this.applyCamera();
-      }
-    } else if (this.watching) {
-      const next = this.botAt ? this.botMoves[this.botNext] : undefined;
-      this.drawGuide(next ? previewShot(this.play, next.cmd) : null);
-    } else if (this.phase === 'plan' || this.planPower <= 0) this.drawGuide(null);
-    else this.drawGuide(previewShot(this.play, this.command(Math.max(t.minPower, this.planPower))));
-    this.drawMeter();
+  /** The camera follows the ball in flight. */
+  private followBall(dt: number): void {
+    this.camX += (this.ballScreen.x - VIEW_WIDTH / 2 - this.camX) * Math.min(1, dt * 6);
+    this.camY += (this.ballScreen.y - VIEW_HEIGHT / 2 - this.camY) * Math.min(1, dt * 6);
+    this.applyCamera();
+  }
+
+  /** The aim guide for the player's plan (null: nothing planned yet). */
+  private planPreview(): Preview | null {
+    if (this.phase === 'plan' || this.planPower <= 0) return null;
+    return previewShot(this.play, this.command(Math.max(getTuning().minPower, this.planPower)));
   }
 
   /** The simulation finished the shot (and any turns after it). Show the result. */
@@ -2555,17 +2450,22 @@ export class CourseScene extends Phaser.Scene {
     settings.side = 0;
     this.showEvents(drainLog(this.play));
     this.prevBall = null;
+    this.newPlan();
+    this.drawBall(this.play.ball);
+    if (this.play.status === 'playing') this.centreOnBall();
+    this.hud.drawShotHud();
+    if (this.play.status !== 'playing') {
+      if (this.startHatchDrop()) return;
+      this.hud.showEndScreen();
+    }
+  }
+
+  /** Back to the start of the shot: no plan, no guide. */
+  private newPlan(): void {
     this.phase = 'plan';
     this.power = 0;
     this.planPower = 0;
     this.guide.clear();
-    this.drawBall(this.play.ball);
-    if (this.play.status === 'playing') this.centreOnBall();
-    this.drawShotHud();
-    if (this.play.status !== 'playing') {
-      if (this.startHatchDrop()) return;
-      this.showEndScreen();
-    }
   }
 
   /** The middle of the exit hatch on screen. */
@@ -2591,9 +2491,9 @@ export class CourseScene extends Phaser.Scene {
     this.reportRun();
     this.hatchDrop = { start: this.time.now, from: { ...this.ballScreen }, done: false };
     this.time.delayedCall(HATCH.jumpMs + HATCH.hangMs + HATCH.dropMs + HATCH.closeMs, () => {
-      if (!this.hatchDrop || this.endScreen) return;
+      if (!this.hatchDrop || this.hud.endScreen) return;
       this.hatchDrop.done = true;
-      this.showEndScreen();
+      this.hud.showEndScreen();
     });
     return true;
   }
@@ -2644,7 +2544,7 @@ export class CourseScene extends Phaser.Scene {
     }
     const frame = curled ? 'drop-ball' : 'drop-stand';
     const id = curled ? this.courseBall() : this.courseWalk(false);
-    const e = manifest.sprites[id]!;
+    const e = shared.manifest.sprites[id]!;
     if (frame !== this.ballFrame) {
       this.ballFrame = frame;
       this.ballImg.setTexture(id, curled ? 0 : frameIndex(e, 'dr-stand'));
@@ -2661,14 +2561,14 @@ export class CourseScene extends Phaser.Scene {
   }
 
   /** Turn what the rules report into short messages. */
-  private showEvents(events: readonly PlayEvent[]): void {
+  showEvents(events: readonly PlayEvent[]): void {
     for (const e of events) {
       switch (e.kind) {
         case 'star':
-          this.queueMessage(`+1 STAR  ${this.play.meter}/${this.play.quota}`, STAR_FILL);
+          this.hud.queueMessage(`+1 STAR  ${this.play.meter}/${this.play.quota}`, STAR_FILL);
           break;
         case 'exitOpen':
-          this.queueMessage('QUOTA MET! THE EXIT IS OPEN', GOOD);
+          this.hud.queueMessage('QUOTA MET! THE EXIT IS OPEN', GOOD);
           break;
         case 'knocked':
           this.lateBite();
@@ -2686,192 +2586,192 @@ export class CourseScene extends Phaser.Scene {
           if (defeat?.fx) this.fxFor(e.enemy).play('defeat', defeat, this.simMs());
           this.burrowAnims.get(e.enemy)?.defeat(this.simMs());
           this.dirAnims.get(e.enemy)?.defeat(this.simMs());
-          this.queueMessage(`${OBJECTS.get(e.enemy.split('#')[0]!)?.name ?? 'ENEMY'} DEFEATED!`, GOOD);
+          this.hud.queueMessage(`${OBJECTS.get(e.enemy.split('#')[0]!)?.name ?? 'ENEMY'} DEFEATED!`, GOOD);
           break;
         }
         case 'heart':
-          this.queueMessage('+1 HEALTH', GOOD);
+          this.hud.queueMessage('+1 HEALTH', GOOD);
           break;
         case 'shotOrb':
-          this.queueMessage('+1 SHOT', GOOD);
+          this.hud.queueMessage('+1 SHOT', GOOD);
           break;
         case 'damage': {
           if (e.cause === 'bite') this.biteAnim(e);
           // Owner, 2026-11-26: hurt while standing still, Rollo is knocked into a ball, then stands up again.
           if (!this.play.shot) this.curlUntil = this.time.now + CURL_MS;
           const what = { spikes: 'SPIKES', sunk: 'SANK', out: 'OUT OF BOUNDS', enemy: 'OUCH', seed: 'HIT BY A SEED', grab: 'SNATCHED', slam: 'SLAMMED', burn: 'BURNING', blast: 'BLAST', charge: 'CHARGED', bite: 'BITTEN', ring: 'SOLDIER ANTS', quill: 'SPIKED', sweep: 'SWEPT BY THE LEGS', burst: 'THE HEAD BURST UP' }[e.cause];
-          this.queueMessage(`${what}! -${e.amount} HEALTH`, BAD);
+          this.hud.queueMessage(`${what}! -${e.amount} HEALTH`, BAD);
           break;
         }
         case 'activated':
-          this.queueMessage(`${this.nameOf(e.enemy)} WAKES UP!`, GUIDE_WARN);
+          this.hud.queueMessage(`${this.nameOf(e.enemy)} WAKES UP!`, GUIDE_WARN);
           break;
         case 'flagDown':
-          this.queueMessage('GRAVESTONE SMASHED! -1 STAR', BAD);
+          this.hud.queueMessage('GRAVESTONE SMASHED! -1 STAR', BAD);
           break;
         case 'flagUp':
-          this.queueMessage('GRAVESTONE REBUILT! +1 STAR', STAR_FILL);
+          this.hud.queueMessage('GRAVESTONE REBUILT! +1 STAR', STAR_FILL);
           break;
         case 'abilityGained':
-          if (e.wild) this.wildUntil = this.time.now + 1000;
-          this.queueMessage(`${e.wild ? 'WILD! ' : ''}GOT ${ABILITIES.get(e.ability)?.name.toUpperCase() ?? e.ability}! F TO USE`, 0x80c8ff);
+          if (e.wild) this.hud.wildUntil = this.time.now + 1000;
+          this.hud.queueMessage(`${e.wild ? 'WILD! ' : ''}GOT ${ABILITIES.get(e.ability)?.name.toUpperCase() ?? e.ability}! F TO USE`, 0x80c8ff);
           break;
         case 'abilityUsed':
-          this.showMessage(`${ABILITIES.get(e.ability)?.name.toUpperCase() ?? ''}!`, 0x80c8ff);
+          this.hud.showMessage(`${ABILITIES.get(e.ability)?.name.toUpperCase() ?? ''}!`, 0x80c8ff);
           break;
         case 'stunned':
-          this.queueMessage(e.target === 'ball' ? 'STUNNED! -1 SHOT' : `${this.nameOf(e.target)} STUNNED`, 0xf8e048);
+          this.hud.queueMessage(e.target === 'ball' ? 'STUNNED! -1 SHOT' : `${this.nameOf(e.target)} STUNNED`, 0xf8e048);
           break;
         case 'break':
-          this.queueMessage(e.wild ? 'CRATE BROKEN! A WILD!' : 'CRATE BROKEN!', GOOD);
+          this.hud.queueMessage(e.wild ? 'CRATE BROKEN! A WILD!' : 'CRATE BROKEN!', GOOD);
           break;
         case 'rumble':
-          this.showMessage('THE GROUND RUMBLES...', GUIDE_WARN);
+          this.hud.showMessage('THE GROUND RUMBLES...', GUIDE_WARN);
           break;
         case 'surface':
           this.surfaceAnim(e.enemy);
-          this.queueMessage('A MOLE!', GUIDE_WARN);
+          this.hud.queueMessage('A MOLE!', GUIDE_WARN);
           break;
         case 'grab':
-          if (e.target === 'ball') this.showMessage('SNATCHED!', 0xf8f040);
+          if (e.target === 'ball') this.hud.showMessage('SNATCHED!', 0xf8f040);
           break;
         case 'enemyTurn':
           break;
         case 'returned':
-          this.queueMessage('BACK TO LAST SPOT', 0x80c8ff);
+          this.hud.queueMessage('BACK TO LAST SPOT', 0x80c8ff);
           break;
         case 'abilityLost':
-          this.queueMessage(`FELL OFF: ${(ABILITIES.get(e.ability)?.name ?? 'ABILITY').toUpperCase()} LOST`, BAD);
-          this.drawStatusHud();
+          this.hud.queueMessage(`FELL OFF: ${(ABILITIES.get(e.ability)?.name ?? 'ABILITY').toUpperCase()} LOST`, BAD);
+          this.hud.drawStatusHud();
           break;
         case 'bonusShot':
-          this.queueMessage('+1 SHOT', GOOD);
+          this.hud.queueMessage('+1 SHOT', GOOD);
           break;
         case 'gearEquipped': {
           const name = GEAR.get(e.item)?.name.toUpperCase() ?? e.item;
-          this.queueMessage(e.dropped ? `GOT ${name}! (${GEAR.get(e.dropped)?.name.toUpperCase()} LEFT ON THE GROUND)` : `GOT ${name}!`, GOOD);
+          this.hud.queueMessage(e.dropped ? `GOT ${name}! (${GEAR.get(e.dropped)?.name.toUpperCase()} LEFT ON THE GROUND)` : `GOT ${name}!`, GOOD);
           break;
         }
         case 'shielded':
-          this.queueMessage(`${GEAR.get(e.item)?.name.toUpperCase() ?? 'ARMOUR'}: DAMAGE IGNORED`, 0x80c8ff);
+          this.hud.queueMessage(`${GEAR.get(e.item)?.name.toUpperCase() ?? 'ARMOUR'}: DAMAGE IGNORED`, 0x80c8ff);
           break;
         case 'resisted':
           if (e.cause === 'bite') this.biteAnim(e);
-          this.queueMessage(`${GEAR.get(e.item)?.name.toUpperCase() ?? 'ARMOUR'}: NO DAMAGE`, 0x80c8ff);
+          this.hud.queueMessage(`${GEAR.get(e.item)?.name.toUpperCase() ?? 'ARMOUR'}: NO DAMAGE`, 0x80c8ff);
           break;
         case 'thorns':
-          this.queueMessage(`HIT BACK! ${this.nameOf(e.enemy)} TAKES ${e.damage}`, GOOD);
+          this.hud.queueMessage(`HIT BACK! ${this.nameOf(e.enemy)} TAKES ${e.damage}`, GOOD);
           break;
         case 'phoenix':
-          this.queueMessage(`PHOENIX PLATE! BACK TO ${e.health} HEALTH. IT CRUMBLES`, 0xf8a020);
+          this.hud.queueMessage(`PHOENIX PLATE! BACK TO ${e.health} HEALTH. IT CRUMBLES`, 0xf8a020);
           break;
         case 'status': {
           // Milestone 8: statuses on the ball, and the new ones on enemies.
           const word = { burning: 'BURNING', poisoned: 'POISONED', chilled: 'CHILLED' }[e.status] ?? e.status.toUpperCase();
           const what = e.target === 'ball' ? `YOU ARE ${word}` : `${this.nameOf(e.target)} IS ${word}`;
           const hint = e.target === 'ball' ? { burning: ': -1 HEALTH EACH SHOT. WATER PUTS IT OUT', poisoned: ': HIT DAMAGE -1', chilled: ': YOU SLIDE AS IF ON ICE' }[e.status] ?? '' : '';
-          this.queueMessage(`${what}${hint}`, e.target === 'ball' ? BAD : 0xf8a020);
+          this.hud.queueMessage(`${what}${hint}`, e.target === 'ball' ? BAD : 0xf8a020);
           break;
         }
         case 'statusEnd':
-          if (e.target === 'ball' && e.status === 'burning' && this.play.ballStatuses.length === 0) this.queueMessage('THE BURN IS OUT', GOOD);
+          if (e.target === 'ball' && e.status === 'burning' && this.play.ballStatuses.length === 0) this.hud.queueMessage('THE BURN IS OUT', GOOD);
           break;
         case 'fuse':
-          this.showMessage('IT IS GOING TO BLOW!', FUSE_RING);
+          this.hud.showMessage('IT IS GOING TO BLOW!', FUSE_RING);
           break;
         case 'blast':
-          this.showMessage('BOOM!', FUSE_RING);
+          this.hud.showMessage('BOOM!', FUSE_RING);
           break;
         case 'split':
-          this.queueMessage('IT SPLIT IN TWO!', GUIDE_WARN);
+          this.hud.queueMessage('IT SPLIT IN TWO!', GUIDE_WARN);
           break;
         case 'regen':
-          this.queueMessage(`${this.nameOf(e.enemy)} HEALS 1`, GUIDE_WARN);
+          this.hud.queueMessage(`${this.nameOf(e.enemy)} HEALS 1`, GUIDE_WARN);
           break;
         case 'gearDrop':
-          this.queueMessage(`IT DROPPED ${GEAR.get(e.item)?.name.toUpperCase() ?? 'GEAR'}!`, GOOD);
+          this.hud.queueMessage(`IT DROPPED ${GEAR.get(e.item)?.name.toUpperCase() ?? 'GEAR'}!`, GOOD);
           break;
         case 'freeze':
           break;
         case 'melt':
-          this.queueMessage('THE ICE MELTS', GUIDE_WARN);
+          this.hud.queueMessage('THE ICE MELTS', GUIDE_WARN);
           break;
         case 'staticZap':
           break;
         case 'windup':
-          this.queueMessage(`${this.nameOf(e.enemy)} IS GOING TO CHARGE! (ARROW)`, GUIDE_WARN);
+          this.hud.queueMessage(`${this.nameOf(e.enemy)} IS GOING TO CHARGE! (ARROW)`, GUIDE_WARN);
           break;
         case 'shellOpen':
-          this.queueMessage('ITS SHELL IS OPEN! HIT ITS BACK', GOOD);
+          this.hud.queueMessage('ITS SHELL IS OPEN! HIT ITS BACK', GOOD);
           break;
         case 'ringMark':
-          this.queueMessage('SOLDIER ANTS ARE COMING! (PURPLE RING)', GUIDE_WARN);
+          this.hud.queueMessage('SOLDIER ANTS ARE COMING! (PURPLE RING)', GUIDE_WARN);
           break;
         case 'puff':
           this.puffAnim(e.enemy);
-          if (e.hit) this.showMessage('STINK!', PUFF_RING);
+          if (e.hit) this.hud.showMessage('STINK!', PUFF_RING);
           break;
         case 'statusDamage':
           if (e.damage > 0) this.hurtAnim(e.enemy);
-          this.queueMessage(`${this.nameOf(e.enemy)} BURNS: -${e.damage}`, 0xf8a020);
+          this.hud.queueMessage(`${this.nameOf(e.enemy)} BURNS: -${e.damage}`, 0xf8a020);
           break;
         case 'chainZap':
-          this.queueMessage(`ZAP! ${this.nameOf(e.enemy)} -1`, 0xf8f040);
+          this.hud.queueMessage(`ZAP! ${this.nameOf(e.enemy)} -1`, 0xf8f040);
           break;
         case 'burst':
-          this.queueMessage('FIRE BURST!', 0xf8a020);
+          this.hud.queueMessage('FIRE BURST!', 0xf8a020);
           break;
         case 'healed':
-          this.queueMessage(`+${e.amount} HEALTH (${GEAR.get(e.item)?.name.toUpperCase() ?? 'GEAR'})`, GOOD);
+          this.hud.queueMessage(`+${e.amount} HEALTH (${GEAR.get(e.item)?.name.toUpperCase() ?? 'GEAR'})`, GOOD);
           break;
         case 'echo':
-          this.queueMessage('ECHO! THAT HIT COUNTS TWICE', 0xa080f0);
+          this.hud.queueMessage('ECHO! THAT HIT COUNTS TWICE', 0xa080f0);
           break;
         // Milestone 7.
         case 'roll':
           this.spinWheel(e);
           break;
         case 'blueStar':
-          this.queueMessage('+1 BLUE STAR! (CARRIED: DEPOSIT IT AT A TOWN)', 0x80c8ff);
+          this.hud.queueMessage('+1 BLUE STAR! (CARRIED: DEPOSIT IT AT A TOWN)', 0x80c8ff);
           break;
         case 'acorn':
-          this.queueMessage(`${(ACORNS.get(e.item)?.name ?? 'ACORN').toUpperCase()}: +${e.slices} WHEEL SLICES THIS COURSE`, 0xf8d030);
+          this.hud.queueMessage(`${(ACORNS.get(e.item)?.name ?? 'ACORN').toUpperCase()}: +${e.slices} WHEEL SLICES THIS COURSE`, 0xf8d030);
           break;
         case 'foodFound':
           // The eat-or-stash card opens from the update loop (the world waits for the answer).
           break;
         case 'foodEaten':
-          this.queueMessage(
+          this.hud.queueMessage(
             e.auto ? `BAG FULL: ATE THE ${(FOODS.get(e.item)?.name ?? 'FOOD').toUpperCase()} NOW` : `ATE THE ${(FOODS.get(e.item)?.name ?? 'FOOD').toUpperCase()}`,
             0xf8d030,
           );
           break;
         case 'gateSpikes':
-          this.queueMessage('OUCH! THE GATE IS SPIKED ON TOP', BAD);
+          this.hud.queueMessage('OUCH! THE GATE IS SPIKED ON TOP', BAD);
           break;
         case 'switchOn':
-          this.queueMessage('SWITCH ON!', GOOD);
+          this.hud.queueMessage('SWITCH ON!', GOOD);
           break;
         case 'bridgeDown':
           this.redrawGround();
-          this.queueMessage('THE BRIDGE COMES DOWN', GOOD);
+          this.hud.queueMessage('THE BRIDGE COMES DOWN', GOOD);
           break;
         case 'foodStashed':
-          this.queueMessage(`${(FOODS.get(e.item)?.name ?? 'FOOD').toUpperCase()} STASHED IN YOUR BAG`, 0xf8d030);
+          this.hud.queueMessage(`${(FOODS.get(e.item)?.name ?? 'FOOD').toUpperCase()} STASHED IN YOUR BAG`, 0xf8d030);
           break;
         case 'slamMark':
-          this.queueMessage('THE WARDEN WINDS UP: GET OUT OF THE RING!', BAD);
+          this.hud.queueMessage('THE WARDEN WINDS UP: GET OUT OF THE RING!', BAD);
           break;
         case 'slam':
-          if (!e.hit) this.queueMessage('SLAM! MISSED YOU', GOOD);
+          if (!e.hit) this.hud.queueMessage('SLAM! MISSED YOU', GOOD);
           this.cameras.main.shake(180, 0.006);
           break;
         case 'summon':
-          this.queueMessage(`${this.nameOf(e.boss)} CALLS A ${this.nameOf(e.enemy)}!`, GUIDE_WARN);
+          this.hud.queueMessage(`${this.nameOf(e.boss)} CALLS A ${this.nameOf(e.enemy)}!`, GUIDE_WARN);
           break;
         case 'phase':
-          if (this.play.enemies.find((x) => x.uid === e.enemy)?.coil) this.queueMessage(`PLATES FALL OFF: MORE WEAK SPOTS! PHASE ${e.phase + 1}`, 0xf8e048);
-          else this.queueMessage(`${this.nameOf(e.enemy)} SHEDS A PLATE! PHASE ${e.phase + 1}`, 0xf8e048);
+          if (this.play.enemies.find((x) => x.uid === e.enemy)?.coil) this.hud.queueMessage(`PLATES FALL OFF: MORE WEAK SPOTS! PHASE ${e.phase + 1}`, 0xf8e048);
+          else this.hud.queueMessage(`${this.nameOf(e.enemy)} SHEDS A PLATE! PHASE ${e.phase + 1}`, 0xf8e048);
           break;
         // Round 4: the centipede.
         case 'hit': {
@@ -2879,25 +2779,25 @@ export class CourseScene extends Phaser.Scene {
           if (e.damage > 0) this.hurtAnim(e.enemy);
           const boss = this.play.enemies.find((x) => x.uid === e.enemy);
           if (!boss?.coil) break;
-          if (e.blocked) this.showMessage('CLANK! ARMOUR. HIT THE PALE SEGMENTS', UI_DIM, 900);
-          else if (e.damage > 0) this.queueMessage(`HIT! -${e.damage}`, GOOD);
+          if (e.blocked) this.hud.showMessage('CLANK! ARMOUR. HIT THE PALE SEGMENTS', UI_DIM, 900);
+          else if (e.damage > 0) this.hud.queueMessage(`HIT! -${e.damage}`, GOOD);
           break;
         }
         case 'spikeMark':
-          if (this.spikeMarksShown++ < 2) this.queueMessage('SPIKES NEXT TURN: GET OFF THE RED LINES!', GUIDE_WARN);
+          if (this.spikeMarksShown++ < 2) this.hud.queueMessage('SPIKES NEXT TURN: GET OFF THE RED LINES!', GUIDE_WARN);
           break;
         case 'spike':
           this.flySpike(e.line);
           break;
         case 'quillHit':
-          this.showMessage('OUCH! A STUCK SPIKE', BAD, 900);
+          this.hud.showMessage('OUCH! A STUCK SPIKE', BAD, 900);
           break;
         case 'scab':
-          this.queueMessage('THAT SPOT SCABS OVER FOR 2 TURNS: FIND ANOTHER', GUIDE_WARN);
+          this.hud.queueMessage('THAT SPOT SCABS OVER FOR 2 TURNS: FIND ANOTHER', GUIDE_WARN);
           break;
         case 'tighten':
           this.cameras.main.shake(500, 0.01);
-          this.queueMessage('THE COIL TIGHTENS! THE WALLS CLOSE IN', BAD, 2600);
+          this.hud.queueMessage('THE COIL TIGHTENS! THE WALLS CLOSE IN', BAD, 2600);
           break;
         case 'sweep':
           this.sweepFlashUntil = this.time.now + 500;
@@ -2905,17 +2805,17 @@ export class CourseScene extends Phaser.Scene {
           break;
         case 'crushed':
           this.puff(e.enemy);
-          this.queueMessage(`${this.nameOf(e.enemy)} WAS CRUSHED!`, GOOD);
+          this.hud.queueMessage(`${this.nameOf(e.enemy)} WAS CRUSHED!`, GOOD);
           break;
         case 'headMark':
-          this.queueMessage('THE GROUND RUMBLES: GET OUT OF THE RED RING!', BAD);
+          this.hud.queueMessage('THE GROUND RUMBLES: GET OUT OF THE RED RING!', BAD);
           break;
         case 'headUp':
           this.cameras.main.shake(260, 0.008);
-          this.queueMessage('THE HEAD IS UP! HIT IT FOR DOUBLE DAMAGE', GOOD);
+          this.hud.queueMessage('THE HEAD IS UP! HIT IT FOR DOUBLE DAMAGE', GOOD);
           break;
         case 'headDown':
-          this.queueMessage('THE HEAD SINKS BACK DOWN', UI_DIM);
+          this.hud.queueMessage('THE HEAD SINKS BACK DOWN', UI_DIM);
           break;
         case 'plates':
           this.dropPlates(e.enemy, e.segments);
@@ -2924,10 +2824,10 @@ export class CourseScene extends Phaser.Scene {
           this.puff(e.enemy);
           break;
         case 'underwater':
-          this.queueMessage('UNDER WATER: NEXT SHOT IS WEAKER', 0x80c8ff);
+          this.hud.queueMessage('UNDER WATER: NEXT SHOT IS WEAKER', 0x80c8ff);
           break;
         case 'recover':
-          this.queueMessage(this.play.napsUsed >= this.play.stats.get('naps') ? 'OUT OF SHOTS: NAP. SHOTS REFILLED. THAT WAS YOUR LAST NAP' : 'OUT OF SHOTS: NAP. SHOTS REFILLED', 0x80c8ff);
+          this.hud.queueMessage(this.play.napsUsed >= this.play.stats.get('naps') ? 'OUT OF SHOTS: NAP. SHOTS REFILLED. THAT WAS YOUR LAST NAP' : 'OUT OF SHOTS: NAP. SHOTS REFILLED', 0x80c8ff);
           break;
         default:
           break;
@@ -2939,11 +2839,6 @@ export class CourseScene extends Phaser.Scene {
     const e = this.play.enemies.find((x) => x.uid === uid);
     return (e?.def.name ?? OBJECTS.get(uid.replace(/^summon:/, '').split('#')[0]!)?.name ?? 'ENEMY').toUpperCase();
   }
-
-  // -------------------------------------------------------------------------
-  // Success wheels (owner, 2026-11-17): the simulation has already decided; this only shows the spin.
-
-  private wheels: { c: Phaser.GameObjects.Container; hand: Phaser.GameObjects.Graphics; from: number; to: number; start: number; done: boolean; success: boolean; label: Phaser.GameObjects.Container }[] = [];
 
   private spinWheel(e: Extract<PlayEvent, { kind: 'roll' }>): void {
     const n = e.size;
@@ -2969,7 +2864,7 @@ export class CourseScene extends Phaser.Scene {
     const hand = this.add.graphics();
     c.add(hand);
     const word = ({ burn: 'BURN', poison: 'POISON', stun: 'STUN', zap: 'ZAP', heal: 'HEAL', knock: 'KNOCK', echo: 'ECHO' } as const)[e.effect];
-    const label = pixelText(this, manifest, -r, r + 2, `${word} ${e.filled}/${n}${e.respun ? ' AGAIN' : ''}`, { color: UI_TEXT, background: UI_BG });
+    const label = pixelText(this, shared.manifest, -r, r + 2, `${word} ${e.filled}/${n}${e.respun ? ' AGAIN' : ''}`, { color: UI_TEXT, background: UI_BG });
     c.add(label);
     // Two and a bit turns, ending in the middle of the target slice.
     const to = Math.PI * 2 * 2 + (target + 0.5) * step;
@@ -2987,170 +2882,13 @@ export class CourseScene extends Phaser.Scene {
       if (t >= 1 && !w.done) {
         w.done = true;
         w.label.destroy();
-        w.label = pixelText(this, manifest, -14, 17, w.success ? 'YES!' : 'MISS', { color: w.success ? GOOD : BAD, background: UI_BG });
+        w.label = pixelText(this, shared.manifest, -14, 17, w.success ? 'YES!' : 'MISS', { color: w.success ? GOOD : BAD, background: UI_BG });
         w.c.add(w.label);
       }
       if (this.time.now - w.start > SPIN + HOLD) w.c.destroy();
     }
     this.wheels = this.wheels.filter((w) => this.time.now - w.start <= SPIN + HOLD);
   }
-
-  // -------------------------------------------------------------------------
-  // Boss fights (Milestone 7): the health bar and the slam ring.
-
-  private bossHud: Phaser.GameObjects.Container | null = null;
-  private bossKey = '';
-  private slamGfx: Phaser.GameObjects.Graphics | null = null;
-
-  private drawBossHud(): void {
-    const boss = this.play.enemies.find((e) => isBoss(e));
-    if (!boss) return;
-    const full = boss.stats.get('health');
-    const next = boss.coil && !boss.defeated ? coilNextTurn(boss) : null;
-    const key = `${boss.health},${boss.defeated},${boss.phase},${next}`;
-    if (key !== this.bossKey) {
-      this.bossKey = key;
-      this.bossHud?.destroy();
-      const w = 160;
-      const x = Math.round((VIEW_WIDTH - w) / 2);
-      const c = this.add.container(x, 32).setScrollFactor(0).setDepth(HUD_DEPTH);
-      c.add(this.add.rectangle(0, 0, w, 15, UI_BG, 0.9).setOrigin(0, 0));
-      c.add(pixelText(this, manifest, 3, 2, `${boss.def.name.toUpperCase()}  ${boss.defeated ? 'BEATEN!' : `PHASE ${boss.phase + 1}`}`, { color: boss.defeated ? GOOD : BAD }));
-      const g = this.add.graphics();
-      g.fillStyle(METER_BG, 1).fillRect(3, 10, w - 6, 3);
-      g.fillStyle(BOSS_BAR, 1).fillRect(3, 10, Math.round(((w - 6) * boss.health) / full), 3);
-      // Phase marks at 2/3 and 1/3.
-      g.fillStyle(0xf8f8f8, 1);
-      for (const f of [2 / 3, 1 / 3]) g.fillRect(3 + Math.round((w - 6) * f), 9, 1, 5);
-      c.add(g);
-      c.add(pixelText(this, manifest, w - 30, 2, `${boss.health}/${full}`, { color: UI_TEXT }));
-      // Round 4: what the centipede does on its next turn, so the player can plan where to stop.
-      if (next) {
-        // Below the line where messages pop up (y 46), so the two never cover each other.
-        c.add(this.add.rectangle(0, 25, w, 9, UI_BG, 0.9).setOrigin(0, 0));
-        c.add(pixelText(this, manifest, 3, 26, next === 'sweep' ? 'NEXT: SWEEP (KEEP OUT OF THE RED RING)' : 'NEXT: SPIKES (KEEP OFF THE RED LINES)', { color: GUIDE_WARN }));
-      }
-      this.bossHud = c;
-    }
-    // The slam ring on the ground: an ellipse in screen space round the marked spot.
-    if (!this.slamGfx) this.slamGfx = this.add.graphics();
-    const g = this.slamGfx;
-    g.clear();
-    const m = boss.slamMark;
-    if (!m || boss.defeated) return;
-    const z = groundAt(this.play.course, m.x, m.y)?.h ?? 0;
-    const p = project(m.x, m.y, z / STEP_HEIGHT);
-    const pulse = 0.55 + 0.45 * Math.abs(Math.sin(this.time.now / 180));
-    // One tile is 32 pixels wide and 16 high on screen; the ring's radius is in tiles along each grid axis.
-    const rx = m.r * 16 * Math.SQRT2;
-    const ry = m.r * 8 * Math.SQRT2;
-    // Above every floor tile it spans (a ring covers several tiles), below the Snatchwings and the HUD.
-    g.setDepth(OVERLAY_DEPTH - 30);
-    g.lineStyle(2, SLAM_RING, pulse).strokeEllipse(Math.round(p.x), Math.round(p.y), rx * 2, ry * 2);
-    g.fillStyle(SLAM_RING, 0.12 * pulse).fillEllipse(Math.round(p.x), Math.round(p.y), rx * 2, ry * 2);
-  }
-
-  /**
-   * The boss's introduction (owner, 2026-11-19; Milestone 8 sheet section
-   * 10c): a pop-up card with the boss, its name, its title and the region,
-   * for about 3 seconds; any key skips it (and does nothing else). A
-   * placeholder for the Milestone 9 cutscene.
-   */
-  /**
-   * Food picked up on the course (round 2a; owner, 2026-11-21): eat it now (it
-   * works for the rest of this course, which counts as its first) or stash it
-   * in the bag. A full bag never asks: the food is eaten at once.
-   */
-  private foodCard: Phaser.GameObjects.Container | null = null;
-  private showFoodPrompt(): void {
-    if (this.foodCard) return;
-    // While the bot plays, it stashes what it finds (or eats it when the bag is full).
-    if (panel?.botPlays) {
-      decideFood(this.play, false);
-      this.showEvents(drainLog(this.play));
-      return;
-    }
-    const id = this.play.foodPending[0];
-    const f = id ? FOODS.get(id) : undefined;
-    if (!id || !f) return;
-    const w = 220;
-    const h = 92;
-    const c = this.add.container(Math.round((VIEW_WIDTH - w) / 2), Math.round((VIEW_HEIGHT - h) / 2)).setScrollFactor(0).setDepth(HUD_DEPTH + 100);
-    this.foodCard = c;
-    c.add(this.add.rectangle(0, 0, w, h, UI_BG, 0.96).setOrigin(0, 0).setStrokeStyle(2, 0xf8d030));
-    const line = (y: number, t: string, color: number) => {
-      const txt = pixelText(this, manifest, 0, y, t, { color });
-      txt.setX(Math.round((w - txt.width) / 2));
-      c.add(txt);
-    };
-    line(7, `YOU FOUND ${f.name.toUpperCase()}!`, 0xf8d030);
-    c.add(this.makeSprite(f.icon).setPosition(w / 2, 34).setScale(2));
-    line(44, foodDesc(id), UI_TEXT);
-    line(54, 'EATEN NOW, IT WORKS FROM NOW ON. LASTS 1 TO 3 COURSES', UI_DIM);
-    line(68, 'E: EAT IT NOW', GOOD);
-    line(78, `S OR ENTER: STASH IT (BAG ${FOOD.bagSlots - this.play.bagRoom}/${FOOD.bagSlots})`, UI_TEXT);
-    const close = (eatIt: boolean) => {
-      window.removeEventListener('keydown', onKey, true);
-      c.destroy();
-      this.foodCard = null;
-      decideFood(this.play, eatIt);
-      this.showEvents(drainLog(this.play));
-    };
-    // Caught before the game sees it, so the key does nothing else.
-    const onKey = (ev: KeyboardEvent) => {
-      const k = ev.key.toLowerCase();
-      if (k !== 'e' && k !== 's' && k !== 'enter') return;
-      ev.stopImmediatePropagation();
-      ev.preventDefault();
-      close(k === 'e');
-    };
-    window.addEventListener('keydown', onKey, true);
-    this.events.once('shutdown', () => window.removeEventListener('keydown', onKey, true));
-  }
-
-  private showBossIntro(bossId: string, region: number): void {
-    const def = BOSSES.get(bossId);
-    const enemy = OBJECTS.get(bossId);
-    if (!def || enemy?.kind !== 'enemy') return;
-    const w = 220;
-    const h = 120;
-    const c = this.add.container(Math.round((VIEW_WIDTH - w) / 2), Math.round((VIEW_HEIGHT - h) / 2)).setScrollFactor(0).setDepth(HUD_DEPTH + 100);
-    c.add(this.add.rectangle(0, 0, w, h, UI_BG, 0.96).setOrigin(0, 0).setStrokeStyle(2, BOSS_BAR));
-    const endless = region > LAST_REGION;
-    const head = endless ? `ENDLESS MODE - REGION ${region}` : region === LAST_REGION ? `REGION ${region} - THE FINAL BOSS` : `REGION ${region} BOSS`;
-    const top = pixelText(this, manifest, 0, 8, head, { color: UI_DIM });
-    top.setX(Math.round((w - top.width) / 2));
-    c.add(top);
-    const img = this.makeSprite(enemy.sprite, manifest.sprites[enemy.sprite]!.frames[0]!).setPosition(w / 2, 72).setScale(1.5);
-    c.add(img);
-    const name = pixelText(this, manifest, 0, 84, def.name.toUpperCase(), { color: BOSS_BAR });
-    name.setX(Math.round((w - name.width) / 2));
-    c.add(name);
-    const title = pixelText(this, manifest, 0, 94, def.title.toUpperCase(), { color: UI_TEXT });
-    title.setX(Math.round((w - title.width) / 2));
-    c.add(title);
-    const hint = pixelText(this, manifest, 0, 108, 'ANY KEY', { color: UI_DIM });
-    hint.setX(Math.round((w - hint.width) / 2));
-    c.add(hint);
-    this.tweens.add({ targets: img, y: 68, duration: 500, yoyo: true, repeat: -1 });
-    let closed = false;
-    const close = () => {
-      if (closed) return;
-      closed = true;
-      window.removeEventListener('keydown', onKey, true);
-      c.destroy();
-    };
-    // Caught before the game sees it, so the key that closes the card does nothing else.
-    const onKey = (ev: KeyboardEvent) => {
-      ev.stopImmediatePropagation();
-      close();
-    };
-    window.addEventListener('keydown', onKey, true);
-    this.time.delayedCall(3000, close);
-    this.events.once('shutdown', close);
-  }
-
-  private marksGfx: Phaser.GameObjects.Graphics | null = null;
 
   /**
    * Milestone 8: marks on the ground drawn every frame: Stinkpuff puff rings,
@@ -3229,11 +2967,6 @@ export class CourseScene extends Phaser.Scene {
     }
   }
 
-  private queueMessage(text: string, color: number, ms?: number): void {
-    if (this.messageQueue.some((m) => m.text === text)) return;
-    this.messageQueue.push({ text, color, ...(ms !== undefined && { ms }) });
-  }
-
   /**
    * The aim guide: dots every few steps; yellow in the air, white on the
    * ground, orange where it passes through a sentinel's inner radius. It stops
@@ -3270,420 +3003,5 @@ export class CourseScene extends Phaser.Scene {
       const pts = c.path.pts.map((q) => project(q.x, q.y, (groundAt(this.course!, q.x, q.y)?.h ?? 0) / STEP_HEIGHT));
       for (let i = 1; i < pts.length; i++) g.lineBetween(pts[i - 1]!.x, pts[i - 1]!.y, pts[i]!.x, pts[i]!.y);
     }
-  }
-
-  /** Debug overlay parts that move: radii, paths, Snatchwing grab zones. Redrawn every frame while debug is on. */
-  private drawDebugDynamic(): void {
-    const g = this.debugDyn;
-    g.clear();
-    if (this.debugMode === 'off' || !this.course) return;
-    const ring = (x: number, y: number, r: number, color: number, dashed: boolean) => {
-      const h = (groundAt(this.course!, x, y)?.h ?? 0) / STEP_HEIGHT;
-      g.lineStyle(1, color, 0.9);
-      const n = 48;
-      for (let i = 0; i < n; i++) {
-        if (dashed && i % 2) continue;
-        const a0 = (i / n) * Math.PI * 2;
-        const a1 = ((i + 1) / n) * Math.PI * 2;
-        const p = project(x + Math.cos(a0) * r, y + Math.sin(a0) * r, h);
-        const q = project(x + Math.cos(a1) * r, y + Math.sin(a1) * r, h);
-        g.lineBetween(p.x, p.y, q.x, q.y);
-      }
-    };
-    const path = (pts: readonly { x: number; y: number }[]) => {
-      g.lineStyle(1, DEBUG_PATH, 0.8);
-      const sp = pts.map((q) => project(q.x, q.y, (groundAt(this.course!, q.x, q.y)?.h ?? 0) / STEP_HEIGHT));
-      for (let i = 1; i < sp.length; i++) g.lineBetween(sp[i - 1]!.x, sp[i - 1]!.y, sp[i]!.x, sp[i]!.y);
-    };
-    for (const e of this.play.enemies) {
-      if (e.defeated) continue;
-      const outer = e.stats.get('outerRadius');
-      const inner = e.stats.get('innerRadius');
-      if (outer > 0) ring(e.x, e.y, outer, DEBUG_OUTER, false);
-      if (inner > 0) ring(e.x, e.y, inner, DEBUG_INNER, true);
-      if (e.path) path(e.path.pts);
-      if (e.lobTarget) ring(e.lobTarget.x, e.lobTarget.y, 0.75, DEBUG_INNER, false);
-    }
-    for (const m of this.play.movers) if (m.path) path(m.path.pts);
-    for (const c of this.play.snatchers) {
-      if (c.path) path(c.path.pts);
-      const h = (groundAt(this.course, c.x, c.y)?.h ?? 0) / STEP_HEIGHT;
-      const top = c.def.grabHeight / STEP_HEIGHT;
-      g.lineStyle(1, DEBUG_ZONE, 0.9);
-      const corners = [
-        [c.x - c.def.half, c.y - c.def.half],
-        [c.x + c.def.half, c.y - c.def.half],
-        [c.x + c.def.half, c.y + c.def.half],
-        [c.x - c.def.half, c.y + c.def.half],
-      ] as const;
-      for (const lvl of [h, h + top]) {
-        for (let i = 0; i < 4; i++) {
-          const p = project(corners[i]![0], corners[i]![1], lvl);
-          const q = project(corners[(i + 1) % 4]![0], corners[(i + 1) % 4]![1], lvl);
-          g.lineBetween(p.x, p.y, q.x, q.y);
-        }
-      }
-    }
-  }
-
-  private drawMeter(): void {
-    const m = this.meter;
-    m.clear();
-    const x = VIEW_WIDTH - 12;
-    const y = 30;
-    const h = 60;
-    m.fillStyle(METER_BG, 0.9);
-    m.fillRect(x - 1, y - 1, 8, h + 2);
-    const shot = this.play.shot;
-    const showing = this.phase === 'charge' ? this.power : shot ? shot.cmd.power : settings.quickShot && this.phase === 'pull' ? this.planPower : 0;
-    const fill = Math.round(showing * h);
-    m.fillStyle(this.isPerfect(showing) ? METER_FULL : METER_FILL, 1);
-    m.fillRect(x, y + h - fill, 6, fill);
-    // The perfect zone at the top.
-    m.fillStyle(METER_FULL, 0.5);
-    m.fillRect(x, y, 6, Math.max(1, Math.round(h * tuning!.perfectWindow)));
-    // Quarter marks.
-    m.fillStyle(UI_DIM, 1);
-    for (let q = 1; q < 4; q++) m.fillRect(x - 2, y + Math.round((h * q) / 4), 2, 1);
-    // The planned power, as a hint for where to release.
-    if (!settings.quickShot && (this.phase === 'pull' || this.phase === 'set' || this.phase === 'charge') && this.planPower > 0) {
-      m.fillStyle(METER_PLAN, 1);
-      m.fillRect(x - 3, y + h - Math.round(this.planPower * h), 10, 1);
-    }
-    // Sweeps left before the meter runs out.
-    if (this.phase === 'charge') {
-      const left = Math.max(0, tuning!.meterCycles - Math.floor((this.time.now - this.chargeStart) / 1000 / tuning!.meterPeriod));
-      m.fillStyle(METER_FILL, 1);
-      for (let i = 0; i < left; i++) m.fillRect(x + 1 + i * 3, y + h + 3, 2, 2);
-    }
-  }
-
-  private drawShotHud(): void {
-    this.shotHud?.destroy();
-    const sign = (n: number) => (n > 0 ? `+${n}` : String(n));
-    const text = [
-      `SHOT: ${settings.type === 'ground' ? 'GROUND' : 'LOFTED'}`,
-      `SPIN: ${settings.top === 0 ? 'NONE' : settings.top > 0 ? 'TOP' : 'BACK'} ${sign(settings.top)}`,
-      `CURVE: ${settings.side === 0 ? 'NONE' : settings.side > 0 ? 'RIGHT' : 'LEFT'} ${sign(settings.side)}`,
-      `STEP: ${this.stepLabel()}`,
-      // Owner, 2026-11-15: two naps per course; running out a third time ends it.
-      `NAPS LEFT: ${this.play ? Math.max(0, this.play.stats.get('naps') - this.play.napsUsed) : RULES.naps}${this.play && this.play.napsUsed >= this.play.stats.get('naps') ? ' (LAST SHOTS!)' : ''}`,
-    ].join('\n');
-    this.shotHud = pixelText(this, manifest, 2, 30, text, { color: UI_DIM, background: UI_BG }).setScrollFactor(0).setDepth(HUD_DEPTH);
-  }
-
-  /**
-   * The status HUD: health, shots, the star meter, yellow stars held and the
-   * seed. Redrawn only when something in it changes.
-   */
-  private drawStatusHud(): void {
-    const p = this.play;
-    const maxHealth = p.stats.get('maxHealth');
-    const maxShots = p.stats.get('maxShots');
-    const wild = this.time.now < this.wildUntil ? Math.floor(this.time.now / 90) % ABILITY_IDS.length : -1;
-    const usedUp = p.abilityUsed && !!p.shot;
-    const shields = shieldsLeft(p);
-    const key = [p.health, maxHealth, p.shots, maxShots, p.meter, p.quota, p.wallet, p.exitOpen, p.ability, usedUp, wild, p.ballStatuses.length, p.gear.weapon, p.gear.armour, p.gear.bauble, p.gear2.weapon, p.gear2.armour, p.gear2.bauble, shields, p.blueStars, p.acornSlices, p.courseMod?.id ?? ''].join(',');
-    if (key === this.statusKey) return;
-    this.statusKey = key;
-    this.statusHud?.destroy();
-    const c = this.add.container(2, 10).setScrollFactor(0).setDepth(HUD_DEPTH);
-    // Wide enough for every heart and shot orb (permanent upgrades can add several), then the HP text.
-    const iconsW = 2 + maxHealth * 9 + 6 + maxShots * 9;
-    const bgW = Math.max(150, iconsW + 46);
-    c.add(this.add.rectangle(0, 0, bgW, 19, UI_BG, 0.85).setOrigin(0, 0));
-    const icon = (id: string, x: number, y: number, dim = false) => {
-      const entry = manifest.sprites[id]!;
-      const img = this.add.image(x, y, id, 0).setOrigin(0, 0);
-      if (dim) img.setTint(HEALTH_LOST).setAlpha(0.8);
-      c.add(img);
-      return entry.frameWidth;
-    };
-    // Row 1: health hearts, then shot orbs.
-    let x = 2;
-    for (let i = 0; i < maxHealth; i++) x += icon('heart', x, 1, i >= p.health) + 1;
-    x += 6;
-    for (let i = 0; i < maxShots; i++) x += icon('shot-orb', x, 1, i >= p.shots) + 1;
-    // Row 2: the star meter, the stars held and the seed.
-    const barX = 2;
-    const barY = 12;
-    const barW = 48;
-    const g = this.add.graphics();
-    g.fillStyle(METER_BG, 1).fillRect(barX, barY, barW, 5);
-    const fill = p.bossExit ? (p.exitOpen ? 1 : 0) : p.quota > 0 ? Math.min(1, p.meter / p.quota) : 1;
-    g.fillStyle(p.exitOpen ? GOOD : STAR_FILL, 1).fillRect(barX, barY, Math.round(barW * fill), 5);
-    c.add(g);
-    // Milestone 7: in a boss arena the exit opens when the boss falls, not from stars.
-    const meterText = p.bossExit ? (p.exitOpen ? 'OPEN' : 'BEAT BOSS') : p.quota > 0 ? `${Math.min(p.meter, p.quota)}/${p.quota}${p.exitOpen ? ' OPEN' : ''}` : 'OPEN';
-    c.add(pixelText(this, manifest, barX + barW + 3, barY, meterText, { color: p.exitOpen ? GOOD : UI_TEXT }));
-    c.add(pixelText(this, manifest, Math.max(104, x + 3), 2, `HP ${p.health}/${maxHealth}`, { color: UI_TEXT }));
-    const starX = 94;
-    icon('star-yellow', starX - 2, 9);
-    c.add(pixelText(this, manifest, starX + 10, barY, this.runMode ? `${p.wallet}` : `${p.wallet}  #${this.seed}${this.isGenerated ? ` B${genBudget}` : ''}`, { color: UI_TEXT }));
-    // Milestone 7: blue stars carried (not yet deposited), and an acorn's extra slices this course.
-    if (this.runMode && session.run) {
-      icon('star-blue', starX + 22, 9);
-      c.add(pixelText(this, manifest, starX + 34, barY, `${session.run.blueStars + p.blueStars}`, { color: 0x80c8ff }));
-    }
-    if (p.acornSlices > 0) c.add(pixelText(this, manifest, 270, 20, `ACORN +${p.acornSlices} SLICES`, { color: STAR_FILL, background: UI_BG }));
-    if (p.courseMod) c.add(pixelText(this, manifest, 270, 28, courseModShort(p.courseMod), { color: 0xf8a040, background: UI_BG }));
-    if (p.courseMod?.id === 'wind' && p.courseMod.dir) c.add(this.windVane(p.courseMod.dir, p.courseMod.strength ?? 2, 270, 36));
-    // Ability slot: the icon and name of the held ability (greyed once used this shot). A Wild flicks through them first.
-    const slotX = bgW + 4;
-    c.add(this.add.rectangle(slotX, 0, 62, 19, UI_BG, 0.85).setOrigin(0, 0));
-    const shown = wild >= 0 ? ABILITY_IDS[wild]! : p.ability;
-    if (shown) {
-      const def = ABILITIES.get(shown)!;
-      const img = this.add.image(slotX + 2, 1, def.icon, 0).setOrigin(0, 0);
-      if (usedUp) img.setAlpha(0.35);
-      c.add(img);
-      c.add(pixelText(this, manifest, slotX + 14, 3, wild >= 0 ? '?' : def.name.toUpperCase(), { color: usedUp ? UI_DIM : UI_TEXT }));
-      c.add(pixelText(this, manifest, slotX + 14, 11, usedUp ? 'USED' : 'F: USE', { color: UI_DIM }));
-    } else c.add(pixelText(this, manifest, slotX + 3, 7, 'NO ABILITY', { color: UI_DIM }));
-    // The ball's statuses (Milestone 8): each icon with the shots it has left.
-    p.ballStatuses.forEach((st, k) => {
-      const icon = STATUSES.get(st.id)?.icon;
-      if (!icon || !manifest.sprites[icon]) return;
-      c.add(this.add.image(x + 2 + k * 16, 0, icon, 0).setOrigin(0, 0));
-      c.add(pixelText(this, manifest, x + 12 + k * 16, 5, `${st.turnsLeft}`, { color: UI_TEXT }));
-    });
-    // Gear slots (Milestone 6): weapon, armour, bauble; then the armour's ignored damages left this course.
-    const gearX = slotX + 66;
-    // Round 3: second pockets add a box each, after the first three (labelled with the same letter).
-    const extra = GEAR_CATEGORIES.filter((cat) => p.pockets.includes(cat));
-    const boxes = gearBoxes(p.gear, p.gear2, p.pockets);
-    const gearW = boxes.length * 14 + 2;
-    c.add(this.add.rectangle(gearX, 0, gearW + (shields > 0 ? 14 : 0), 19, UI_BG, 0.85).setOrigin(0, 0));
-    boxes.forEach((id, i) => {
-      const gx = gearX + 2 + i * 14;
-      if (id) c.add(this.add.image(gx, 1, GEAR.get(id)!.icon, 0).setOrigin(0, 0));
-      else c.add(this.add.rectangle(gx + 1, 2, 10, 10, 0x000000, 0).setOrigin(0, 0).setStrokeStyle(1, 0x404058));
-    });
-    c.add(pixelText(this, manifest, gearX + 3, 13, ['W', 'A', 'B', ...extra.map((cat) => cat[0]!.toUpperCase())].join('  '), { color: UI_DIM }));
-    if (shields > 0) {
-      c.add(this.add.image(gearX + gearW, 1, 'icon-shield', 0).setOrigin(0, 0));
-      c.add(pixelText(this, manifest, gearX + gearW + 3, 12, String(shields), { color: UI_TEXT }));
-    }
-    this.statusHud = c;
-  }
-
-  /** Course complete or run over. */
-  private showEndScreen(): void {
-    this.endScreen?.destroy();
-    const p = this.play;
-    const won = p.status === 'won';
-    const cur = this.runMode ? session.run?.current : null;
-    const lines = cur
-      ? won
-        ? cur.type === 'boss'
-          ? [
-              'THE WARDEN IS BEATEN!',
-              '',
-              `BLUE STARS: +${bossBlueStars(session.run!.region)}${cur.early ? ` +${session.run!.countdown} EARLY` : ''}, ALL DEPOSITED`,
-              'HEALED TO FULL',
-              `SHOTS TAKEN: ${p.shotNumber}`,
-              '',
-              session.run!.region === LAST_REGION ? 'THE RUN IS COMPLETE. ENTER: RUN SUMMARY' : 'ENTER: PICK A REWARD, THEN REGION ' + (session.run!.region + 1),
-            ]
-          : [
-              'COURSE COMPLETE!',
-              '',
-              `SHOTS TAKEN: ${p.shotNumber}`,
-              `STARS: ${p.meter} (QUOTA ${p.quota})`,
-              `FINISH REWARD: +${rewardFor(cur.type)} STARS, +${cur.type === 'hard' ? BLUE_STARS.hard : BLUE_STARS.course} BLUE (CARRIED)`,
-              `HEALTH LEFT: ${p.health}`,
-              '',
-              walking() ? 'ENTER: ON TO THE CROSSROADS' : 'ENTER: BACK TO THE MAP',
-            ]
-        : ['RUN OVER', '', p.lostBy === 'shots' ? 'OUT OF SHOTS, WITH NO NAPS LEFT.' : 'YOUR HEALTH RAN OUT.', 'CARRIED BLUE STARS ARE LOST.', 'GEAR IN YOUR BURROW IS SAFE.', '', 'ENTER: RUN SUMMARY']
-      : won
-      ? ['COURSE COMPLETE!', '', `SHOTS TAKEN: ${p.shotNumber}`, `STARS: ${p.meter} (QUOTA ${p.quota})`, `HEALTH LEFT: ${p.health}`, '', 'ENTER: NEXT COURSE   R: PLAY AGAIN']
-      : ['RUN OVER', '', p.lostBy === 'shots' ? 'OUT OF SHOTS, WITH NO NAPS LEFT.' : 'YOUR HEALTH RAN OUT.', `STARS: ${p.meter} OF ${p.quota}`, `SHOTS TAKEN: ${p.shotNumber}`, '', 'ENTER OR R: RESTART'];
-    if (this.practiceMode) lines.splice(0, lines.length, ...(won ? ['IN THE HOLE! NICE PRACTICE.', '', 'NOTHING COUNTS HERE: NO STARS, NO DAMAGE KEPT.', '', 'ENTER OR ESC: BACK TO TOWN   R: PLAY AGAIN'] : ['OUT OF SHOTS. IN PRACTICE THAT IS FINE.', '', 'ENTER OR ESC: BACK TO TOWN   R: PLAY AGAIN']));
-    const text = pixelText(this, manifest, 0, 0, lines.join('\n'), { color: won ? GOOD : BAD });
-    const w = text.width + 16;
-    const h = text.height + 14;
-    const c = this.add.container(Math.round((VIEW_WIDTH - w) / 2), Math.round((VIEW_HEIGHT - h) / 2)).setScrollFactor(0).setDepth(HUD_DEPTH + 10);
-    c.add(this.add.rectangle(0, 0, w, h, UI_BG, 0.94).setOrigin(0, 0).setStrokeStyle(1, won ? GOOD : BAD));
-    text.setPosition(8, 7);
-    c.add(text);
-    this.endScreen = c;
-    // The run learns the result straight away, so leaving with another key cannot lose it.
-    this.reportRun();
-    this.messageQueue = [];
-    this.message?.destroy();
-    this.message = null;
-  }
-
-  private stepLabel(): string {
-    if (settings.quickShot) return 'QUICK SHOT (TEST)';
-    return { plan: '1 PULL OR AIM KEYS', pull: '1 PULL TO PLAN', set: '2 HOLD TO CHARGE', charge: '2 RELEASE!', flight: '-' }[this.phase];
-  }
-
-  private showMessage(text: string, color: number, ms = 1400): void {
-    this.message?.destroy();
-    this.message = pixelText(this, manifest, 0, 46, text, { color, background: UI_BG }).setScrollFactor(0).setDepth(HUD_DEPTH);
-    this.message.x = Math.round((VIEW_WIDTH - this.message.width) / 2);
-    this.messageUntil = this.time.now + ms;
-  }
-
-  // -------------------------------------------------------------------------
-  // HUD and debug overlay
-
-  private drawHud(id: string, course: Course): void {
-    const n = `${this.courseIndex + 1}/${TEST_COURSES.length}`;
-    this.drawStatusHud();
-    const cur = this.runMode ? session.run?.current : null;
-    const label = cur
-      ? cur.arena
-        ? `RUN #${session.run!.seed}  REGION ${session.run!.region}  ${BOSSES.get(cur.boss ?? '')?.name.toUpperCase() ?? 'BOSS'}  ARENA: ${ARENAS.get(cur.arena)!.name.toUpperCase()} (${ARENAS.get(cur.arena)!.gimmick.toUpperCase()})`
-        : `RUN #${session.run!.seed}  REGION ${session.run!.region}  ${cur.type === 'hard' ? 'HARD COURSE' : 'COURSE'}  ROW ${cur.row}  BUDGET ${cur.budget}`
-      : this.practiceMode
-        ? 'PRACTICE GREEN: NOTHING COUNTS. YOUR GEAR WORKS. ESC: BACK TO TOWN'
-        : `${n} ${course.name}`;
-    pixelText(this, manifest, 2, 2, label, { color: UI_TEXT, background: UI_BG })
-      .setScrollFactor(0)
-      .setDepth(HUD_DEPTH)
-      .setName(`hud-${id}`);
-    const lines = [
-      'MOUSE: PULL BACK TO PLAN, HOLD TO CHARGE  KEYS: ARROWS/WASD AIM+POWER, HOLD SPACE TO CHARGE',
-      'T: GROUND/LOFT  Z/X: SPIN  Q/E: CURVE  SPACE IN FLIGHT: BOOST  F: ABILITY  ESC: RE-PLAN',
-      this.runMode
-        ? 'IJKL: PAN  C: CENTRE  O: OVERVIEW  G: DEBUG  U: TEST PANEL  Y: BOT PLAYS  H: HELP'
-        : 'IJKL: PAN  C: CENTRE  O: OVERVIEW  N: COURSE  7: RUN  R: RESTART  G: DEBUG  U: PANEL  Y: BOT',
-      ...(!this.runMode && TEST_COURSES[this.courseIndex]?.id === GENERATED_ID ? ['GENERATED: BRACKET KEYS: BUDGET -/+2  V: SEED VIEWER  B: WATCH THE BOT  ENTER AFTER A WIN: NEXT'] : []),
-    ];
-    this.helpHud = lines.map((l, i) =>
-      pixelText(this, manifest, 2, VIEW_HEIGHT - 7 * (lines.length - i) - 1, l, { color: UI_DIM, background: UI_BG })
-        .setScrollFactor(0)
-        .setDepth(HUD_DEPTH)
-        .setVisible(settings.help),
-    );
-  }
-
-  private cycleDebug(): void {
-    this.debugMode = DEBUG_MODES[(DEBUG_MODES.indexOf(this.debugMode) + 1) % DEBUG_MODES.length]!;
-    this.drawOverlay();
-  }
-
-  private drawOverlay(): void {
-    for (const o of this.overlay) o.destroy();
-    this.overlay = [];
-    this.hoverKey = '';
-    this.hoverPanel?.destroy();
-    this.hoverPanel = null;
-    const course = this.course;
-    if (!course || this.debugMode === 'off') return;
-
-    const g = this.add.graphics().setDepth(OVERLAY_DEPTH);
-    g.lineStyle(1, GRID_LINE, 0.35);
-    this.overlay.push(g);
-
-    for (const t of course.tiles) {
-      if (!t) continue;
-      const [nw, ne, se, sw] = t.corners;
-      const pts = [project(t.x, t.y, nw), project(t.x + 1, t.y, ne), project(t.x + 1, t.y + 1, se), project(t.x, t.y + 1, sw)];
-      g.beginPath();
-      g.moveTo(pts[0]!.x, pts[0]!.y);
-      for (const p of pts.slice(1)) g.lineTo(p.x, p.y);
-      g.closePath();
-      g.strokePath();
-      const c = project(t.x + 0.5, t.y + 0.5, (nw + ne + se + sw) / 4);
-
-      if (this.debugMode === 'coords') {
-        this.label(`${t.x},${t.y}`, c.x, c.y);
-      } else if (this.debugMode === 'heights') {
-        // Flat tiles show one height; sloped tiles show their four corners (nw ne se sw).
-        this.label(t.shape === '0000' ? String(t.base) : t.corners.join(''), c.x, c.y);
-      } else if (this.debugMode === 'surfaces') {
-        this.label((SURFACES.get(t.surface)?.name ?? t.surface).slice(0, 3), c.x, c.y);
-      }
-    }
-    if (this.debugMode === 'areas') this.drawAreas(course);
-    const mode = pixelText(this, manifest, VIEW_WIDTH - 2, 2, `DEBUG: ${this.debugMode}`, { color: 0xf8e048, background: UI_BG })
-      .setScrollFactor(0)
-      .setDepth(HUD_DEPTH);
-    mode.x -= mode.width;
-    this.overlay.push(mode);
-  }
-
-  /**
-   * Debug mode "areas" (generated courses, Milestone 5b): the outline and name of
-   * every area, passage and pocket along the journey, and how the budget was spent.
-   */
-  private drawAreas(course: Course): void {
-    const meta = this.isGenerated ? lastGen?.result.meta : null;
-    if (!meta) {
-      const t = pixelText(this, manifest, 2, 22, 'AREAS: ONLY FOR GENERATED COURSES (KEY 6)', { color: 0xf8e048, background: UI_BG }).setScrollFactor(0).setDepth(HUD_DEPTH);
-      this.overlay.push(t);
-      return;
-    }
-    const g = this.add.graphics().setDepth(OVERLAY_DEPTH + 1);
-    this.overlay.push(g);
-    meta.terrain.regions.forEach((r, i) => {
-      const { x, y, w, h } = r.rect;
-      const mid = course.tiles[Math.floor(y + h / 2) * course.width + Math.floor(x + w / 2)];
-      const z = mid ? Math.min(...mid.corners) : 0;
-      g.lineStyle(1, r.kind === 'area' ? DEBUG_OUTER : r.kind === 'passage' ? DEBUG_PATH : GOOD, 0.9);
-      const pts = [project(x, y, z), project(x + w, y, z), project(x + w, y + h, z), project(x, y + h, z)];
-      g.beginPath();
-      g.moveTo(pts[0]!.x, pts[0]!.y);
-      for (const p of pts.slice(1)) g.lineTo(p.x, p.y);
-      g.closePath();
-      g.strokePath();
-      const c = project(x + w / 2, y + h / 2, z);
-      const name = `${r.kind === 'area' ? `${r.order + 1} ` : ''}${r.name}${r.steep ? ' STEEP' : ''}`.toUpperCase();
-      const t = pixelText(this, manifest, 0, 0, name, { color: r.kind === 'area' ? DEBUG_OUTER : DEBUG_PATH, background: UI_BG, padding: 0 }).setDepth(OVERLAY_DEPTH + 2);
-      t.setPosition(Math.round(c.x - t.width / 2), Math.round(c.y - 4));
-      this.overlay.push(t);
-      void i;
-    });
-    const s = meta.spend;
-    const info = pixelText(this, manifest, 2, 22, `BUDGET ${meta.budget}: TERRAIN ${s.terrain}  ENEMIES ${s.enemies}  OBSTACLES ${s.obstacles}  HAZARDS ${s.hazards}`, {
-      color: 0xf8e048,
-      background: UI_BG,
-    })
-      .setScrollFactor(0)
-      .setDepth(HUD_DEPTH);
-    this.overlay.push(info);
-  }
-
-  private label(text: string, cx: number, cy: number): void {
-    const t = pixelText(this, manifest, 0, 0, text, { color: UI_TEXT, background: UI_BG, padding: 0 }).setDepth(OVERLAY_DEPTH + 1);
-    t.setPosition(Math.round(cx - t.width / 2), Math.round(cy - t.height / 2));
-    this.overlay.push(t);
-  }
-
-  /** In debug mode, show details of the tile under the mouse. */
-  private updateHover(): void {
-    if (!this.course || this.debugMode === 'off') return;
-    const p = this.input.activePointer;
-    const world = this.cameras.main.getWorldPoint(p.x, p.y);
-    const t = pickTile(this.course, world.x, world.y);
-    const key = t ? `${t.x},${t.y}` : 'none';
-    if (key === this.hoverKey) return;
-    this.hoverKey = key;
-    this.hoverPanel?.destroy();
-    if (!t) {
-      this.hoverPanel = null;
-      return;
-    }
-    const surface = SURFACES.get(t.surface)?.name ?? t.surface;
-    const extra = [t.dir ? `DIR ${t.dir}` : '', t.link ? `LINK ${t.link}` : ''].filter(Boolean).join(' ');
-    const obj = this.course.objects.find((o) => o.x === t.x && o.y === t.y);
-    const objText = obj ? `  OBJ ${OBJECTS.get(obj.id)?.name ?? obj.id}` : '';
-    const text = `TILE ${t.x},${t.y}  ${surface}  CORNERS ${t.corners.join(' ')}  SHAPE ${t.shape}${extra ? '  ' + extra : ''}${objText}`;
-    this.hoverPanel = pixelText(this, manifest, 2, VIEW_HEIGHT - 30, text, { color: 0xf8e048, background: UI_BG })
-      .setScrollFactor(0)
-      .setDepth(HUD_DEPTH);
-  }
-
-  private showErrors(id: string, errors: string[]): void {
-    const lines = [`COURSE "${id}" HAS ERRORS:`, ...errors.slice(0, 20).map((e) => `- ${e}`)];
-    // Wrap long lines to fit the screen (4 px per character).
-    const max = Math.floor((VIEW_WIDTH - 6) / 4);
-    const wrapped = lines.flatMap((l) => l.match(new RegExp(`.{1,${max}}`, 'gu')) ?? ['']);
-    pixelText(this, manifest, 2, 2, wrapped.join('\n'), { color: 0xff8080, background: UI_BG }).setScrollFactor(0);
-    console.error(`Course ${id} failed its schema check:\n${errors.join('\n')}`);
   }
 }
