@@ -1153,10 +1153,11 @@ function staticObstacles(play: PlayState): Obstacle[] {
   const c = staticCache.get(play.course);
   if (c && c.bounce === play.tuning.railBounce && c.boost === play.tuning.railBoost) return c.list;
   const list: Obstacle[] = [];
-  for (const b of play.blockers) list.push({ id: b.uid, x: b.x, y: b.y, base: b.z, height: b.def.height, shape: b.def.shape, bounce: b.def.bounce });
+  for (const b of play.blockers) list.push({ id: b.uid, kind: 'blocker', x: b.x, y: b.y, base: b.z, height: b.def.height, shape: b.def.shape, bounce: b.def.bounce });
   for (const p of play.railPieces) {
     list.push({
       id: p.id,
+      kind: 'blocker',
       x: p.x,
       y: p.y,
       base: p.base,
@@ -1175,29 +1176,29 @@ function obstaclesOf(play: PlayState): Obstacle[] {
   const out: Obstacle[] = staticObstacles(play).slice();
   for (const m of play.movers) {
     if ((m.def.motion.kind === 'gate' || m.def.motion.kind === 'linked') && m.open) continue;
-    out.push({ id: m.uid, x: m.x, y: m.y, base: m.z, height: m.def.height, shape: m.shape, bounce: m.def.bounce, vx: m.vx, vy: m.vy, knock: m.def.knock });
+    out.push({ id: m.uid, kind: 'mover', x: m.x, y: m.y, base: m.z, height: m.def.height, shape: m.shape, bounce: m.def.bounce, vx: m.vx, vy: m.vy, knock: m.def.knock });
   }
   for (const b of play.breakables) {
-    if (!b.broken && b.def.shape) out.push({ id: b.uid, x: b.x, y: b.y, base: b.z, height: b.def.height, shape: b.def.shape, bounce: b.def.bounce });
+    if (!b.broken && b.def.shape) out.push({ id: b.uid, kind: 'breakable', x: b.x, y: b.y, base: b.z, height: b.def.height, shape: b.def.shape, bounce: b.def.bounce });
   }
   for (const e of play.enemies) {
     if (!standing(e)) continue;
     const knock = e.def.behaviour.kind === 'patrol' ? e.def.behaviour.knock : 0;
     const gim = e.def.behaviour.kind === 'boss' ? BOSSES.get(e.def.behaviour.boss)?.gimmick : null;
     const bounce = gim?.kind === 'shell' && !shellIsOpen(play, e) ? gim.closedBounce : e.def.bounce;
-    out.push({ id: e.uid, x: e.x, y: e.y, base: e.z, height: e.def.height, shape: e.def.shape, bounce, vx: e.vx, vy: e.vy, knock });
+    out.push({ id: e.uid, kind: 'enemy', x: e.x, y: e.y, base: e.z, height: e.def.height, shape: e.def.shape, bounce, vx: e.vx, vy: e.vy, knock });
   }
   // The body stays as the wall after it is beaten, so the ball cannot roll off the edge.
   for (const e of play.enemies) if (e.coil) coilObstacles(play, e, e.coil, out);
   for (const f of play.flags) {
-    if (f.raised && f.solid) out.push({ id: f.uid, x: f.x, y: f.y, base: f.z, height: f.def.height, shape: f.def.shape, bounce: f.def.bounce });
+    if (f.raised && f.solid) out.push({ id: f.uid, kind: 'flag', x: f.x, y: f.y, base: f.z, height: f.def.height, shape: f.def.shape, bounce: f.def.bounce });
   }
   return out;
 }
 
 /** Obstacles for a rolling enemy or a seed: everything but itself and flag poles; moving things knock it. */
 function bodyWorld(play: PlayState, self: string): ShotWorld {
-  const obstacles = play.world.obstacles.filter((o) => o.id !== self && !o.id.startsWith('flag:'));
+  const obstacles = play.world.obstacles.filter((o) => o.id !== self && o.kind !== 'flag');
   return { obstacles, contact: (o) => ((o.knock ?? 0) > 0 ? 'knock' : 'bounce') };
 }
 
@@ -1307,9 +1308,6 @@ export function tick(play: PlayState, input: TickInput = {}): void {
   if (play.status !== 'playing') return;
   advance(play);
 }
-
-/** The old name: advance one step. */
-export const stepPlay = tick;
 
 /** Run until the current shot, everything it set off and the enemy turns after it are over. */
 export function runShot(play: PlayState, inputs: readonly TickInput[] = []): void {
@@ -1690,35 +1688,57 @@ export function isImmune(play: PlayState): boolean {
 // ---------------------------------------------------------------------------
 // Contact: the ball touching things
 
+/** The rules for a kind of obstacle are missing. The type check catches this first: every kind must have a case. */
+function unknownObstacle(kind: never): never {
+  throw new Error(`No contact rule for obstacle kind "${String(kind)}".`);
+}
+
 function onBallContact(play: PlayState, o: Obstacle, s: ShotState): ContactResult {
-  const burning = s.burnSteps > 0;
-  if (o.id.startsWith('flag:')) {
-    if (burning) return 'passFree';
-    return Math.hypot(s.ball.vx, s.ball.vy) >= play.tuning.poleThroughSpeed ? 'passPole' : 'bounce';
+  const plain: ContactResult = (o.knock ?? 0) > 0 ? 'knock' : 'bounce';
+  switch (o.kind) {
+    case 'flag':
+      if (s.burnSteps > 0) return 'passFree';
+      return poleContact(play, s);
+    case 'coil': {
+      // Round 4: the centipede's body. Only an unarmoured segment can be hurt.
+      const boss = play.enemies.find((x) => x.coil && !x.defeated);
+      if (!boss?.coil) return 'bounce';
+      const seg = Number(o.id.split(':')[1]);
+      const soft = coilSoft(boss.coil, seg);
+      const before = boss.health;
+      const res = hitEnemy(play, boss, s, soft ? 'weak' : 'armour');
+      if (soft && boss.health < before && !boss.defeated) scab(play, boss, seg);
+      return res;
+    }
+    case 'quill':
+      return hitQuill(play);
+    case 'enemy': {
+      const e = enemyByUid(play, o.id);
+      return e ? hitEnemy(play, e, s, e.coil ? 'head' : undefined) : plain;
+    }
+    case 'breakable': {
+      const b = play.breakables.find((x) => x.uid === o.id);
+      return b ? hitBreakable(play, b, s) : plain;
+    }
+    case 'mover': {
+      // Owner, 2026-11-21: a closed gate is sharp on top. Clearing it is the risk: touch it in the air and it hurts.
+      const m = play.movers.find((x) => x.uid === o.id);
+      if (m?.def.spikedTop && !m.open && !s.ball.grounded) {
+        play.log.push({ kind: 'gateSpikes' });
+        damageBall(play, RULES.spikeDamage, 'spikes');
+      }
+      return plain;
+    }
+    case 'blocker':
+      return plain;
+    default:
+      return unknownObstacle(o.kind);
   }
-  if (o.id.startsWith('coil:')) {
-    // Round 4: the centipede's body. Only an unarmoured segment can be hurt.
-    const boss = play.enemies.find((x) => x.coil && !x.defeated);
-    if (!boss?.coil) return 'bounce';
-    const seg = Number(o.id.split(':')[1]);
-    const soft = coilSoft(boss.coil, seg);
-    const before = boss.health;
-    const res = hitEnemy(play, boss, s, soft ? 'weak' : 'armour');
-    if (soft && boss.health < before && !boss.defeated) scab(play, boss, seg);
-    return res;
-  }
-  if (o.id.startsWith('quill:')) return hitQuill(play);
-  const e = enemyByUid(play, o.id);
-  if (e) return hitEnemy(play, e, s, e.coil ? 'head' : undefined);
-  const b = play.breakables.find((x) => x.uid === o.id);
-  if (b) return hitBreakable(play, b, s);
-  // Owner, 2026-11-21: a closed gate is sharp on top. Clearing it is the risk: touch it in the air and it hurts.
-  const m = play.movers.find((x) => x.uid === o.id);
-  if (m?.def.spikedTop && !m.open && !s.ball.grounded) {
-    play.log.push({ kind: 'gateSpikes' });
-    damageBall(play, RULES.spikeDamage, 'spikes');
-  }
-  return (o.knock ?? 0) > 0 ? 'knock' : 'bounce';
+}
+
+/** A flag pole: a fast ball pushes past it, a slow one bounces off. */
+function poleContact(play: PlayState, s: ShotState): ContactResult {
+  return Math.hypot(s.ball.vx, s.ball.vy) >= play.tuning.poleThroughSpeed ? 'passPole' : 'bounce';
 }
 
 /**
@@ -2595,6 +2615,7 @@ function coilObstacles(play: PlayState, e: EnemyState, coil: CoilState, out: Obs
       const base = heightAt(c, Math.min(c.width - 0.01, Math.max(0.01, mid.x)), Math.min(c.height - 0.01, Math.max(0.01, mid.y)));
       out.push({
         id: `coil:${k}:${piece}`,
+        kind: 'coil',
         x: p0.x + mid.nx * r,
         y: p0.y + mid.ny * r,
         base: base - 1,
@@ -2608,7 +2629,7 @@ function coilObstacles(play: PlayState, e: EnemyState, coil: CoilState, out: Obs
   }
   if (e.defeated) return;
   for (const q of coil.quills) {
-    out.push({ id: q.uid, x: q.x, y: q.y, base: heightAt(c, q.x, q.y), height: rules.quill.height, shape: { kind: 'round', r: rules.quill.radius }, bounce: 0.5 });
+    out.push({ id: q.uid, kind: 'quill', x: q.x, y: q.y, base: heightAt(c, q.x, q.y), height: rules.quill.height, shape: { kind: 'round', r: rules.quill.radius }, bounce: 0.5 });
   }
 }
 
@@ -2921,7 +2942,7 @@ function respond(play: PlayState, e: EnemyState, trigger: 'hit' | 'rest' | 'pass
   const r = e.def.triggers[trigger];
   if (r === 'none' || e.defeated) return;
   play.log.push({ kind: 'trigger', enemy: e.uid, trigger });
-  if (r === 'immediate') act(play, e, true);
+  if (r === 'immediate') act(play, e);
   if ((r === 'activated' || r === 'immediate') && actsOnTurns(e) && !e.activated) {
     e.activated = true;
     play.log.push({ kind: 'activated', enemy: e.uid });
@@ -2934,8 +2955,8 @@ function actsOnTurns(e: EnemyState): boolean {
   return k === 'lob' || k === 'launch' || k === 'boss' || k === 'face' || k === 'pulse';
 }
 
-/** One action. `now` means an immediate response mid-shot rather than an enemy turn. */
-function act(play: PlayState, e: EnemyState, now: boolean): void {
+/** One action: on an enemy turn, or as an immediate response mid-shot. */
+function act(play: PlayState, e: EnemyState): void {
   const bh = e.def.behaviour;
   if (bh.kind === 'lob') {
     if (e.lobTarget) fireSeed(play, e, e.lobTarget);
@@ -2981,7 +3002,6 @@ function act(play: PlayState, e: EnemyState, now: boolean): void {
     e.popAt = play.clock + steps(e.traits.includes('swift') ? TRAIT_RULES.swiftPopDelay : bh.delay);
     play.log.push({ kind: 'rumble', enemy: e.uid });
   }
-  void now;
 }
 
 /** A Stinkpuff puffs: a ball on the ground within `r` gets its status (no damage). */
@@ -3751,7 +3771,7 @@ function runEnemyTurns(play: PlayState): void {
     play.log.push({ kind: 'skip', enemy: e.uid });
     return;
   }
-  act(play, e, false);
+  act(play, e);
   play.actionWait = steps(RULES.enemyActionTime);
 }
 
@@ -3865,12 +3885,25 @@ export function previewShot(play: PlayState, cmd: ShotCommand): Preview {
   const world: ShotWorld = {
     obstacles: play.world.obstacles.filter((o) => !o.vx && !o.vy && !o.knock),
     contact: (o, s) => {
-      if (o.id.startsWith('flag:')) return Math.hypot(s.ball.vx, s.ball.vy) >= play.tuning.poleThroughSpeed ? 'passPole' : 'bounce';
-      const e = enemyByUid(play, o.id);
-      if (e) return e.health <= hit ? 'pass' : 'bounce';
-      const b = play.breakables.find((x) => x.uid === o.id);
-      if (b) return b.health <= hit ? 'pass' : 'bounce';
-      return 'bounce';
+      switch (o.kind) {
+        case 'flag':
+          return poleContact(play, s);
+        case 'enemy': {
+          const e = enemyByUid(play, o.id);
+          return e && e.health <= hit ? 'pass' : 'bounce';
+        }
+        case 'breakable': {
+          const b = play.breakables.find((x) => x.uid === o.id);
+          return b && b.health <= hit ? 'pass' : 'bounce';
+        }
+        case 'coil':
+        case 'quill':
+        case 'mover':
+        case 'blocker':
+          return 'bounce';
+        default:
+          return unknownObstacle(o.kind);
+      }
     },
   };
   const pts = predictPath(play.course, play.tuning, play.ball, cmd, play.stats.get('guideLength'), world, scales(play));
@@ -3893,8 +3926,7 @@ export function drainLog(play: PlayState): PlayEvent[] {
   return out;
 }
 
-/** For tests and the display: a hit-damage number as the rules would deal it to an enemy now. */
-export function hitDamage(play: PlayState, enemy: EnemyState): number {
-  void enemy;
+/** For tests and the display: the ball's hit damage right now. */
+export function hitDamage(play: PlayState): number {
   return play.stats.get('hitDamage');
 }

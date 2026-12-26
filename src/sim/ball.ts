@@ -110,9 +110,17 @@ interface GridTile {
  */
 export type ContactResult = 'bounce' | 'knock' | 'pass' | 'passFree' | 'passPole';
 
-/** Something solid standing on the course: a blocker or an enemy. */
+/**
+ * What an obstacle is, so the course rules know how a hit on it plays out.
+ * 'coil' is a piece of the centipede's body, 'quill' one of its stuck spikes;
+ * 'blocker' is anything that only bounces the ball (rocks, trees, guard rails).
+ */
+export type ObstacleKind = 'enemy' | 'flag' | 'coil' | 'quill' | 'breakable' | 'mover' | 'blocker';
+
+/** Something solid standing on the course: a blocker, an enemy and so on. */
 export interface Obstacle {
   readonly id: string;
+  readonly kind: ObstacleKind;
   /** Centre, in grid coordinates. */
   readonly x: number;
   readonly y: number;
