@@ -203,9 +203,9 @@ export class Hud {
     m.fillStyle(METER_BG, 0.9);
     m.fillRect(x - 1, y - 1, 8, h + 2);
     const shot = this.scene.play.shot;
-    const showing = this.scene.phase === 'charge' ? this.scene.power : shot ? shot.cmd.power : settings.quickShot && this.scene.phase === 'pull' ? this.scene.planPower : 0;
+    const showing = this.scene.shot.phase === 'charge' ? this.scene.shot.power : shot ? shot.cmd.power : settings.quickShot && this.scene.shot.phase === 'pull' ? this.scene.shot.planPower : 0;
     const fill = Math.round(showing * h);
-    m.fillStyle(this.scene.isPerfect(showing) ? METER_FULL : METER_FILL, 1);
+    m.fillStyle(this.scene.shot.isPerfect(showing) ? METER_FULL : METER_FILL, 1);
     m.fillRect(x, y + h - fill, 6, fill);
     // The perfect zone at the top.
     m.fillStyle(METER_FULL, 0.5);
@@ -214,13 +214,13 @@ export class Hud {
     m.fillStyle(UI_DIM, 1);
     for (let q = 1; q < 4; q++) m.fillRect(x - 2, y + Math.round((h * q) / 4), 2, 1);
     // The planned power, as a hint for where to release.
-    if (!settings.quickShot && (this.scene.phase === 'pull' || this.scene.phase === 'set' || this.scene.phase === 'charge') && this.scene.planPower > 0) {
+    if (!settings.quickShot && (this.scene.shot.phase === 'pull' || this.scene.shot.phase === 'set' || this.scene.shot.phase === 'charge') && this.scene.shot.planPower > 0) {
       m.fillStyle(METER_PLAN, 1);
-      m.fillRect(x - 3, y + h - Math.round(this.scene.planPower * h), 10, 1);
+      m.fillRect(x - 3, y + h - Math.round(this.scene.shot.planPower * h), 10, 1);
     }
     // Sweeps left before the meter runs out.
-    if (this.scene.phase === 'charge') {
-      const left = Math.max(0, getTuning().meterCycles - Math.floor((this.scene.time.now - this.scene.chargeStart) / 1000 / getTuning().meterPeriod));
+    if (this.scene.shot.phase === 'charge') {
+      const left = Math.max(0, getTuning().meterCycles - Math.floor((this.scene.time.now - this.scene.shot.chargeStart) / 1000 / getTuning().meterPeriod));
       m.fillStyle(METER_FILL, 1);
       for (let i = 0; i < left; i++) m.fillRect(x + 1 + i * 3, y + h + 3, 2, 2);
     }
@@ -385,7 +385,7 @@ export class Hud {
 
   private stepLabel(): string {
     if (settings.quickShot) return 'QUICK SHOT (TEST)';
-    return { plan: '1 PULL OR AIM KEYS', pull: '1 PULL TO PLAN', set: '2 HOLD TO CHARGE', charge: '2 RELEASE!', flight: '-' }[this.scene.phase];
+    return { plan: '1 PULL OR AIM KEYS', pull: '1 PULL TO PLAN', set: '2 HOLD TO CHARGE', charge: '2 RELEASE!', flight: '-' }[this.scene.shot.phase];
   }
 
   showMessage(text: string, color: number, ms = 1400): void {

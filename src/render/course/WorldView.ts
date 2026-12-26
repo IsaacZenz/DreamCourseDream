@@ -1268,7 +1268,7 @@ export class WorldView {
     // Owner, 2026-12-05 (Rollo v1 art): idle, curl while charging, the roll loop in motion, uncurl after.
     const moved = Math.abs(b.x - this.heroLast.x) > 1e-6 || Math.abs(b.y - this.heroLast.y) > 1e-6 || Math.abs(b.z - this.heroLast.z) > 1e-6;
     this.heroLast = { x: b.x, y: b.y, z: b.z };
-    this.heroAnim?.update(this.scene.time.now, !standing ? 'roll' : this.scene.phase === 'charge' ? 'charge' : 'stand', facing, moved);
+    this.heroAnim?.update(this.scene.time.now, !standing ? 'roll' : this.scene.shot.phase === 'charge' ? 'charge' : 'stand', facing, moved);
     const hero = this.scene.play.tornado ? null : (this.heroAnim?.frame(this.scene.time.now, facing) ?? null);
     const frame = this.scene.play.tornado ? `t${Math.floor(this.scene.time.now / 60) % 4}` : hero ? `${hero.art}:${hero.frame}` : standing ? `stand-${facing}` : 'ball';
     if (frame !== this.ballFrame) {
@@ -1335,8 +1335,8 @@ export class WorldView {
 
   /** Which way the standing character faces on screen: the aim, turned from the ground to the screen. */
   private aimFacing(): 'ul' | 'ur' | 'dl' | 'dr' {
-    const gx = Math.cos(this.scene.aim);
-    const gy = Math.sin(this.scene.aim);
+    const gx = Math.cos(this.scene.shot.aim);
+    const gy = Math.sin(this.scene.shot.aim);
     const sx = gx - gy;
     const sy = gx + gy;
     return `${sy < 0 ? 'u' : 'd'}${sx < 0 ? 'l' : 'r'}`;

@@ -123,7 +123,7 @@ Each has a default; sign off with "all defaults" or change any of them.
 
 ## 9. As built: step 1 (2026-12-09)
 
-- Placement: `src/render/ruins.ts` (`roadRoute`, `ruinStones`), no Phaser, tested in `tests/ruins.test.ts`. Numbers and sprite ids: `RUINS.road` in `src/content/dressing.ts`. Drawn in `CourseScene.drawGround`.
+- Placement: `src/render/ruins.ts` (`roadRoute`, `ruinStones`), no Phaser, tested in `tests/ruins.test.ts`. Numbers and sprite ids: `RUINS.road` in `src/content/dressing.ts`. Drawn in `WorldView.drawGround` (`src/render/course/`).
 - **Changed while building:** some courses have stretches with no ground between areas (the ball flies over them), so no route existed. The route may now cross such a gap at a high cost (`voidCost: 12`) and simply has no stones there, like a road that fell away. It may also step up or down a cliff (`ledgeCost: 10`) and cross other surfaces such as bridges or sand (`otherCost: 6`), again with no stones there.
 - The hatch tiles themselves stay bare (the hatch covers them); the plaza paving is on the tiles round them.
 - The road is worked out once per course, so when a bridge comes down and the ground is redrawn, the road does not move.

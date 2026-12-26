@@ -81,6 +81,7 @@ src/
   gen/      course and map generators
   content/  definitions and tuning numbers
   render/   Phaser scenes that draw the sim state
+    course/ the parts of the course scene: shot input, world, HUD, boss HUD, event effects, debug overlay, replays
   ui/       HUD and menus
   input/    mouse and keyboard to shot commands
   save/     local storage

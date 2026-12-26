@@ -2,19 +2,16 @@ import Phaser from 'phaser';
 import { GENERATED_ID, TEST_COURSES } from '../content/courses';
 import { GEN } from '../content/gen';
 import { generateCourse, type GenResult } from '../gen/validate';
-import { botBrain, watchBotConfig, type BotMove } from '../gen/bot';
 import { Rng } from '../sim/rng';
 import { SeedViewer } from '../ui/seedViewer';
 import { BENCH_ID, benchChoices, benchCourse } from '../content/courses/testBench';
 import { parseCourse, type Course } from '../sim/course';
-import { STEP_HEIGHT, type Tuning } from '../content/tuning';
-import { DT, groundAt, type ShotCommand } from '../sim/ball';
-import { canShoot, canUseAbility, createPlay, debugWin, settleFood, drainLog, equipGear, isBoss, previewShot, takeShot, tick, type PlayState, type TickInput, type Preview, debugBossHealth } from '../sim/play';
+import { DT } from '../sim/ball';
+import { canShoot, createPlay, debugWin, settleFood, drainLog, equipGear, isBoss, tick, type PlayState, debugBossHealth } from '../sim/play';
 import { RANKS, TRAITS } from '../content/enemyMods';
 import { ELEMENT_IDS } from '../content/objects';
 import { courseModBanner } from './courseModView';
 import { ABILITIES, ABILITY_IDS } from '../content/abilities';
-import { SPIN_LEVELS, chargeMeter, dragShot, spinValue } from '../input/aim';
 import { GEAR, GEAR_LIST } from '../content/gear';
 import { UPGRADE_LIST } from '../content/run';
 import { placeGear } from '../gen/placeGear';
@@ -23,7 +20,6 @@ import { arenaData } from '../content/arenas';
 import { activeRun, newRunSeed, persist, session, startRun, type RunCourse } from './runSession';
 import { jobKey, madeCourse, prefetch, want, type Made } from './genQueue';
 import { getPanel, getTuning, preloadAssets } from './shared';
-import { project } from './iso';
 import { pixelCamera } from './config';
 import { goRun } from './nav';
 import practiceGreen from '../content/courses/practice-green.json';
@@ -32,35 +28,17 @@ import { BossHud } from './course/BossHud';
 import { DebugOverlay, DEBUG_MODES, type DebugMode } from './course/DebugOverlay';
 import { WorldView } from './course/WorldView';
 import { EventFx } from './course/EventFx';
+import { ShotInput } from './course/ShotInput';
+import { ReplayDriver } from './course/ReplayDriver';
 import { practiceLoadout, gen, testCourseMod, testRegionOpts, settings, seedFrom, newSeed } from './course/courseSetup';
-import { OVERLAY_DEPTH, GUIDE, GUIDE_AIR, GOOD, BAD, GUIDE_WARN, DEBUG_ZONE } from './course/palette';
+import { GOOD, BAD } from './course/palette';
 
 /** The ?run= address starts a run only once, not on every restart. */
 let runStartedFromUrl = false;
-/** Keyboard aiming (owner, 2026-11-14: every mechanic works from the keyboard alone). Degrees per second. */
-const AIM_TURN = 90;
-const AIM_TURN_FINE = 20;
-/** Planned power change per second while Up or Down is held. */
-const PLAN_RATE = 0.6;
 /** The test bench: what stands at the centre, and the ability to start with. Kept across restarts. */
 const bench = { object: 'snoozegrub', ability: '', rank: '', trait: '', element: '' };
 let benchShown = false;
 let viewer: SeedViewer | null = null;
-/** How fast the bot replays (B key), as a multiple of real time. */
-const WATCH_SPEED = 2;
-/** The bot's next shot is drawn this long before it is taken, in ms. */
-const WATCH_PREVIEW = 700;
-
-/**
- * The two-phase shot (owner, 2026-11-14):
- * - plan:   waiting; press the left button to start pulling.
- * - pull:   pulling back like a slingshot sets the direction and a planned power; the guide previews it.
- * - set:    plan locked; hold the left button to charge.
- * - charge: the meter sweeps up, down, up, down; release to shoot. If it runs out, the ball launches at low power.
- * - flight: the ball is moving.
- * Quick-shot mode (P, testing only) fires straight from the pull.
- */
-type Phase = 'plan' | 'pull' | 'set' | 'charge' | 'flight';
 
 export interface CourseSceneData {
   courseIndex?: number;
@@ -90,24 +68,9 @@ export class CourseScene extends Phaser.Scene {
   course: Course | null = null;
   courseIndex = 0;
   keys!: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'i' | 'j' | 'k' | 'l' | 'shift', Phaser.Input.Keyboard.Key>;
-  phase: Phase = 'plan';
   play!: PlayState;
   seed = '';
   private accumulator = 0;
-  private boostQueued = false;
-  private abilityQueued = false;
-  chargeStart = 0;
-  private dragFrom = { x: 0, y: 0 };
-  aim = 0;
-  power = 0;
-  /** Power chosen while planning. A preview only: the meter alone sets the real power. */
-  planPower = 0;
-  private guide!: Phaser.GameObjects.Graphics;
-  /** Bot replay (B key): its shots still to take, and when the next one fires. */
-  private watching = false;
-  private botMoves: readonly BotMove[] = [];
-  private botNext = 0;
-  private botAt = 0;
   /** Thumbnail mode for the contact sheet (?thumb=1): no HUD, whole course in view. */
   private thumb = false;
   /** Milestone 6: playing the run's current course node. */
@@ -116,8 +79,6 @@ export class CourseScene extends Phaser.Scene {
   private runReported = false;
   /** Milestone 8b (sheet section 2.3): the practice green. Nothing counts; Esc or sinking the ball goes back to town. */
   practiceMode = false;
-  private brain: ReturnType<typeof botBrain> | null = null;
-  private botThinkAt = 0;
 
   // The helpers (src/render/course/). They live as long as this scene does and are reused for every course.
   readonly hud = new Hud(this);
@@ -125,6 +86,8 @@ export class CourseScene extends Phaser.Scene {
   readonly debug = new DebugOverlay(this);
   readonly world = new WorldView(this);
   readonly eventFx = new EventFx(this);
+  readonly shot = new ShotInput(this);
+  readonly replay = new ReplayDriver(this);
 
   constructor() {
     super('course');
@@ -140,7 +103,7 @@ export class CourseScene extends Phaser.Scene {
     if (gen.budget === null) gen.budget = Number(params.get('budget')) || GEN.defaultBudget;
     if (data.budget !== undefined) gen.budget = data.budget;
     gen.budget = Phaser.Math.Clamp(Math.round(gen.budget), GEN.minBudget, GEN.maxBudget);
-    this.watching = data.watch === true;
+    this.replay.watching = data.watch === true;
     this.runMode = data.run === true && !!session.run?.current;
     this.practiceMode = data.practice === true && !!session.run;
     if (this.practiceMode) this.courseIndex = 0;
@@ -262,7 +225,7 @@ export class CourseScene extends Phaser.Scene {
         this.switchCourse(TEST_COURSES.findIndex((c) => c.id === BENCH_ID));
       },
     });
-    this.phase = 'plan';
+    this.shot.phase = 'plan';
     // Each course starts with no spin or curve (owner, 2026-11-15).
     settings.top = 0;
     settings.side = 0;
@@ -276,15 +239,15 @@ export class CourseScene extends Phaser.Scene {
     // Round 2b: a course modifier is announced as the course opens.
     if (this.play.courseMod) this.hud.queueMessage(courseModBanner(this.play.courseMod), 0xf8a040, 4000);
     this.world.createStandingSprites();
-    this.createGuide();
+    this.shot.create();
     this.debug.create();
     this.world.createObjects(course);
     this.accumulator = 0;
-    this.clearQueuedKeys();
+    this.shot.clearQueuedKeys();
     this.hud.createMeter();
     this.world.drawBall(this.play.ball);
     this.setupPlayKeys();
-    this.setupShotInput();
+    this.shot.setup();
 
     // Camera: start on the ball, keep the course in view.
     this.world.setCameraBounds(course);
@@ -299,54 +262,12 @@ export class CourseScene extends Phaser.Scene {
 
     if (file.id === GENERATED_ID) {
       this.updateViewer();
-      this.startReplay(gen.last!.result.bot?.moves ?? null);
-    } else this.watching = false;
+      this.replay.start(gen.last!.result.bot?.moves ?? null);
+    } else this.replay.watching = false;
     if (this.thumb) this.world.thumbView(course);
     else this.world.startIntro();
     // Owner, 2026-11-29: the light is ready on the very first frame (the opening zoom), not from the next update.
     this.world.drawLights();
-  }
-
-  private createGuide(): void {
-    this.guide = this.add.graphics().setDepth(OVERLAY_DEPTH - 1);
-  }
-
-  /** Forget a boost or ability key pressed but not yet used. */
-  private clearQueuedKeys(): void {
-    this.boostQueued = false;
-    this.abilityQueued = false;
-  }
-
-  /**
-   * The bot plays (owner, 2026-11-21): while it is on (Y, or the U panel), the
-   * course check's bot takes every shot of the real game from where it is,
-   * so you can watch it. It thinks for a moment first (the game pauses while
-   * it tries shots in its head), and answers the food card by stashing.
-   */
-  private botTurn(): void {
-    const on = getPanel().botPlays;
-    if (!on || !this.play || this.watching || this.play.status !== 'playing') {
-      this.brain = null;
-      this.botThinkAt = 0;
-      return;
-    }
-    if (!canShoot(this.play) || this.phase === 'flight' || this.hud.foodCard) return;
-    if (!this.brain) this.brain = botBrain(this.course!, getTuning(), watchBotConfig());
-    // Show "thinking" for a moment (and let that frame draw) before the pause while it tries shots.
-    if (!this.botThinkAt) {
-      this.botThinkAt = this.time.now + 600;
-      this.hud.showMessage('BOT THINKING...', 0x80c8ff);
-      return;
-    }
-    if (this.time.now < this.botThinkAt) return;
-    this.botThinkAt = 0;
-    const pick = this.brain.choose(this.play);
-    if (!pick.chosen) {
-      getPanel().setBotPlays(false);
-      this.hud.showMessage(`BOT STOPPED: ${pick.reason.toUpperCase()}`, BAD);
-      return;
-    }
-    this.fire(pick.chosen.cmd);
   }
 
   /** The generated course for this seed and budget, if it has been made (kept for restarts). */
@@ -412,7 +333,7 @@ export class CourseScene extends Phaser.Scene {
   }
 
   /** Milestone 8b: leave the practice green, standing next to it. */
-  private backToTown(): void {
+  backToTown(): void {
     this.scene.start('place', { kind: 'town', back: 'tee' });
   }
 
@@ -490,7 +411,7 @@ export class CourseScene extends Phaser.Scene {
       gen.last = { result, ms };
       (result.fallback ? console.warn : console.info)(`${result.summary}, ${Math.round(ms)} ms`);
       // Only if the player has not moved on to something else meanwhile.
-      if (this.seed === seed && gen.budget === budget && this.scene.isActive()) this.scene.restart({ courseIndex: this.courseIndex, debug: this.debug.mode, seed, budget, watch: this.watching });
+      if (this.seed === seed && gen.budget === budget && this.scene.isActive()) this.scene.restart({ courseIndex: this.courseIndex, debug: this.debug.mode, seed, budget, watch: this.replay.watching });
     };
     try {
       const worker = new Worker(new URL('./genWorker.ts', import.meta.url), { type: 'module' });
@@ -544,7 +465,7 @@ export class CourseScene extends Phaser.Scene {
       this.world.updateIntro();
       return;
     }
-    this.botTurn();
+    this.replay.botTurn();
     this.world.panWithKeys(deltaMs);
     this.debug.updateHover();
     if (!this.course) return;
@@ -593,7 +514,7 @@ export class CourseScene extends Phaser.Scene {
       if (viewer.visible && !this.isGenerated) this.loadGenerated(newSeed(), gen.budget!);
       else this.updateViewer();
     });
-    kb.on('keydown-B', () => this.isGenerated && this.loadGenerated(this.seed, gen.budget!, !this.watching));
+    kb.on('keydown-B', () => this.isGenerated && this.loadGenerated(this.seed, gen.budget!, !this.replay.watching));
     kb.on('keydown-N', () => this.switchCourse((this.courseIndex + 1) % TEST_COURSES.length));
     // Owner, 2026-11-21: Y lets the bot play this game (and the next ones) until Y again.
     kb.on('keydown-Y', () => {
@@ -606,7 +527,7 @@ export class CourseScene extends Phaser.Scene {
     // Drag with the right or middle mouse button to pan. The left button is for shots.
     this.input.mouse?.disableContextMenu();
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if ((p.rightButtonDown() || p.middleButtonDown()) && this.phase !== 'charge' && this.phase !== 'pull') {
+      if ((p.rightButtonDown() || p.middleButtonDown()) && this.shot.phase !== 'charge' && this.shot.phase !== 'pull') {
         const zoom = this.cameras.main.zoom;
         this.world.panBy(-(p.x - p.prevPosition.x) / zoom, -(p.y - p.prevPosition.y) / zoom);
       }
@@ -655,188 +576,29 @@ export class CourseScene extends Phaser.Scene {
     onKey('H', () => this.hud.toggleHelp());
   }
 
-  /** The keys and mouse buttons that plan and take a shot. */
-  private setupShotInput(): void {
-    const kb = this.input.keyboard!;
-    const onKey = (key: string, fn: () => void) => kb.on(`keydown-${key}`, fn);
-    onKey('T', () => {
-      settings.type = settings.type === 'ground' ? 'lofted' : 'ground';
-      this.hud.drawShotHud();
-    });
-    const spin = (which: 'top' | 'side', d: number) => () => {
-      settings[which] = Phaser.Math.Clamp(settings[which] + d, -SPIN_LEVELS, SPIN_LEVELS);
-      this.hud.drawShotHud();
-    };
-    onKey('X', spin('top', 1));
-    onKey('Z', spin('top', -1));
-    onKey('E', spin('side', 1));
-    onKey('Q', spin('side', -1));
-    onKey('P', () => {
-      settings.quickShot = !settings.quickShot;
-      this.cancelCharge();
-      this.hud.drawShotHud();
-    });
-    // Space: bounce boost in flight; while aiming, hold to charge and release to shoot (keyboard play).
-    onKey('SPACE', () => {
-      if (this.phase === 'flight') {
-        this.boostQueued = true;
-        return;
-      }
-      if (!this.course || !canShoot(this.play) || this.phase === 'charge' || this.phase === 'pull' || settings.quickShot) return;
-      if (this.planPower <= 0) this.planPower = 0.5;
-      this.phase = 'charge';
-      this.chargeStart = this.time.now;
-      this.power = 0;
-      this.hud.drawShotHud();
-    });
-    kb.on('keyup-SPACE', () => {
-      if (this.phase === 'charge' && canShoot(this.play) && !this.input.activePointer.leftButtonDown()) this.shoot(this.power);
-    });
-    onKey('F', () => {
-      if (canUseAbility(this.play)) this.abilityQueued = true;
-    });
-    onKey('ESC', () => {
-      // On the practice green, Esc while planning goes back to town (sheet section 2.3).
-      if (this.practiceMode && (this.phase === 'plan' || this.play.status !== 'playing')) this.backToTown();
-      else this.cancelCharge();
-    });
-
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (!this.course || !canShoot(this.play)) return;
-      if (p.rightButtonDown() && this.phase !== 'plan' && this.phase !== 'flight') {
-        this.cancelCharge();
-        return;
-      }
-      if (!p.leftButtonDown()) return;
-      if (this.phase === 'plan') {
-        this.phase = 'pull';
-        this.dragFrom = { x: p.x, y: p.y };
-        this.planPower = 0;
-      } else if (this.phase === 'set') {
-        this.phase = 'charge';
-        this.chargeStart = this.time.now;
-        this.power = 0;
-      }
-      this.hud.drawShotHud();
-    });
-    this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
-      if (!p.leftButtonReleased() || !canShoot(this.play)) return;
-      if (this.phase === 'charge') this.shoot(this.power);
-      else if (this.phase === 'pull') {
-        if (this.planPower < 0.02) this.cancelCharge(); // a click, not a pull
-        else if (settings.quickShot) this.shoot(this.planPower);
-        else this.phase = 'set';
-      }
-      if (this.phase !== 'flight') this.hud.drawShotHud();
-    });
-  }
-
-  /** Right-click or Esc: drop the plan and start again. */
-  private cancelCharge(): void {
-    if (this.phase !== 'flight') this.phase = 'plan';
-    this.power = 0;
-    this.planPower = 0;
-    this.hud.drawShotHud();
-  }
-
-  /**
-   * A release in the top `perfectWindow` of the bar. Quick-shot mode (testing
-   * only) uses the same rule on the pull.
-   */
-  isPerfect(power: number): boolean {
-    return power >= 1 - getTuning().perfectWindow;
-  }
-
-  private command(power: number) {
-    return {
-      angle: this.aim,
-      power,
-      type: settings.type,
-      topSpin: spinValue(settings.top),
-      sideSpin: spinValue(settings.side),
-      perfect: this.isPerfect(power),
-    };
-  }
-
-  private shoot(power: number): void {
-    if (!canShoot(this.play) || this.watching) return;
-    this.power = power;
-    this.fire(this.command(power));
-  }
-
-  private fire(cmd: ShotCommand): void {
-    this.power = cmd.power;
-    const shot = takeShot(this.play, cmd);
-    this.world.prevBall = { ...shot.ball };
-    this.clearQueuedKeys();
-    this.phase = 'flight';
-    this.hud.messageQueue = [];
-    if (shot.cmd.perfect) this.hud.showMessage('PERFECT!', 0xf8e048);
-    this.guide.clear();
-    this.hud.drawShotHud();
-  }
-
-  /** One frame of the plan: the meter, the pull, or the aiming keys. */
-  private updateAim(t: Tuning, dt: number): void {
-    const pointer = this.input.activePointer;
-    const ballH = this.play.ball.z / STEP_HEIGHT;
-    const k = this.keys;
-
-    if (this.phase === 'charge') {
-      const m = chargeMeter((this.time.now - this.chargeStart) / 1000, t.meterPeriod, t.meterCycles);
-      if (m.expired) {
-        // Held too long: the meter ran out, so the ball goes anyway, weakly.
-        this.shoot(t.autoLaunchPower);
-        this.hud.showMessage('TOO SLOW!', 0xa0a8c0);
-      } else this.power = m.power;
-    } else if (this.phase === 'pull') {
-      const zoom = this.cameras.main.zoom;
-      const d = dragShot(
-        { x: this.dragFrom.x / zoom, y: this.dragFrom.y / zoom },
-        { x: pointer.x / zoom, y: pointer.y / zoom },
-        ballH,
-        t.dragFullPx,
-      );
-      if (d.power > 0) this.aim = d.angle;
-      this.planPower = d.power;
-    } else if ((this.phase === 'plan' || this.phase === 'set') && canShoot(this.play) && !this.watching) {
-      // Keyboard aiming: Left/Right (A/D) turn the aim, Up/Down (W/S) set the planned power.
-      const turn = (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0);
-      const pw = (k.up.isDown || k.w.isDown ? 1 : 0) - (k.down.isDown || k.s.isDown ? 1 : 0);
-      if (turn || pw) {
-        if (this.planPower <= 0) this.planPower = 0.5;
-        this.phase = 'set';
-        this.aim += (turn * (k.shift.isDown ? AIM_TURN_FINE : AIM_TURN) * Math.PI * dt) / 180;
-        this.planPower = Phaser.Math.Clamp(this.planPower + pw * PLAN_RATE * dt, t.minPower, 1);
-        this.hud.drawShotHud();
-      }
-    }
-
-  }
-
   /** One frame of play: read the aim, run the simulation, then draw where things are now. */
   private updateShot(dt: number): void {
-    this.updateAim(getTuning(), dt);
+    this.shot.updateAim(getTuning(), dt);
     this.runSteps(dt);
 
     // Knocked while aiming (a Trundler, a Lunger, a Snatchwing): drop the plan and watch.
-    if (this.phase !== 'flight' && !canShoot(this.play)) this.knockedWhileAiming();
-    if (this.phase === 'flight' && canShoot(this.play)) {
+    if (this.shot.phase !== 'flight' && !canShoot(this.play)) this.shot.knockedWhileAiming();
+    if (this.shot.phase === 'flight' && canShoot(this.play)) {
       this.endShot();
     } else if (this.play.status !== 'playing' && !this.hud.endScreen && !this.world.hatchDrop) {
       this.endShot();
     }
 
     this.world.drawBetweenSteps(this.accumulator / DT);
-    if (this.phase === 'flight') {
+    if (this.shot.phase === 'flight') {
       if (this.play.shot) this.world.followBall(dt);
-    } else this.drawGuide(this.watching ? this.replayPreview() : this.planPreview());
+    } else this.shot.drawGuide(this.replay.watching ? this.replay.preview() : this.shot.planPreview());
     this.hud.drawMeter();
   }
 
   /** The world runs all the time in fixed steps of 1/120 s: things move while you aim. */
   private runSteps(dt: number): void {
-    const speed = this.replaySpeed;
+    const speed = this.replay.speed;
     this.accumulator = Math.min(this.accumulator + dt * speed, 0.25 * speed);
     while (this.accumulator >= DT && this.play.status === 'playing') {
       // Round 2a (owner, 2026-11-21): picked-up food asks "eat now or stash it?" and the world waits.
@@ -846,12 +608,12 @@ export class CourseScene extends Phaser.Scene {
         break;
       }
       // Bot replay (B key): the world waits while the next shot is shown.
-      if (this.replayHolds()) {
+      if (this.replay.holds()) {
         this.accumulator = 0;
         break;
       }
       this.world.rememberStep();
-      const input = this.takeInput();
+      const input = this.shot.takeInput();
       const shot = this.play.shot;
       const evBefore = shot?.events.length ?? 0;
       tick(this.play, input);
@@ -861,74 +623,6 @@ export class CourseScene extends Phaser.Scene {
     }
   }
 
-  /** How many times real speed the world runs at. */
-  private get replaySpeed(): number {
-    return this.watching ? WATCH_SPEED : 1;
-  }
-
-  /**
-   * Before each step: take the replay's next shot on exactly the clock step it
-   * was taken on. True while the world must wait, showing the shot first.
-   */
-  private replayHolds(): boolean {
-    const move = this.watching && canShoot(this.play) ? this.botMoves[this.botNext] : undefined;
-    if (!move) return false;
-    if (move.clock !== this.play.clock) {
-      this.watching = false;
-      this.hud.showMessage('BOT REPLAY OUT OF STEP', BAD);
-      return false;
-    }
-    // Show the shot it chose first; the world waits meanwhile, so the replay stays in step.
-    if (!this.botAt) this.botAt = this.time.now + WATCH_PREVIEW / WATCH_SPEED;
-    if (this.time.now < this.botAt) return true;
-    this.botAt = 0;
-    this.botNext++;
-    this.fire(move.cmd);
-    return false;
-  }
-
-  /** The aim guide for the shot about to be replayed (null: none is waiting). */
-  private replayPreview(): Preview | null {
-    const next = this.botAt ? this.botMoves[this.botNext] : undefined;
-    return next ? previewShot(this.play, next.cmd) : null;
-  }
-
-  /** Start the recorded game, if one was asked for (`watching`). Null: this course has none. */
-  private startReplay(moves: readonly BotMove[] | null): void {
-    this.botMoves = this.watching && moves ? moves : [];
-    this.botNext = 0;
-    this.botAt = 0;
-    if (this.watching) this.hud.showMessage(moves ? 'WATCHING THE BOT' : 'NO BOT GAME TO WATCH', 0x80c8ff);
-    if (!moves) this.watching = false;
-  }
-
-  /** What the player asks of the next step: boost, ability and steering. */
-  private takeInput(): TickInput {
-    const k = this.keys;
-    // Tornado and Gyre steer with Left/Right; Drift moves in screen directions with the arrows or W A S D (round 2b).
-    const lr = (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0);
-    const ud = (k.down.isDown || k.s.isDown ? 1 : 0) - (k.up.isDown || k.w.isDown ? 1 : 0);
-    const steer = this.play.tornado || this.play.steering?.kind === 'gyre' ? lr : 0;
-    const drift = this.play.steering?.kind === 'drift' && (lr || ud) ? { x: lr, y: ud } : undefined;
-    const input = { ...(this.boostQueued && { boost: true }), ...(this.abilityQueued && { ability: true }), ...(steer && { steer }), ...(drift && { move: drift }) };
-    this.clearQueuedKeys();
-    return input;
-  }
-
-  private knockedWhileAiming(): void {
-    this.phase = 'flight';
-    this.power = 0;
-    this.planPower = 0;
-    this.guide.clear();
-    this.hud.drawShotHud();
-  }
-
-  /** The aim guide for the player's plan (null: nothing planned yet). */
-  private planPreview(): Preview | null {
-    if (this.phase === 'plan' || this.planPower <= 0) return null;
-    return previewShot(this.play, this.command(Math.max(getTuning().minPower, this.planPower)));
-  }
-
   /** The simulation finished the shot (and any turns after it). Show the result. */
   private endShot(): void {
     // Owner, 2026-11-15: spin and curve go back to none at the start of each turn.
@@ -936,59 +630,13 @@ export class CourseScene extends Phaser.Scene {
     settings.side = 0;
     this.eventFx.show(drainLog(this.play));
     this.world.prevBall = null;
-    this.newPlan();
+    this.shot.newPlan();
     this.world.drawBall(this.play.ball);
     if (this.play.status === 'playing') this.world.centreOnBall();
     this.hud.drawShotHud();
     if (this.play.status !== 'playing') {
       if (this.world.startHatchDrop()) return;
       this.hud.showEndScreen();
-    }
-  }
-
-  /** Back to the start of the shot: no plan, no guide. */
-  private newPlan(): void {
-    this.phase = 'plan';
-    this.power = 0;
-    this.planPower = 0;
-    this.guide.clear();
-  }
-
-  /**
-   * The aim guide: dots every few steps; yellow in the air, white on the
-   * ground, orange where it passes through a sentinel's inner radius. It stops
-   * at a stationary Snatchwing (marked with an X); drifting Snatchwings show their lane.
-   */
-  private drawGuide(preview: Preview | null): void {
-    const g = this.guide;
-    g.clear();
-    if (!preview) return;
-    const points = preview.points;
-    const zones = this.play.enemies
-      .filter((e) => !e.defeated && !e.body && e.def.triggers.passBy !== 'none' && e.stats.get('innerRadius') > 0)
-      .map((e) => ({ x: e.x, y: e.y, r: e.stats.get('innerRadius'), ground: e.def.passByGroundOnly }));
-    for (let i = 4; i < points.length; i += 4) {
-      const p = points[i]!;
-      const ground = groundAt(this.course!, p.x, p.y);
-      const air = !ground || p.z > ground.h + 0.02;
-      const warn = zones.some((z) => Math.hypot(p.x - z.x, p.y - z.y) < z.r && (!z.ground || !air));
-      const s = project(p.x, p.y, p.z / STEP_HEIGHT);
-      const fade = 1 - (i / points.length) * 0.6;
-      g.fillStyle(warn ? GUIDE_WARN : air ? GUIDE_AIR : GUIDE, fade);
-      g.fillRect(Math.round(s.x) - 1, Math.round(s.y) - 2, 2, 2);
-    }
-    if (preview.snatcher && points.length) {
-      const p = points[points.length - 1]!;
-      const s = project(p.x, p.y, p.z / STEP_HEIGHT);
-      g.lineStyle(1, BAD, 1);
-      g.lineBetween(s.x - 3, s.y - 5, s.x + 3, s.y + 1);
-      g.lineBetween(s.x + 3, s.y - 5, s.x - 3, s.y + 1);
-    }
-    for (const c of this.play.snatchers) {
-      if (!c.path) continue;
-      g.lineStyle(1, DEBUG_ZONE, 0.35);
-      const pts = c.path.pts.map((q) => project(q.x, q.y, (groundAt(this.course!, q.x, q.y)?.h ?? 0) / STEP_HEIGHT));
-      for (let i = 1; i < pts.length; i++) g.lineBetween(pts[i - 1]!.x, pts[i - 1]!.y, pts[i]!.x, pts[i]!.y);
     }
   }
 }
