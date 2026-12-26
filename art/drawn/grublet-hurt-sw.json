@@ -1,0 +1,13 @@
+{
+  "frameWidth": 10,
+  "frameHeight": 8,
+  "frames": [
+    "hurt-0",
+    "hurt-1",
+    "hurt-2"
+  ],
+  "anchor": [
+    5,
+    7
+  ]
+}

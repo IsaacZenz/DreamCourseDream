@@ -176,6 +176,21 @@ export const ENEMY_ANIMS: ReadonlyMap<string, AnimSheet> = new Map<string, AnimS
   ['hopgrub', grubSheet('hopgrub')],
   ['whirlgrub', grubSheet('whirlgrub')],
   [
+    // Grublet: the Grublet v1 art (art/source/grublet-v1/animations.json), owner 2026-12-10.
+    // Its own sizes (10 x 8, anchor 5,7) and timings, so not grubSheet or grubAnims.
+    // It never moves or attacks. One facing (south-west) for both. Hurt is red until
+    // its last frame, the standing pose; defeat ends empty, then the gravestone rises.
+    // It has 1 health, so a hit that lands normally defeats it and hurt is rarely seen.
+    'grublet',
+    {
+      animations: {
+        idle: { playback: 'loop', frames: 5, art: { right: 'grublet-idle-sw', left: 'grublet-idle-sw' }, durationsMs: [650, 180, 350, 150, 300] },
+        hurt: { playback: 'once', frames: 3, art: { right: 'grublet-hurt-sw', left: 'grublet-hurt-sw' }, durationsMs: [100, 160, 650] },
+        defeat: { playback: 'once', frames: 5, art: { right: 'grublet-defeat-sw', left: 'grublet-defeat-sw' }, durationsMs: [100, 100, 110, 120, 650] },
+      },
+    },
+  ],
+  [
     // Glowmoth: the Glowmoth v1 art (art/source/glowmoth-v1/animations.json), owner 2026-12-05.
     // It floats on its patrol and never attacks. Idle and move share the four wing poses
     // (sharedPhase), so a stop or a turn keeps the flap going. Hurt and defeat have the
