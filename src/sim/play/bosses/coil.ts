@@ -193,6 +193,8 @@ export function coilObstacles(play: PlayState, e: EnemyState, coil: CoilState, o
       const base = heightAt(c, Math.min(c.width - 0.01, Math.max(0.01, mid.x)), Math.min(c.height - 0.01, Math.max(0.01, mid.y)));
       out.push({
         id: `coil:${k}:${piece}`,
+        kind: 'coil',
+        segment: k,
         x: p0.x + mid.nx * r,
         y: p0.y + mid.ny * r,
         base: base - 1,
@@ -206,7 +208,7 @@ export function coilObstacles(play: PlayState, e: EnemyState, coil: CoilState, o
   }
   if (e.defeated) return;
   for (const q of coil.quills) {
-    out.push({ id: q.uid, x: q.x, y: q.y, base: heightAt(c, q.x, q.y), height: rules.quill.height, shape: { kind: 'round', r: rules.quill.radius }, bounce: 0.5 });
+    out.push({ id: q.uid, kind: 'quill', x: q.x, y: q.y, base: heightAt(c, q.x, q.y), height: rules.quill.height, shape: { kind: 'round', r: rules.quill.radius }, bounce: 0.5 });
   }
 }
 

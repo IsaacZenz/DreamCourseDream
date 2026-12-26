@@ -110,8 +110,15 @@ interface GridTile {
  */
 export type ContactResult = 'bounce' | 'knock' | 'pass' | 'passFree' | 'passPole';
 
-/** Something solid standing on the course: a blocker or an enemy. */
-export interface Obstacle {
+/**
+ * What an obstacle is, so the course rules know how a hit on it plays out.
+ * 'coil' is a piece of the centipede's body, 'quill' one of its stuck spikes;
+ * 'blocker' is anything that only bounces the ball (rocks, trees, guard rails).
+ */
+export type ObstacleKind = 'enemy' | 'flag' | 'coil' | 'quill' | 'breakable' | 'mover' | 'blocker';
+
+/** What every obstacle has, whatever its kind. */
+interface ObstacleBase {
   readonly id: string;
   /** Centre, in grid coordinates. */
   readonly x: number;
@@ -130,6 +137,20 @@ export interface Obstacle {
   /** Guard rails: the bounce when the boost key was pressed just before the hit. */
   readonly boost?: number;
 }
+
+/** A piece of the centipede's body. A segment going round a corner is two pieces with the same `segment`. */
+export interface CoilObstacle extends ObstacleBase {
+  readonly kind: 'coil';
+  /** Which body segment this piece belongs to, counted from 0. */
+  readonly segment: number;
+}
+
+export interface PlainObstacle extends ObstacleBase {
+  readonly kind: Exclude<ObstacleKind, 'coil'>;
+}
+
+/** Something solid standing on the course: a blocker, an enemy and so on. */
+export type Obstacle = CoilObstacle | PlainObstacle;
 
 /**
  * The things on the course the shot can run into. The course rules own it and

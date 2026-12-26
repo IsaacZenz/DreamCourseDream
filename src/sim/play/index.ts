@@ -43,7 +43,6 @@ export {
 } from './state.ts';
 export { gearFx, gearFxItems, equipGear, shieldsLeft, wheelFor, decideFood, settleFood } from './gear.ts';
 export { applyEnemyStatus, applyBallStatus } from './statuses.ts';
-export { hitDamage } from './combat.ts';
 export { rollSpeedFor, lobSpeedFor } from './enemies.ts';
 export { debugBossHealth, bossPhaseIndex } from './bosses/index.ts';
 export {
@@ -63,4 +62,4 @@ export {
 } from './bosses/coil.ts';
 export { canUseAbility, useAbility } from './abilities.ts';
 export { canShoot, takeShot, type Preview, previewShot } from './turns.ts';
-export { createPlay, debugWin, courseModModifiers, tick, stepPlay, runShot, clonePlay, wait } from './tick.ts';
+export { createPlay, debugWin, courseModModifiers, tick, runShot, clonePlay, wait } from './tick.ts';

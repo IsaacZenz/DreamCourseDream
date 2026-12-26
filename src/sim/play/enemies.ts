@@ -148,7 +148,7 @@ function setElement(e: EnemyState, el: Element | null): void {
 
 /** Obstacles for a rolling enemy or a seed: everything but itself and flag poles; moving things knock it. */
 function bodyWorld(play: PlayState, self: string): ShotWorld {
-  const obstacles = play.world.obstacles.filter((o) => o.id !== self && !o.id.startsWith('flag:'));
+  const obstacles = play.world.obstacles.filter((o) => o.id !== self && o.kind !== 'flag');
   return { obstacles, contact: (o) => ((o.knock ?? 0) > 0 ? 'knock' : 'bounce') };
 }
 
@@ -258,7 +258,7 @@ export function respond(play: PlayState, e: EnemyState, trigger: 'hit' | 'rest' 
   const r = e.def.triggers[trigger];
   if (r === 'none' || e.defeated) return;
   play.log.push({ kind: 'trigger', enemy: e.uid, trigger });
-  if (r === 'immediate') act(play, e, true);
+  if (r === 'immediate') act(play, e);
   if ((r === 'activated' || r === 'immediate') && actsOnTurns(e) && !e.activated) {
     e.activated = true;
     play.log.push({ kind: 'activated', enemy: e.uid });
@@ -271,8 +271,8 @@ function actsOnTurns(e: EnemyState): boolean {
   return k === 'lob' || k === 'launch' || k === 'boss' || k === 'face' || k === 'pulse';
 }
 
-/** One action. `now` means an immediate response mid-shot rather than an enemy turn. */
-export function act(play: PlayState, e: EnemyState, now: boolean): void {
+/** One action: on an enemy turn, or as an immediate response mid-shot. */
+export function act(play: PlayState, e: EnemyState): void {
   const bh = e.def.behaviour;
   if (bh.kind === 'lob') {
     if (e.lobTarget) fireSeed(play, e, e.lobTarget);
@@ -318,7 +318,6 @@ export function act(play: PlayState, e: EnemyState, now: boolean): void {
     e.popAt = play.clock + steps(e.traits.includes('swift') ? TRAIT_RULES.swiftPopDelay : bh.delay);
     play.log.push({ kind: 'rumble', enemy: e.uid });
   }
-  void now;
 }
 
 /** A Stinkpuff puffs: a ball on the ground within `r` gets its status (no damage). */

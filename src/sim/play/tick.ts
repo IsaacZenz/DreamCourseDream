@@ -286,9 +286,6 @@ export function tick(play: PlayState, input: TickInput = {}): void {
   advance(play);
 }
 
-/** The old name: advance one step. */
-export const stepPlay = tick;
-
 /** Run until the current shot, everything it set off and the enemy turns after it are over. */
 export function runShot(play: PlayState, inputs: readonly TickInput[] = []): void {
   let guard = 0;

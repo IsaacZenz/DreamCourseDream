@@ -6,7 +6,7 @@ import { TRAIT_RULES } from '../../content/enemyMods.ts';
 import { RULES } from '../../content/rules.ts';
 import { STATUSES } from '../../content/statuses.ts';
 import { groundAt, type GuidePoint, predictPath, type ShotCommand, type ShotState, type ShotWorld, startShot } from '../ball.ts';
-import { damageBall, hurtEnemy, newMotion } from './combat.ts';
+import { damageBall, hurtEnemy, newMotion, poleContact, unknownObstacle } from './combat.ts';
 import { act, burrowMoles, restTriggers } from './enemies.ts';
 import { enemyByUid, hasStatus, inWater, type PlayState, settled, steps } from './state.ts';
 import { ballIceRoll, tickBallStatuses, tickEnemyStatuses } from './statuses.ts';
@@ -143,7 +143,7 @@ function runEnemyTurns(play: PlayState): void {
     play.log.push({ kind: 'skip', enemy: e.uid });
     return;
   }
-  act(play, e, false);
+  act(play, e);
   play.actionWait = steps(RULES.enemyActionTime);
 }
 
@@ -212,12 +212,25 @@ export function previewShot(play: PlayState, cmd: ShotCommand): Preview {
   const world: ShotWorld = {
     obstacles: play.world.obstacles.filter((o) => !o.vx && !o.vy && !o.knock),
     contact: (o, s) => {
-      if (o.id.startsWith('flag:')) return Math.hypot(s.ball.vx, s.ball.vy) >= play.tuning.poleThroughSpeed ? 'passPole' : 'bounce';
-      const e = enemyByUid(play, o.id);
-      if (e) return e.health <= hit ? 'pass' : 'bounce';
-      const b = play.breakables.find((x) => x.uid === o.id);
-      if (b) return b.health <= hit ? 'pass' : 'bounce';
-      return 'bounce';
+      switch (o.kind) {
+        case 'flag':
+          return poleContact(play, s);
+        case 'enemy': {
+          const e = enemyByUid(play, o.id);
+          return e && e.health <= hit ? 'pass' : 'bounce';
+        }
+        case 'breakable': {
+          const b = play.breakables.find((x) => x.uid === o.id);
+          return b && b.health <= hit ? 'pass' : 'bounce';
+        }
+        case 'coil':
+        case 'quill':
+        case 'mover':
+        case 'blocker':
+          return 'bounce';
+        default:
+          return unknownObstacle(o);
+      }
     },
   };
   const pts = predictPath(play.course, play.tuning, play.ball, cmd, play.stats.get('guideLength'), world, scales(play));
