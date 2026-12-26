@@ -80,7 +80,8 @@ export interface CoilRules {
 }
 
 /**
- * A boss's gimmick (FEATURES.md section 5).
+ * A boss's gimmick (FEATURES.md section 5). The rules for each kind are in
+ * src/sim/play/bosses/gimmicks.ts (the type check fails until a new kind has an entry).
  * - shell (Gloamhorn): every hit is blocked while the shell is closed; it opens after a charge, for the player's next shot.
  * - crown (the Brood Queen): only hits from above count; a ball hitting her side is bitten.
  * - coil (the centipede, round 4): only its unarmoured segments (and its head in phase 3) can be hurt.

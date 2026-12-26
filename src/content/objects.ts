@@ -194,7 +194,8 @@ export type TriggerResponse = 'none' | 'immediate' | 'activated';
 
 /**
  * Enemy behaviours. A new enemy that mixes these with new numbers is a data
- * entry only; a truly new kind of behaviour needs code once.
+ * entry only; a truly new kind of behaviour needs code once, as an entry in
+ * src/sim/play/behaviours.ts (the type check fails until it has one).
  */
 export type Behaviour =
   | { readonly kind: 'none' }

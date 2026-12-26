@@ -50,7 +50,7 @@ import { heldItems, sourceId } from '../pockets.ts';
 import { Rng } from '../rng.ts';
 import { type Modifier, StatSheet } from '../stats.ts';
 import { anchorEffects, endSteering, steerBall, stepAura, useAbility } from './abilities.ts';
-import { moveCoil } from './bosses/coil.ts';
+import { behaviourOf } from './behaviours.ts';
 import { stepCharges } from './bosses/index.ts';
 import { damageBall, ensureBallMoving, obstaclesOf, onBallContact } from './combat.ts';
 import { meetBodies, newEnemy, passByTriggers, popMoles, stepBlasts, stepBodies } from './enemies.ts';
@@ -59,13 +59,11 @@ import {
   ballNow,
   floatOf,
   hasBoss,
-  hasStatus,
   heightAt,
   hidden,
   makePath,
   type MoverState,
   pathAt,
-  placeOnPath,
   type PlayOptions,
   type PlayState,
   railPiecesOf,
@@ -75,7 +73,7 @@ import {
   type TickInput,
   tileKeyOf,
 } from './state.ts';
-import { cannotMove, waterPutsOut } from './statuses.ts';
+import { waterPutsOut } from './statuses.ts';
 import { advance } from './turns.ts';
 
 // ---------------------------------------------------------------------------
@@ -335,14 +333,7 @@ export function wait(play: PlayState, n: number): void {
 
 function moveThings(play: PlayState): void {
   for (const e of play.enemies) {
-    if (e.coil && !e.defeated) moveCoil(play, e, e.coil);
-    if (e.defeated || !e.path || e.def.behaviour.kind !== 'patrol') continue;
-    const px = e.x;
-    const py = e.y;
-    if (!hasStatus(e.statuses, 'stunned') && !cannotMove(e)) e.pathDist += e.def.behaviour.speed * e.speedMul * DT;
-    placeOnPath(play, e);
-    e.vx = (e.x - px) / DT;
-    e.vy = (e.y - py) / DT;
+    if (!e.defeated) behaviourOf(e).move?.(play, e);
   }
   for (const m of play.movers) {
     if (m.def.motion.kind === 'path' && m.path) {

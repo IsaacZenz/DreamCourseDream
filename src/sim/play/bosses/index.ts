@@ -4,7 +4,7 @@ import { NO_EXTRAS } from '../../../content/enemyMods.ts';
 import { OBJECTS } from '../../../content/objects.ts';
 import { groundAt } from '../../ball.ts';
 import type { CourseObject } from '../../course.ts';
-import { coilAction, coilPhase } from './coil.ts';
+import { gimmickOf } from './gimmicks.ts';
 import { damageBall, ensureBallMoving, obstaclesOf } from '../combat.ts';
 import { launchEnemy, launchSeed, newEnemy } from '../enemies.ts';
 import { dropPickup } from '../gear.ts';
@@ -52,7 +52,8 @@ export function bossPhaseCheck(play: PlayState, e: EnemyState): void {
   e.globMarks = [];
   e.windup = null;
   e.chargeAt = null;
-  if (e.coil && def.gimmick?.kind === 'coil') coilPhase(play, e, e.coil, def, def.gimmick);
+  const gim = gimmickOf(e);
+  gim?.rules.onPhase?.(play, e, gim.boss);
   play.log.push({ kind: 'phase', enemy: e.uid, phase });
   for (const id of def.shed) dropPickup(play, id, e.x, e.y, `${e.uid}:shed${phase}:${id}`);
 }
@@ -66,8 +67,9 @@ export function bossAction(play: PlayState, e: EnemyState): void {
   if (!def) return;
   const phase = def.phases[e.phase]!;
   e.bossTurns++;
-  if (e.coil && def.gimmick?.kind === 'coil') {
-    coilAction(play, e, e.coil, def, def.gimmick, phase);
+  const gim = gimmickOf(e);
+  if (gim?.rules.act) {
+    gim.rules.act(play, e, gim.boss, phase);
     return;
   }
   if (e.slamMark) landSlam(play, e, def);
