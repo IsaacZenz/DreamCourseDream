@@ -119,6 +119,8 @@ export class EnemyAnimator {
   private launchedYet = false;
   /** Hurt while rolling: the hurt strip (a standing pose) plays once it stops. */
   private hurtWhenStopped = false;
+  /** A release started by the look-ahead that the game has not confirmed yet (owner, 2026-12-10: the Stinkpuff). */
+  private foreseen = false;
 
   constructor(sheet: AnimSheet, facing: Facing = 'right') {
     this.sheet = sheet;
@@ -167,7 +169,11 @@ export class EnemyAnimator {
     if (this.part) {
       if (this.updateLaunch(now, screenDx, moving)) return;
     } else if (this.busy) {
-      if (frameAt(this.spec(), now - this.start) !== null) return;
+      const spec = this.spec();
+      // A foreseen release (the Stinkpuff's puff) that never came: stand back down.
+      const late = this.anim === 'attack' && this.foreseen && spec.releaseGraceMs !== undefined && now - (this.start + frameStart(spec, spec.releaseFrameIndex ?? 0)) > spec.releaseGraceMs + EPS;
+      if (!late && frameAt(spec, now - this.start) !== null) return;
+      this.foreseen = false;
       // The one-shot strip is over.
       if (this.anim === 'defeat') {
         this.removed = true;
@@ -292,6 +298,7 @@ export class EnemyAnimator {
     if (release === undefined || this.removed || this.busy) return;
     this.anim = 'attack';
     this.start = releaseMs - frameStart(this.spec('attack'), release);
+    this.foreseen = true;
     if (facing) this.facing = facing;
   }
 
@@ -303,8 +310,12 @@ export class EnemyAnimator {
     const spec = this.spec('attack');
     const release = this.attacks ? spec.releaseFrameIndex : undefined;
     if (release === undefined || this.removed || this.anim === 'defeat') return;
-    if (this.anim === 'attack' && Math.abs(this.start + frameStart(spec, release) - now) <= DT * 1000 + EPS) return;
+    if (this.anim === 'attack' && Math.abs(this.start + frameStart(spec, release) - now) <= (spec.releaseGraceMs ?? DT * 1000) + EPS) {
+      this.foreseen = false;
+      return;
+    }
     if (this.anim === 'hurt') return;
+    this.foreseen = false;
     this.anim = 'attack';
     this.start = now - frameStart(spec, release);
     if (facing) this.facing = facing;
@@ -313,6 +324,7 @@ export class EnemyAnimator {
   /** The armadillo damaged it and it survived: the red recoil, from its first frame. */
   hurt(now: number): void {
     if (this.removed || this.anim === 'defeat') return;
+    this.foreseen = false;
     // Rolling (or kicking off): the hurt art is a standing pose, so it plays when the roll ends.
     if (this.part === 'travel' || (this.part === 'windup' && this.launchedYet)) {
       this.hurtWhenStopped = true;
@@ -326,6 +338,7 @@ export class EnemyAnimator {
   /** A lethal hit: defeat, once, from its first frame. */
   defeat(now: number): void {
     if (this.removed || this.anim === 'defeat') return;
+    this.foreseen = false;
     this.part = null;
     this.anim = 'defeat';
     this.start = now;
@@ -373,8 +386,8 @@ export function launchesAhead(play: PlayState, uids: ReadonlySet<string>, max: n
   for (let k = 1; k <= max && copy.status === 'playing' && out.size < uids.size; k++) {
     tick(copy);
     for (const ev of drainLog(copy)) {
-      // A launch (the Pouncehopper) or a spit (the Spittlebug's `lob`).
-      if ((ev.kind !== 'launch' && ev.kind !== 'lob') || !uids.has(ev.enemy) || out.has(ev.enemy)) continue;
+      // A launch (the Pouncehopper), a spit (the Spittlebug's `lob`) or a puff (the Stinkpuff, owner 2026-12-10).
+      if ((ev.kind !== 'launch' && ev.kind !== 'lob' && ev.kind !== 'puff') || !uids.has(ev.enemy) || out.has(ev.enemy)) continue;
       const e = copy.enemies.find((x) => x.uid === ev.enemy);
       out.set(ev.enemy, { step: copy.clock, facing: screenFacing(e ? e.fx - e.fy : 0) ?? 'right' });
     }
@@ -444,6 +457,51 @@ export class LaunchWatch {
       this.ahead.clear();
       this.probeAt = -Infinity;
     } else this.ahead.delete(uid);
+  }
+}
+
+/** An effect strip showing this moment: its sprite and frame. */
+export interface FxFrame {
+  readonly art: string;
+  readonly frame: number;
+}
+
+/**
+ * Owner, 2026-12-10 (the Stinkpuff v1 art): effect strips drawn over an
+ * enemy (`AnimSpec.fx`), each on its own clock from the game event that
+ * started it, so the poison wisps of a puff play out even if the Stinkpuff
+ * is hurt or defeated on the same step. The effect's frames line up with the
+ * strip it belongs to: frame i shows while frame i of that strip would.
+ * Display only.
+ */
+export class FxPlayer {
+  private readonly playing: { key: string; spec: AnimSpec; start: number }[] = [];
+
+  /**
+   * Start `spec`'s effect so that its frame `at` begins at `now` (the attack's
+   * release frame on the puff step; frame 0 for defeat). `key` names the
+   * effect: a new one with the same key replaces it.
+   */
+  play(key: string, spec: AnimSpec, now: number, at = 0): void {
+    if (!spec.fx) return;
+    const i = this.playing.findIndex((p) => p.key === key);
+    if (i >= 0) this.playing.splice(i, 1);
+    this.playing.push({ key, spec, start: now - frameStart(spec, at) });
+  }
+
+  /** The effects showing at `now`, by key; finished ones are dropped. */
+  frames(now: number): Map<string, FxFrame> {
+    const out = new Map<string, FxFrame>();
+    for (let i = this.playing.length - 1; i >= 0; i--) {
+      const p = this.playing[i]!;
+      const f = now - p.start < -EPS ? null : frameAt(p.spec, now - p.start);
+      if (f === null) {
+        if (now - p.start >= 0) this.playing.splice(i, 1);
+        continue;
+      }
+      out.set(p.key, { art: p.spec.fx!, frame: f });
+    }
+    return out;
   }
 }
 

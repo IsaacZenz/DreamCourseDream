@@ -1,0 +1,108 @@
+{
+  "id": "stinkpuff",
+  "frameWidth": 20,
+  "frameHeight": 17,
+  "anchor": [
+    10,
+    15
+  ],
+  "directions": [
+    "sw",
+    "se"
+  ],
+  "defaultDirection": "sw",
+  "states": {
+    "idle": {
+      "frames": 5,
+      "previewDurationsMs": [
+        850,
+        250,
+        450,
+        180,
+        650
+      ],
+      "loop": true,
+      "files": {
+        "sw": "sprites/stinkpuff-idle-sw.png",
+        "se": "sprites/stinkpuff-idle-se.png"
+      }
+    },
+    "attack": {
+      "frames": 6,
+      "previewDurationsMs": [
+        500,
+        320,
+        100,
+        140,
+        180,
+        450
+      ],
+      "loop": false,
+      "files": {
+        "sw": "sprites/stinkpuff-attack-sw.png",
+        "se": "sprites/stinkpuff-attack-se.png"
+      }
+    },
+    "hurt": {
+      "frames": 5,
+      "previewDurationsMs": [
+        600,
+        70,
+        100,
+        100,
+        650
+      ],
+      "loop": false,
+      "files": {
+        "sw": "sprites/stinkpuff-hurt-sw.png",
+        "se": "sprites/stinkpuff-hurt-se.png"
+      }
+    },
+    "defeat": {
+      "frames": 6,
+      "previewDurationsMs": [
+        600,
+        100,
+        120,
+        140,
+        150,
+        700
+      ],
+      "loop": false,
+      "files": {
+        "sw": "sprites/stinkpuff-defeat-sw.png",
+        "se": "sprites/stinkpuff-defeat-se.png"
+      }
+    }
+  },
+  "effects": {
+    "attack": {
+      "file": "fx/stinkpuff-poison-wisps-fx.png",
+      "frameWidth": 40,
+      "frameHeight": 32,
+      "frames": 6,
+      "spriteOffset": [
+        10,
+        8
+      ],
+      "anchor": [
+        20,
+        23
+      ]
+    },
+    "defeat": {
+      "file": "fx/stinkpuff-defeat-wisp-fx.png",
+      "frameWidth": 40,
+      "frameHeight": 32,
+      "frames": 6,
+      "spriteOffset": [
+        10,
+        8
+      ],
+      "anchor": [
+        20,
+        23
+      ]
+    }
+  }
+}
