@@ -38,6 +38,8 @@ export interface SurfaceDef {
   readonly checker?: boolean;
   /** Natural edges, part B (owner, 2026-12-07): drawn by the display only (rock shelves); a course may never contain it. */
   readonly displayOnly?: boolean;
+  /** Art pipeline (owner, 2026-11-23): the tile sprite has the grass variety frames (GRASS_VARIETY in scenery.ts). Display only. No surface uses it now: the owner's B1B grass (2026-11-26) replaced it. To bring it back, set it on grass, take art/drawn/tile-grass.png away and run `npm run art`. */
+  readonly grassVariety?: boolean;
   readonly overlayFrames?: number;
   readonly deepOverlaySprite?: string;
   readonly shoreSprite?: string;

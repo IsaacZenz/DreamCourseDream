@@ -1127,14 +1127,14 @@
     },
     "heart": {
       "file": "sprites/heart.png",
-      "frameWidth": 9,
-      "frameHeight": 8,
+      "frameWidth": 11,
+      "frameHeight": 12,
       "frames": [
         "idle"
       ],
       "anchor": [
-        4,
-        7
+        5,
+        11
       ]
     },
     "grab-bag": {
@@ -1151,14 +1151,14 @@
     },
     "shot-orb": {
       "file": "sprites/shot-orb.png",
-      "frameWidth": 9,
-      "frameHeight": 9,
+      "frameWidth": 11,
+      "frameHeight": 11,
       "frames": [
         "idle"
       ],
       "anchor": [
-        4,
-        8
+        5,
+        10
       ]
     },
     "rock": {
@@ -7364,14 +7364,14 @@
     },
     "heart~n": {
       "file": "sprites/heart~n.png",
-      "frameWidth": 9,
-      "frameHeight": 8,
+      "frameWidth": 11,
+      "frameHeight": 12,
       "frames": [
         "idle"
       ],
       "anchor": [
-        4,
-        7
+        5,
+        11
       ]
     },
     "grab-bag~n": {
@@ -7388,14 +7388,14 @@
     },
     "shot-orb~n": {
       "file": "sprites/shot-orb~n.png",
-      "frameWidth": 9,
-      "frameHeight": 9,
+      "frameWidth": 11,
+      "frameHeight": 11,
       "frames": [
         "idle"
       ],
       "anchor": [
-        4,
-        8
+        5,
+        10
       ]
     },
     "rock~n": {
