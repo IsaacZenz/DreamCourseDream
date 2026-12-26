@@ -1,0 +1,307 @@
+{
+ "name": "boss-stagwarden-bumper-ring",
+ "expected": {
+  "hash": "26e9792f39382520",
+  "result": {
+   "status": "won",
+   "shotsTaken": 27,
+   "shotsLeft": 4,
+   "health": 4,
+   "stars": 15,
+   "clock": 14163
+  }
+ },
+ "tape": {
+  "version": 1,
+  "seed": "TAPE-BOSS-STAGWARDEN-BUMPER-RING-1",
+  "budget": 0,
+  "loadout": {
+   "ability": null,
+   "gear": {
+    "weapon": null,
+    "armour": null,
+    "bauble": null
+   },
+   "modifiers": [],
+   "courseMod": null
+  },
+  "enemyModifiers": [],
+  "boss": {
+   "id": "stagwarden",
+   "arena": "bumper-ring",
+   "health": 11
+  },
+  "moves": [
+   {
+    "clock": 0,
+    "cmd": {
+     "angle": -1.5707963267948966,
+     "power": 0.5452843608729767,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 236,
+    "cmd": {
+     "angle": 3.9269908169872414,
+     "power": 0.35,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 454,
+    "cmd": {
+     "angle": 0.7853981633974483,
+     "power": 0.35,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 672,
+    "cmd": {
+     "angle": 3.9269908169872414,
+     "power": 0.35,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 890,
+    "cmd": {
+     "angle": 0.045524889772207706,
+     "power": 0.3750839468204614,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 1202,
+    "cmd": {
+     "angle": -0.23372779054719187,
+     "power": 0.40053685167522146,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 1413,
+    "cmd": {
+     "angle": 0.8823533533801373,
+     "power": 0.3815599463202737,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 1596,
+    "cmd": {
+     "angle": 2.2931932865705837,
+     "power": 0.482069579602191,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 1846,
+    "cmd": {
+     "angle": -0.14015004216923416,
+     "power": 0.7764910192539295,
+     "type": "lofted",
+     "topSpin": -1,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 2106,
+    "cmd": {
+     "angle": -2.433178315223951,
+     "power": 0.908353632936875,
+     "type": "lofted",
+     "topSpin": -1,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 2464,
+    "cmd": {
+     "angle": -2.939959565897638,
+     "power": 0.46541524035009474,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 2758,
+    "cmd": {
+     "angle": -1.245532337790836,
+     "power": 0.5709612928330898,
+     "type": "lofted",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 3071,
+    "cmd": {
+     "angle": -0.3242604503109075,
+     "power": 0.5994204093109478,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 3669,
+    "cmd": {
+     "angle": 0.6830210612907162,
+     "power": 0.4425734140430436,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 4150,
+    "cmd": {
+     "angle": -3.1055024008195775,
+     "power": 1,
+     "type": "lofted",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 4863,
+    "cmd": {
+     "angle": 0.9507463937420102,
+     "power": 0.9567796159535646,
+     "type": "lofted",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 5601,
+    "cmd": {
+     "angle": -3.103744534164468,
+     "power": 0.6386760467042526,
+     "type": "lofted",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 6309,
+    "cmd": {
+     "angle": -1.2174640064431237,
+     "power": 0.7353198279937109,
+     "type": "lofted",
+     "topSpin": -1,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 7282,
+    "cmd": {
+     "angle": -1.7693147247232481,
+     "power": 0.6732974822322528,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 8469,
+    "cmd": {
+     "angle": 1.8629478493219216,
+     "power": 0.7214595027493709,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 9606,
+    "cmd": {
+     "angle": -1.9274309134694891,
+     "power": 0.40053685167522146,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 10480,
+    "cmd": {
+     "angle": -1.4361577313364131,
+     "power": 0.898687265192469,
+     "type": "lofted",
+     "topSpin": -1,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 11500,
+    "cmd": {
+     "angle": -1.2721944985167504,
+     "power": 0.4710096555451552,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 12255,
+    "cmd": {
+     "angle": 3.0119498176262907,
+     "power": 0.3618894455333551,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 12813,
+    "cmd": {
+     "angle": 0.6608655219555638,
+     "power": 0.5946245778239135,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 13412,
+    "cmd": {
+     "angle": -2.8758762834181386,
+     "power": 0.7882354812075695,
+     "type": "lofted",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 14068,
+    "cmd": {
+     "angle": -2.030547497801318,
+     "power": 0.4483566393680645,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   }
+  ]
+ }
+}

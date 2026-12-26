@@ -1,0 +1,191 @@
+{
+ "name": "boss-centipede-coil-pit",
+ "expected": {
+  "hash": "e7830c118713bf32",
+  "result": {
+   "status": "won",
+   "shotsTaken": 8,
+   "shotsLeft": 9,
+   "health": 8,
+   "stars": 1,
+   "clock": 2501
+  }
+ },
+ "tape": {
+  "version": 1,
+  "seed": "TAPE-BOSS-CENTIPEDE-COIL-PIT-1",
+  "budget": 0,
+  "loadout": {
+   "ability": null,
+   "gear": {
+    "weapon": "giants-knuckle",
+    "armour": "bastion-plate",
+    "bauble": "pocket-watch"
+   },
+   "modifiers": [
+    {
+     "stat": "maxShots",
+     "op": "add",
+     "amount": 4,
+     "source": {
+      "kind": "region",
+      "id": "par4"
+     },
+     "duration": {
+      "kind": "run"
+     }
+    },
+    {
+     "stat": "hitDamage",
+     "op": "add",
+     "amount": 1,
+     "source": {
+      "kind": "region",
+      "id": "par4"
+     },
+     "duration": {
+      "kind": "run"
+     }
+    },
+    {
+     "stat": "shotPower",
+     "op": "add",
+     "amount": 0.30000000000000004,
+     "source": {
+      "kind": "region",
+      "id": "par4"
+     },
+     "duration": {
+      "kind": "run"
+     }
+    },
+    {
+     "stat": "maxHealth",
+     "op": "add",
+     "amount": 4,
+     "source": {
+      "kind": "region",
+      "id": "par4"
+     },
+     "duration": {
+      "kind": "run"
+     }
+    }
+   ],
+   "courseMod": null
+  },
+  "enemyModifiers": [
+   {
+    "stat": "health",
+    "op": "add",
+    "amount": 2,
+    "source": {
+     "kind": "region",
+     "id": "region4"
+    },
+    "duration": {
+     "kind": "forever"
+    }
+   },
+   {
+    "stat": "attackDamage",
+    "op": "add",
+    "amount": 1,
+    "source": {
+     "kind": "region",
+     "id": "region4"
+    },
+    "duration": {
+     "kind": "forever"
+    }
+   }
+  ],
+  "boss": {
+   "id": "centipede",
+   "arena": "coil-pit",
+   "health": 32
+  },
+  "moves": [
+   {
+    "clock": 0,
+    "cmd": {
+     "angle": 0.5235987755982988,
+     "power": 1,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 385,
+    "cmd": {
+     "angle": 3.9269908169872414,
+     "power": 1,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 766,
+    "cmd": {
+     "angle": 1.3089969389957472,
+     "power": 1,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 1109,
+    "cmd": {
+     "angle": 2.0943951023931953,
+     "power": 1,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 1504,
+    "cmd": {
+     "angle": 4.71238898038469,
+     "power": 1,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 1782,
+    "cmd": {
+     "angle": 0.2617993877991494,
+     "power": 1,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 2100,
+    "cmd": {
+     "angle": 3.141592653589793,
+     "power": 1,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 2366,
+    "cmd": {
+     "angle": -0.10882028928408123,
+     "power": 0.28852611293881647,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,247 @@
+{
+ "name": "boss-gloamhorn-bumper-ring",
+ "expected": {
+  "hash": "10cd86b028bcbfaf",
+  "result": {
+   "status": "won",
+   "shotsTaken": 16,
+   "shotsLeft": 4,
+   "health": 4,
+   "stars": 5,
+   "clock": 6081
+  }
+ },
+ "tape": {
+  "version": 1,
+  "seed": "TAPE-BOSS-GLOAMHORN-BUMPER-RING-1",
+  "budget": 0,
+  "loadout": {
+   "ability": null,
+   "gear": {
+    "weapon": null,
+    "armour": null,
+    "bauble": null
+   },
+   "modifiers": [
+    {
+     "stat": "maxShots",
+     "op": "add",
+     "amount": 1,
+     "source": {
+      "kind": "region",
+      "id": "par2"
+     },
+     "duration": {
+      "kind": "run"
+     }
+    },
+    {
+     "stat": "hitDamage",
+     "op": "add",
+     "amount": 1,
+     "source": {
+      "kind": "region",
+      "id": "par2"
+     },
+     "duration": {
+      "kind": "run"
+     }
+    },
+    {
+     "stat": "shotPower",
+     "op": "add",
+     "amount": 0.1,
+     "source": {
+      "kind": "region",
+      "id": "par2"
+     },
+     "duration": {
+      "kind": "run"
+     }
+    }
+   ],
+   "courseMod": null
+  },
+  "enemyModifiers": [
+   {
+    "stat": "health",
+    "op": "add",
+    "amount": 1,
+    "source": {
+     "kind": "region",
+     "id": "region2"
+    },
+    "duration": {
+     "kind": "forever"
+    }
+   }
+  ],
+  "boss": {
+   "id": "gloamhorn",
+   "arena": "bumper-ring",
+   "health": 11
+  },
+  "moves": [
+   {
+    "clock": 0,
+    "cmd": {
+     "angle": -1.5707963267948966,
+     "power": 0.49571305533906973,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 263,
+    "cmd": {
+     "angle": -1.6929693744344996,
+     "power": 0.36412441061383766,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 717,
+    "cmd": {
+     "angle": -1.2878420504135684,
+     "power": 0.4281905959501411,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 928,
+    "cmd": {
+     "angle": -1.1133091252141407,
+     "power": 0.3289904050303228,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 1368,
+    "cmd": {
+     "angle": -3.1030182870896286,
+     "power": 0.3916829896285186,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 1566,
+    "cmd": {
+     "angle": -2.502225872853504,
+     "power": 0.39703535434299925,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 2040,
+    "cmd": {
+     "angle": 0.3203954436224814,
+     "power": 0.4817596726509494,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 2322,
+    "cmd": {
+     "angle": -2.205512107683215,
+     "power": 0.5229115922301597,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 2837,
+    "cmd": {
+     "angle": -0.1413381373619069,
+     "power": 0.6337675717518184,
+     "type": "lofted",
+     "topSpin": -1,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 3098,
+    "cmd": {
+     "angle": 2.131950001778417,
+     "power": 0.4514581552057555,
+     "type": "lofted",
+     "topSpin": -1,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 3523,
+    "cmd": {
+     "angle": 0,
+     "power": 0.6,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 4207,
+    "cmd": {
+     "angle": 1.5247106106617523,
+     "power": 0.6337675717518184,
+     "type": "lofted",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 4461,
+    "cmd": {
+     "angle": -2.353198753413653,
+     "power": 0.7372968152842738,
+     "type": "lofted",
+     "topSpin": -1,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 5026,
+    "cmd": {
+     "angle": -0.5535149318804792,
+     "power": 0.656779838556593,
+     "type": "lofted",
+     "topSpin": -1,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 5244,
+    "cmd": {
+     "angle": -1.4498733563872075,
+     "power": 0.3520666170075084,
+     "type": "lofted",
+     "topSpin": -1,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 5796,
+    "cmd": {
+     "angle": -1.6514468312343518,
+     "power": 0.8345693462725841,
+     "type": "lofted",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   }
+  ]
+ }
+}

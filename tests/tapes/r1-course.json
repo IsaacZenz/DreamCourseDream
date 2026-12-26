@@ -1,0 +1,135 @@
+{
+ "name": "r1-course",
+ "expected": {
+  "hash": "55b7a8160519a213",
+  "result": {
+   "status": "won",
+   "shotsTaken": 5,
+   "shotsLeft": 1,
+   "health": 5,
+   "stars": 2,
+   "clock": 1577
+  }
+ },
+ "tape": {
+  "version": 1,
+  "seed": "TAPE-R1-COURSE-1",
+  "budget": 8,
+  "size": {
+   "areas": [
+    2,
+    2
+   ],
+   "areaSize": [
+    8,
+    14
+   ],
+   "maxEnemies": 10,
+   "botShots": 20,
+   "mix": {
+    "veteran": 0,
+    "elite": 0,
+    "leader": 0,
+    "themes": {
+     "none": 0.8,
+     "element": 0.2,
+     "trait": 0
+    },
+    "themeShare": 0.7,
+    "hardLeaders": "one",
+    "maxRank": 1
+   },
+   "hard": false,
+   "oddsColumn": 0,
+   "detail": {
+    "setPieces": null,
+    "extraObstacles": {
+     "per100": 1.3,
+     "weights": {
+      "rock": 2,
+      "stump": 2,
+      "low-wall": 1,
+      "willow": 2
+     }
+    },
+    "scenery": {
+     "per100": 4,
+     "cluster": [
+      1,
+      3
+     ],
+     "weights": {
+      "tuft": 4,
+      "flowers": 3,
+      "pebbles": 2,
+      "fireflies": 1
+     }
+    }
+   }
+  },
+  "loadout": {
+   "ability": null,
+   "gear": {
+    "weapon": null,
+    "armour": null,
+    "bauble": null
+   },
+   "modifiers": [],
+   "courseMod": null
+  },
+  "enemyModifiers": [],
+  "attempt": 1,
+  "moves": [
+   {
+    "clock": 0,
+    "cmd": {
+     "angle": -1.5707963267948966,
+     "power": 0.8862418889679944,
+     "type": "lofted",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 363,
+    "cmd": {
+     "angle": 3.084135485860991,
+     "power": 0.8452481879562476,
+     "type": "lofted",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 672,
+    "cmd": {
+     "angle": -1.6093765759842373,
+     "power": 0.557910632468919,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 1073,
+    "cmd": {
+     "angle": -3.226602526664427,
+     "power": 0.9278223751076933,
+     "type": "lofted",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 1479,
+    "cmd": {
+     "angle": 2.2044812807350334,
+     "power": 0.9695331219948181,
+     "type": "lofted",
+     "topSpin": -1,
+     "sideSpin": 0
+    }
+   }
+  ]
+ }
+}

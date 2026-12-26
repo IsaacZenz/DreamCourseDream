@@ -1,0 +1,394 @@
+{
+ "name": "r3-course-low-gravity",
+ "expected": {
+  "hash": "36f0fc3544535556",
+  "result": {
+   "status": "won",
+   "shotsTaken": 8,
+   "shotsLeft": 11,
+   "health": 16,
+   "stars": 5,
+   "clock": 2547
+  }
+ },
+ "tape": {
+  "version": 1,
+  "seed": "TAPE-R3-COURSE-LOW-GRAVITY-1",
+  "budget": 28,
+  "size": {
+   "areas": [
+    4,
+    4
+   ],
+   "areaSize": [
+    9,
+    15
+   ],
+   "maxEnemies": 18,
+   "botShots": 32,
+   "mix": {
+    "veteran": 0.25,
+    "elite": 0.08,
+    "leader": 1,
+    "themes": {
+     "none": 0.2,
+     "element": 0.4,
+     "trait": 0.4
+    },
+    "themeShare": 0.7,
+    "hardLeaders": "all",
+    "maxRank": 2
+   },
+   "hard": false,
+   "oddsColumn": 3,
+   "detail": {
+    "setPieces": {
+     "tilesPer": 45,
+     "max": 4,
+     "weights": {
+      "pond": 1,
+      "spike-pit": 3,
+      "sand": 1,
+      "arrows": 2,
+      "moat": 3,
+      "grove": 3,
+      "rough": 1,
+      "spike-strip": 3,
+      "ice": 2
+     },
+     "moatFill": {
+      "water": 40,
+      "sand": 20,
+      "spikes": 40
+     },
+     "railChance": 0.5,
+     "oneWideChance": 0.3,
+     "drawbridgeChance": 0.5,
+     "groveTrees": {
+      "dead-tree": 1
+     }
+    },
+    "linkedGateChance": 0.4,
+    "extraObstacles": {
+     "per100": 1.5,
+     "weights": {
+      "rock": 2,
+      "stump": 2,
+      "low-wall": 1,
+      "dead-tree": 3
+     }
+    },
+    "scenery": {
+     "per100": 8,
+     "cluster": [
+      1,
+      4
+     ],
+     "weights": {
+      "tuft": 2,
+      "pebbles": 2,
+      "mushrooms": 2,
+      "leaves": 2,
+      "bones": 3,
+      "fireflies": 2
+     }
+    }
+   },
+   "landformScale": {
+    "ridge": 2,
+    "gully": 2,
+    "pond": 0.5
+   }
+  },
+  "loadout": {
+   "ability": null,
+   "gear": {
+    "weapon": "giants-knuckle",
+    "armour": "bastion-plate",
+    "bauble": "pocket-watch"
+   },
+   "modifiers": [
+    {
+     "stat": "maxShots",
+     "op": "add",
+     "amount": 3,
+     "source": {
+      "kind": "region",
+      "id": "par3"
+     },
+     "duration": {
+      "kind": "run"
+     }
+    },
+    {
+     "stat": "hitDamage",
+     "op": "add",
+     "amount": 1,
+     "source": {
+      "kind": "region",
+      "id": "par3"
+     },
+     "duration": {
+      "kind": "run"
+     }
+    },
+    {
+     "stat": "shotPower",
+     "op": "add",
+     "amount": 0.2,
+     "source": {
+      "kind": "region",
+      "id": "par3"
+     },
+     "duration": {
+      "kind": "run"
+     }
+    },
+    {
+     "stat": "maxHealth",
+     "op": "add",
+     "amount": 3,
+     "source": {
+      "kind": "region",
+      "id": "par3"
+     },
+     "duration": {
+      "kind": "run"
+     }
+    },
+    {
+     "stat": "maxHealth",
+     "op": "add",
+     "amount": 1,
+     "source": {
+      "kind": "permanent",
+      "id": "vitality"
+     },
+     "duration": {
+      "kind": "forever"
+     }
+    },
+    {
+     "stat": "maxHealth",
+     "op": "add",
+     "amount": 1,
+     "source": {
+      "kind": "permanent",
+      "id": "vitality"
+     },
+     "duration": {
+      "kind": "forever"
+     }
+    },
+    {
+     "stat": "maxHealth",
+     "op": "add",
+     "amount": 1,
+     "source": {
+      "kind": "permanent",
+      "id": "vitality"
+     },
+     "duration": {
+      "kind": "forever"
+     }
+    },
+    {
+     "stat": "maxHealth",
+     "op": "add",
+     "amount": 1,
+     "source": {
+      "kind": "permanent",
+      "id": "vitality"
+     },
+     "duration": {
+      "kind": "forever"
+     }
+    },
+    {
+     "stat": "maxHealth",
+     "op": "add",
+     "amount": 1,
+     "source": {
+      "kind": "permanent",
+      "id": "vitality"
+     },
+     "duration": {
+      "kind": "forever"
+     }
+    },
+    {
+     "stat": "maxShots",
+     "op": "add",
+     "amount": 1,
+     "source": {
+      "kind": "permanent",
+      "id": "stamina"
+     },
+     "duration": {
+      "kind": "forever"
+     }
+    },
+    {
+     "stat": "maxShots",
+     "op": "add",
+     "amount": 1,
+     "source": {
+      "kind": "permanent",
+      "id": "stamina"
+     },
+     "duration": {
+      "kind": "forever"
+     }
+    },
+    {
+     "stat": "maxShots",
+     "op": "add",
+     "amount": 1,
+     "source": {
+      "kind": "permanent",
+      "id": "stamina"
+     },
+     "duration": {
+      "kind": "forever"
+     }
+    },
+    {
+     "stat": "maxShots",
+     "op": "add",
+     "amount": 1,
+     "source": {
+      "kind": "permanent",
+      "id": "stamina"
+     },
+     "duration": {
+      "kind": "forever"
+     }
+    },
+    {
+     "stat": "maxShots",
+     "op": "add",
+     "amount": 1,
+     "source": {
+      "kind": "permanent",
+      "id": "stamina"
+     },
+     "duration": {
+      "kind": "forever"
+     }
+    }
+   ],
+   "courseMod": {
+    "id": "lowGravity"
+   }
+  },
+  "enemyModifiers": [
+   {
+    "stat": "health",
+    "op": "add",
+    "amount": 1,
+    "source": {
+     "kind": "region",
+     "id": "region3"
+    },
+    "duration": {
+     "kind": "forever"
+    }
+   },
+   {
+    "stat": "attackDamage",
+    "op": "add",
+    "amount": 1,
+    "source": {
+     "kind": "region",
+     "id": "region3"
+    },
+    "duration": {
+     "kind": "forever"
+    }
+   }
+  ],
+  "attempt": 1,
+  "moves": [
+   {
+    "clock": 0,
+    "cmd": {
+     "angle": -2.915332130213991,
+     "power": 0.7569613607807293,
+     "type": "lofted",
+     "topSpin": -1,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 452,
+    "cmd": {
+     "angle": 1.477060513722864,
+     "power": 0.8385873769017393,
+     "type": "lofted",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 847,
+    "cmd": {
+     "angle": 1.176886221348901,
+     "power": 0.7167371429709926,
+     "type": "lofted",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 1185,
+    "cmd": {
+     "angle": -1.550115974495938,
+     "power": 0.33893568366013394,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 1359,
+    "cmd": {
+     "angle": 1.6874524008918441,
+     "power": 0.9222813115452095,
+     "type": "lofted",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 1696,
+    "cmd": {
+     "angle": -0.38701201539351815,
+     "power": 0.4062804115954975,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 1847,
+    "cmd": {
+     "angle": -0.061629806483554705,
+     "power": 0.8120917585781879,
+     "type": "lofted",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 2233,
+    "cmd": {
+     "angle": -0.10067511622773774,
+     "power": 0.8540329057723285,
+     "type": "lofted",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   }
+  ]
+ }
+}

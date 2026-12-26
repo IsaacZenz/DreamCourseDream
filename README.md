@@ -29,6 +29,7 @@ Then open the address it prints (usually http://localhost:5173).
 | `npm run check` | Type check, lint and test in one go |
 | `npm run art` | Regenerate the placeholder sprites and `assets/manifest.json` |
 | `npm run gen -- ABC123 12` | Print one generated course (seed, budget) as text, with pass or fail |
+| `npm run tapes` | Record the golden tapes in `tests/tapes/` again, after changing tuning or rules on purpose (`npm run tapes -- r2 moat` for only some) |
 | `npm run gen:batch` | Generate 500 courses (budgets 8, 12, 20, 30), report the pass rate and times, and draw a contact sheet in `tools/out/` (the pictures need Playwright) |
 | `npm run build` | Build the site into `dist/` |
 | `npm run preview` | Serve the built site locally |

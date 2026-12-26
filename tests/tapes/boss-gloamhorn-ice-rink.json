@@ -1,0 +1,237 @@
+{
+ "name": "boss-gloamhorn-ice-rink",
+ "expected": {
+  "hash": "0e4fe4466657e69f",
+  "result": {
+   "status": "won",
+   "shotsTaken": 15,
+   "shotsLeft": 3,
+   "health": 5,
+   "stars": 4,
+   "clock": 6706
+  }
+ },
+ "tape": {
+  "version": 1,
+  "seed": "TAPE-BOSS-GLOAMHORN-ICE-RINK-2",
+  "budget": 0,
+  "loadout": {
+   "ability": null,
+   "gear": {
+    "weapon": null,
+    "armour": null,
+    "bauble": null
+   },
+   "modifiers": [
+    {
+     "stat": "maxShots",
+     "op": "add",
+     "amount": 1,
+     "source": {
+      "kind": "region",
+      "id": "par2"
+     },
+     "duration": {
+      "kind": "run"
+     }
+    },
+    {
+     "stat": "hitDamage",
+     "op": "add",
+     "amount": 1,
+     "source": {
+      "kind": "region",
+      "id": "par2"
+     },
+     "duration": {
+      "kind": "run"
+     }
+    },
+    {
+     "stat": "shotPower",
+     "op": "add",
+     "amount": 0.1,
+     "source": {
+      "kind": "region",
+      "id": "par2"
+     },
+     "duration": {
+      "kind": "run"
+     }
+    }
+   ],
+   "courseMod": null
+  },
+  "enemyModifiers": [
+   {
+    "stat": "health",
+    "op": "add",
+    "amount": 1,
+    "source": {
+     "kind": "region",
+     "id": "region2"
+    },
+    "duration": {
+     "kind": "forever"
+    }
+   }
+  ],
+  "boss": {
+   "id": "gloamhorn",
+   "arena": "ice-rink",
+   "health": 11
+  },
+  "moves": [
+   {
+    "clock": 0,
+    "cmd": {
+     "angle": -1.8500490071139892,
+     "power": 0.8169884229022445,
+     "type": "lofted",
+     "topSpin": -1,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 399,
+    "cmd": {
+     "angle": 0.8077703051608724,
+     "power": 0.39703535434299925,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 1024,
+    "cmd": {
+     "angle": -1.7898769102476384,
+     "power": 0.3526877924882019,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 1477,
+    "cmd": {
+     "angle": 4.71238898038469,
+     "power": 0.6,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 1840,
+    "cmd": {
+     "angle": 0.353508419702273,
+     "power": 0.8697996508668768,
+     "type": "lofted",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 2494,
+    "cmd": {
+     "angle": -2.1273659068202475,
+     "power": 0.48643942491328424,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 2856,
+    "cmd": {
+     "angle": 3.9269908169872414,
+     "power": 0.6,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 3093,
+    "cmd": {
+     "angle": -0.0864877755707921,
+     "power": 0.5578816362936306,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 3774,
+    "cmd": {
+     "angle": -0.7560433643340234,
+     "power": 0.36974801853832795,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 4178,
+    "cmd": {
+     "angle": 1.5190659934808304,
+     "power": 0.5094247277487408,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 4460,
+    "cmd": {
+     "angle": -2.1061629756809395,
+     "power": 0.48643942491328424,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 5130,
+    "cmd": {
+     "angle": 1.5786833701656828,
+     "power": 0.45304783150430555,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 5983,
+    "cmd": {
+     "angle": 1.8621041633346649,
+     "power": 0.387330147240198,
+     "type": "lofted",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 6053,
+    "cmd": {
+     "angle": -1.86795618831098,
+     "power": 0.8345693462725841,
+     "type": "lofted",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 6649,
+    "cmd": {
+     "angle": 1.23207213567248,
+     "power": 0.263348031922477,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   }
+  ]
+ }
+}

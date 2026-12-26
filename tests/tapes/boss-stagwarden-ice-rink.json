@@ -1,0 +1,177 @@
+{
+ "name": "boss-stagwarden-ice-rink",
+ "expected": {
+  "hash": "1839aaf884fa081b",
+  "result": {
+   "status": "won",
+   "shotsTaken": 14,
+   "shotsLeft": 4,
+   "health": 5,
+   "stars": 4,
+   "clock": 9086
+  }
+ },
+ "tape": {
+  "version": 1,
+  "seed": "TAPE-BOSS-STAGWARDEN-ICE-RINK-1",
+  "budget": 0,
+  "loadout": {
+   "ability": null,
+   "gear": {
+    "weapon": null,
+    "armour": null,
+    "bauble": null
+   },
+   "modifiers": [],
+   "courseMod": null
+  },
+  "enemyModifiers": [],
+  "boss": {
+   "id": "stagwarden",
+   "arena": "ice-rink",
+   "health": 11
+  },
+  "moves": [
+   {
+    "clock": 0,
+    "cmd": {
+     "angle": -1.5707963267948966,
+     "power": 0.5452843608729767,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 467,
+    "cmd": {
+     "angle": -1.7453292519943295,
+     "power": 0.6183761341327971,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 1076,
+    "cmd": {
+     "angle": -0.4258796808825065,
+     "power": 0.5548823035011688,
+     "type": "lofted",
+     "topSpin": -1,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 1694,
+    "cmd": {
+     "angle": -1.318055873131069,
+     "power": 0.36852941142790246,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 2111,
+    "cmd": {
+     "angle": -1.143522947931639,
+     "power": 0.6598189360264576,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 2744,
+    "cmd": {
+     "angle": -1.5034906556233416,
+     "power": 0.5090199580246753,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 3650,
+    "cmd": {
+     "angle": -2.890649166779341,
+     "power": 0.5037043017871452,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 4440,
+    "cmd": {
+     "angle": 1.5909981298916718,
+     "power": 0.5553677988549074,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 4914,
+    "cmd": {
+     "angle": -0.22157244381497787,
+     "power": 0.668821893067974,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 5747,
+    "cmd": {
+     "angle": 0.9925439223294508,
+     "power": 0.5401985042474486,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 6826,
+    "cmd": {
+     "angle": -1.5211173993819591,
+     "power": 0.40672282039216073,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 7402,
+    "cmd": {
+     "angle": -2.0063054781534766,
+     "power": 0.8408208967496952,
+     "type": "lofted",
+     "topSpin": -1,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 8136,
+    "cmd": {
+     "angle": -2.911295072032867,
+     "power": 0.6041923509628484,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 9004,
+    "cmd": {
+     "angle": -2.208282965151536,
+     "power": 0.5037043017871452,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   }
+  ]
+ }
+}
