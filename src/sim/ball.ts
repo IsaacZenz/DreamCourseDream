@@ -117,10 +117,9 @@ export type ContactResult = 'bounce' | 'knock' | 'pass' | 'passFree' | 'passPole
  */
 export type ObstacleKind = 'enemy' | 'flag' | 'coil' | 'quill' | 'breakable' | 'mover' | 'blocker';
 
-/** Something solid standing on the course: a blocker, an enemy and so on. */
-export interface Obstacle {
+/** What every obstacle has, whatever its kind. */
+interface ObstacleBase {
   readonly id: string;
-  readonly kind: ObstacleKind;
   /** Centre, in grid coordinates. */
   readonly x: number;
   readonly y: number;
@@ -138,6 +137,20 @@ export interface Obstacle {
   /** Guard rails: the bounce when the boost key was pressed just before the hit. */
   readonly boost?: number;
 }
+
+/** A piece of the centipede's body. A segment going round a corner is two pieces with the same `segment`. */
+export interface CoilObstacle extends ObstacleBase {
+  readonly kind: 'coil';
+  /** Which body segment this piece belongs to, counted from 0. */
+  readonly segment: number;
+}
+
+export interface PlainObstacle extends ObstacleBase {
+  readonly kind: Exclude<ObstacleKind, 'coil'>;
+}
+
+/** Something solid standing on the course: a blocker, an enemy and so on. */
+export type Obstacle = CoilObstacle | PlainObstacle;
 
 /**
  * The things on the course the shot can run into. The course rules own it and

@@ -1689,8 +1689,8 @@ export function isImmune(play: PlayState): boolean {
 // Contact: the ball touching things
 
 /** The rules for a kind of obstacle are missing. The type check catches this first: every kind must have a case. */
-function unknownObstacle(kind: never): never {
-  throw new Error(`No contact rule for obstacle kind "${String(kind)}".`);
+function unknownObstacle(o: never): never {
+  throw new Error(`No contact rule for obstacle kind "${(o as Obstacle).kind}".`);
 }
 
 function onBallContact(play: PlayState, o: Obstacle, s: ShotState): ContactResult {
@@ -1703,11 +1703,10 @@ function onBallContact(play: PlayState, o: Obstacle, s: ShotState): ContactResul
       // Round 4: the centipede's body. Only an unarmoured segment can be hurt.
       const boss = play.enemies.find((x) => x.coil && !x.defeated);
       if (!boss?.coil) return 'bounce';
-      const seg = Number(o.id.split(':')[1]);
-      const soft = coilSoft(boss.coil, seg);
+      const soft = coilSoft(boss.coil, o.segment);
       const before = boss.health;
       const res = hitEnemy(play, boss, s, soft ? 'weak' : 'armour');
-      if (soft && boss.health < before && !boss.defeated) scab(play, boss, seg);
+      if (soft && boss.health < before && !boss.defeated) scab(play, boss, o.segment);
       return res;
     }
     case 'quill':
@@ -1732,7 +1731,7 @@ function onBallContact(play: PlayState, o: Obstacle, s: ShotState): ContactResul
     case 'blocker':
       return plain;
     default:
-      return unknownObstacle(o.kind);
+      return unknownObstacle(o);
   }
 }
 
@@ -2616,6 +2615,7 @@ function coilObstacles(play: PlayState, e: EnemyState, coil: CoilState, out: Obs
       out.push({
         id: `coil:${k}:${piece}`,
         kind: 'coil',
+        segment: k,
         x: p0.x + mid.nx * r,
         y: p0.y + mid.ny * r,
         base: base - 1,
@@ -3902,7 +3902,7 @@ export function previewShot(play: PlayState, cmd: ShotCommand): Preview {
         case 'blocker':
           return 'bounce';
         default:
-          return unknownObstacle(o.kind);
+          return unknownObstacle(o);
       }
     },
   };
@@ -3924,9 +3924,4 @@ export function drainLog(play: PlayState): PlayEvent[] {
   const out = play.log;
   play.log = [];
   return out;
-}
-
-/** For tests and the display: the ball's hit damage right now. */
-export function hitDamage(play: PlayState): number {
-  return play.stats.get('hitDamage');
 }
