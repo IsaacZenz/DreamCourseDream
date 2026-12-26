@@ -575,6 +575,10 @@ export class CourseScene extends Phaser.Scene {
     this.slamGfx = null;
     this.bossHud = null;
     this.bossKey = '';
+    // Found 2026-12-26: a food card left open at a restart was kept, so the next food never showed its card
+    // and the world waited for an answer forever. A success wheel still spinning was kept too.
+    this.foodCard = null;
+    this.wheels = [];
     this.spikeMarksShown = 0;
     this.sweepFlashUntil = 0;
     this.objectImgs = new Map();
