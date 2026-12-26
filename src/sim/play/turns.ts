@@ -197,15 +197,15 @@ function endTurn(play: PlayState): void {
 
 export interface Preview {
   readonly points: GuidePoint[];
-  /** The guide stopped at a thunder cloud. */
-  readonly cloud: boolean;
+  /** The guide stopped at a stationary Snatchwing. */
+  readonly snatcher: boolean;
 }
 
 /**
  * The aim guide for the current state: same physics, the obstacles that stand
  * still, no side effects. Moving things are left out (the guide cannot know
- * where they will be). It stops at a stationary thunder cloud, because the
- * direction after a zap is meant to be a surprise.
+ * where they will be). It stops at a stationary Snatchwing, because the
+ * direction it flings the ball is meant to be a surprise.
  */
 export function previewShot(play: PlayState, cmd: ShotCommand): Preview {
   const hit = play.stats.get('hitDamage');
@@ -234,14 +234,14 @@ export function previewShot(play: PlayState, cmd: ShotCommand): Preview {
     },
   };
   const pts = predictPath(play.course, play.tuning, play.ball, cmd, play.stats.get('guideLength'), world, scales(play));
-  const still = play.clouds.filter((c) => !c.path);
+  const still = play.snatchers.filter((c) => !c.path);
   for (let i = 1; i < pts.length; i++) {
     const p = pts[i]!;
     for (const c of still) {
       if (Math.abs(p.x - c.x) >= c.def.half || Math.abs(p.y - c.y) >= c.def.half) continue;
       const g = groundAt(play.course, p.x, p.y);
-      if (g && p.z < g.h + c.def.zapHeight) return { points: pts.slice(0, i + 1), cloud: true };
+      if (g && p.z < g.h + c.def.grabHeight) return { points: pts.slice(0, i + 1), snatcher: true };
     }
   }
-  return { points: pts, cloud: false };
+  return { points: pts, snatcher: false };
 }

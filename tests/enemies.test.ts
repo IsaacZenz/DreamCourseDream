@@ -684,25 +684,48 @@ describe('flag poles and secured stars (owner, 2026-11-14)', () => {
 
 // ---------------------------------------------------------------------------
 
-describe('thunder cloud (owner, 2026-11-14)', () => {
-  it('a rolling ball is zapped: 1 damage and thrown; once per cloud per shot', () => {
-    const p = play(field(12, 5, { objects: [{ id: 'thunder-cloud', at: [5, 3] }] }));
+describe('Snatchwing (owner, 2026-12-02; replaced the thunder cloud)', () => {
+  it('a rolling ball is grabbed: 1 damage, lifted, then flung; once per Snatchwing per shot', () => {
+    const p = play(field(12, 5, { objects: [{ id: 'snatchwing', at: [5, 3] }] }));
     p.ball = { ...p.ball, x: 1.5, y: 3.5 };
     const log = fire(p, shot({ power: 0.6 }));
-    expect(log.filter((e) => e.kind === 'zap')).toHaveLength(1);
-    expect(log.filter((e) => e.kind === 'damage' && e.cause === 'zap')).toHaveLength(1);
+    expect(log.filter((e) => e.kind === 'grab')).toHaveLength(1);
+    expect(log.filter((e) => e.kind === 'fling')).toHaveLength(1);
+    expect(log.filter((e) => e.kind === 'damage' && e.cause === 'grab')).toHaveLength(1);
+  });
+
+  it('lifts the ball up to its legs over the lift time, then throws it up and away', () => {
+    const p = play(field(12, 5, { objects: [{ id: 'snatchwing', at: [5, 3] }] }));
+    const def = p.snatchers[0]!.def;
+    p.ball = { ...p.ball, x: 1.5, y: 3.5 };
+    takeShot(p, shot({ power: 0.6 }));
+    let guard = 0;
+    while (p.shot && !p.shot.held && guard++ < 2000) tick(p);
+    expect(p.shot?.held).toBeTruthy();
+    const s = p.shot!;
+    let held = 0;
+    while (s.held && guard++ < 4000) {
+      tick(p);
+      held++;
+    }
+    // Held for the lift time, ending at the legs over the Snatchwing's tile, then flung with the upward speed.
+    expect(held + 1).toBe(Math.round(def.liftTime * 120)); // the grab step is the first step of the lift
+    expect(s.ball.x).toBeCloseTo(5.5, 1);
+    expect(s.ball.y).toBeCloseTo(3.5, 1);
+    expect(s.ball.vz).toBeGreaterThan(def.throwUp - 1);
+    expect(Math.hypot(s.ball.vx, s.ball.vy)).toBeCloseTo(def.throwSpeed, 0);
   });
 
   it('a ball high enough passes over safely', () => {
-    const p = play(field(14, 5, { objects: [{ id: 'thunder-cloud', at: [4, 3] }] }));
+    const p = play(field(14, 5, { objects: [{ id: 'snatchwing', at: [4, 3] }] }));
     p.ball = { ...p.ball, x: 1.5, y: 3.5 };
     const log = fire(p, shot({ type: 'lofted', power: 0.8 }));
-    expect(kinds(log)).not.toContain('zap');
+    expect(kinds(log)).not.toContain('grab');
   });
 
   it('the same seed throws the same way', () => {
     const run = () => {
-      const p = play(field(12, 5, { objects: [{ id: 'thunder-cloud', at: [5, 3] }] }), 'zap');
+      const p = play(field(12, 5, { objects: [{ id: 'snatchwing', at: [5, 3] }] }), 'grab');
       p.ball = { ...p.ball, x: 1.5, y: 3.5 };
       fire(p, shot({ power: 0.6 }));
       return [p.ball.x, p.ball.y];
@@ -710,22 +733,26 @@ describe('thunder cloud (owner, 2026-11-14)', () => {
     expect(run()).toEqual(run());
   });
 
-  it('immunity: just after spikes, the zap does no damage but still throws', () => {
-    const p = play(field(12, 5, { objects: [{ id: 'thunder-cloud', at: [4, 3] }] }, { '3,3': 'x1' }));
+  it('immunity: just after spikes, the grab does no damage but still flings', () => {
+    const p = play(field(12, 5, { objects: [{ id: 'snatchwing', at: [4, 3] }] }, { '3,3': 'x1' }));
     p.ball = { ...p.ball, x: 1.5, y: 3.5 };
     const log = fire(p, shot({ power: 0.6 }));
-    expect(log.filter((e) => e.kind === 'damage')).toHaveLength(1);
-    expect(kinds(log)).toContain('zap');
+    // Only the spikes hurt (on this small test field the fling may then also land it off the edge).
+    expect(log.filter((e) => e.kind === 'damage' && e.cause === 'spikes')).toHaveLength(1);
+    expect(log.filter((e) => e.kind === 'damage' && e.cause === 'grab')).toHaveLength(0);
+    expect(kinds(log)).toContain('grab');
+    expect(kinds(log)).toContain('fling');
   });
 
-  it('zaps a rolling Lunger: thrown, no damage', () => {
-    const p = play(field(12, 5, { objects: [{ id: 'pouncehopper', at: [2, 3] }, { id: 'thunder-cloud', at: [5, 3] }] }));
+  it('grabs a rolling Lunger: flung, no damage', () => {
+    const p = play(field(12, 5, { objects: [{ id: 'pouncehopper', at: [2, 3] }, { id: 'snatchwing', at: [5, 3] }] }));
     const e = p.enemies[0]!;
     e.activated = true;
     p.ball = { ...p.ball, x: 10.5, y: 3.5 };
     enemyTurnNow(p);
     const log = drainLog(p);
-    expect(log).toContainEqual({ kind: 'zap', target: e.uid });
+    expect(log).toContainEqual({ kind: 'grab', target: e.uid });
+    expect(log).toContainEqual({ kind: 'fling', target: e.uid });
     expect(e.health).toBe(2);
   });
 });
@@ -816,14 +843,14 @@ describe('abilities', () => {
     expect(top).toBeLessThan(1.3);
   });
 
-  it('Hop: clears a thunder cloud a rolling ball would hit', () => {
-    const p = withAbility('hop', field(14, 3, { objects: [{ id: 'thunder-cloud', at: [5, 2] }] }));
+  it('Hop: clears a Snatchwing a rolling ball would hit', () => {
+    const p = withAbility('hop', field(14, 3, { objects: [{ id: 'snatchwing', at: [5, 2] }] }));
     p.ball = { ...p.ball, x: 1.5, y: 2.5 };
     takeShot(p, shot({ power: 0.6 }));
     while (p.shot && p.shot.ball.x < 4.2) tick(p);
     tick(p, { ability: true });
     runShot(p);
-    expect(kinds(drainLog(p))).not.toContain('zap');
+    expect(kinds(drainLog(p))).not.toContain('grab');
   });
 
   it('Tornado: same seed gives the same weave; it does not fall while active, and falls if it ends over a drop', () => {

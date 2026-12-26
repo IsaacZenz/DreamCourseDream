@@ -144,10 +144,10 @@ describe('Static', () => {
     expect(log.filter((e) => e.kind === 'staticZap').length).toBe(2);
     expect(p.enemies.every((e) => e.defeated)).toBe(true);
   });
-  it('lets the ball pass under a thunder cloud', () => {
-    const p = createPlay(field(10, 3, [{ id: 'thunder-cloud', at: [4, 2] }]), T, { seed: 'st2', loadout: { ability: 'static' } });
+  it('lets the ball pass under a Snatchwing without being grabbed', () => {
+    const p = createPlay(field(10, 3, [{ id: 'snatchwing', at: [4, 2] }]), T, { seed: 'st2', loadout: { ability: 'static' } });
     const log = fire(p, shot({ power: 0.5 }), abilityAt(2));
-    expect(log.some((e) => e.kind === 'zap')).toBe(false);
+    expect(log.some((e) => e.kind === 'grab')).toBe(false);
   });
 });
 

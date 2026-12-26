@@ -100,7 +100,7 @@ export function newMotion(play: PlayState, s: ShotState): void {
   s.iceRoll = ballIceRoll(play);
   play.shot = s;
   play.motion++;
-  play.zapped = [];
+  play.grabbed = [];
 }
 
 /** A resting ball starts moving because something hit it (not a shot; costs nothing). */

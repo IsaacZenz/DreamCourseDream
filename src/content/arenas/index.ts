@@ -26,7 +26,7 @@ export const ARENA_LIST: readonly ArenaFile[] = [
   { id: 'sinkhole-bowl', name: 'Sinkhole Bowl', gimmick: 'The floor slopes down to the boss', data: sinkholeBowl },
   { id: 'ice-rink', name: 'Ice Rink', gimmick: 'Ice: only the sand stops you', data: iceRink },
   { id: 'the-moat', name: 'The Moat', gimmick: 'An island in a ring of water', data: theMoat },
-  { id: 'storm-steps', name: 'Storm Steps', gimmick: 'Terraces under drifting thunder clouds', data: stormSteps },
+  { id: 'storm-steps', name: 'Snatchwing Steps', gimmick: 'Terraces under drifting Snatchwings', data: stormSteps },
   // Milestone 8 (sheet section 9.3): the Brood Queen's arena. Springs throw the ball up onto her back.
   { id: 'queens-mound', name: "The Queen's Mound", gimmick: 'Springs round her mound: land on her back', data: queensMound },
   // Round 4 (owner, 2026-11-23): the centipede's arena, always the same. Its body is the wall.

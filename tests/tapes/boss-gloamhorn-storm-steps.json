@@ -1,14 +1,14 @@
 {
  "name": "boss-gloamhorn-storm-steps",
  "expected": {
-  "hash": "eda772ee1106c241",
+  "hash": "9c7b97a3390196c8",
   "result": {
    "status": "won",
    "shotsTaken": 30,
    "shotsLeft": 2,
-   "health": 5,
-   "stars": 9,
-   "clock": 12377
+   "health": 4,
+   "stars": 10,
+   "clock": 12414
   }
  },
  "tape": {
@@ -273,7 +273,7 @@
     }
    },
    {
-    "clock": 7695,
+    "clock": 7766,
     "cmd": {
      "angle": -0.9910258367869592,
      "power": 1,
@@ -283,7 +283,7 @@
     }
    },
    {
-    "clock": 8117,
+    "clock": 8188,
     "cmd": {
      "angle": 2.8225014611728336,
      "power": 0.8521730898681914,
@@ -293,90 +293,90 @@
     }
    },
    {
-    "clock": 8771,
+    "clock": 8901,
     "cmd": {
-     "angle": 0.08561037972617913,
-     "power": 0.4910895493158624,
+     "angle": -0.32559042577293107,
+     "power": 0.2842166053115829,
      "type": "ground",
      "topSpin": 0,
      "sideSpin": 0
     }
    },
    {
-    "clock": 9030,
+    "clock": 9088,
     "cmd": {
-     "angle": -0.23202462348533526,
-     "power": 0.34098540620041945,
-     "type": "ground",
-     "topSpin": 0,
-     "sideSpin": 0
-    }
-   },
-   {
-    "clock": 9480,
-    "cmd": {
-     "angle": -2.529328501057444,
-     "power": 0.8152482776690182,
+     "angle": -1.3664677545972423,
+     "power": 0.7421266712096335,
      "type": "lofted",
      "topSpin": 0,
      "sideSpin": 0
     }
    },
    {
-    "clock": 9781,
+    "clock": 9719,
     "cmd": {
-     "angle": 0.5443237360850468,
-     "power": 0.7316008692520053,
+     "angle": 2.1754716660585305,
+     "power": 0.7556349801068956,
+     "type": "lofted",
+     "topSpin": -1,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 9952,
+    "cmd": {
+     "angle": -0.7311174688263422,
+     "power": 0.7046790243432253,
      "type": "ground",
      "topSpin": 0,
      "sideSpin": 0
     }
    },
    {
-    "clock": 10432,
+    "clock": 10572,
     "cmd": {
-     "angle": -1.3235911047282725,
-     "power": 0.8399356713242686,
+     "angle": 2.004935705112872,
+     "power": 0.8257760299426136,
+     "type": "lofted",
+     "topSpin": -1,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 10825,
+    "cmd": {
+     "angle": 5.497787143782138,
+     "power": 0.6,
+     "type": "ground",
+     "topSpin": 0,
+     "sideSpin": 0
+    }
+   },
+   {
+    "clock": 11390,
+    "cmd": {
+     "angle": 1.737834580945516,
+     "power": 0.8697996508668768,
      "type": "lofted",
      "topSpin": 0,
      "sideSpin": 0
     }
    },
    {
-    "clock": 10816,
+    "clock": 12044,
     "cmd": {
-     "angle": -1.648121323254934,
-     "power": 0.477787748791302,
+     "angle": 3.9269908169872414,
+     "power": 0.35,
      "type": "ground",
      "topSpin": 0,
      "sideSpin": 0
     }
    },
    {
-    "clock": 11312,
+    "clock": 12322,
     "cmd": {
-     "angle": 1.1330846621011108,
-     "power": 0.4910895493158624,
-     "type": "ground",
-     "topSpin": 0,
-     "sideSpin": 0
-    }
-   },
-   {
-    "clock": 11988,
-    "cmd": {
-     "angle": -2.6719081164812986,
-     "power": 0.4231047639546316,
-     "type": "ground",
-     "topSpin": 0,
-     "sideSpin": 0
-    }
-   },
-   {
-    "clock": 12262,
-    "cmd": {
-     "angle": -1.8824530638745378,
-     "power": 0.5699709776201733,
+     "angle": -1.5489651703438125,
+     "power": 0.5584136577463396,
      "type": "ground",
      "topSpin": 0,
      "sideSpin": 0

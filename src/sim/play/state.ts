@@ -11,7 +11,6 @@ import type { CourseMod } from '../../content/modifiers.ts';
 import {
   type BlockerDef,
   type BreakableDef,
-  type CloudDef,
   type DrawbridgeDef,
   type Element,
   type EnemyDef,
@@ -21,6 +20,7 @@ import {
   type ObjectShape,
   type PickupDef,
   type Side,
+  type SnatcherDef,
   type SwitchDef,
 } from '../../content/objects.ts';
 import { BOSS_TIER } from '../../content/rules.ts';
@@ -41,7 +41,7 @@ export interface StatusState {
   turnsLeft: number;
 }
 
-/** A route walked there and back (patrollers, sliding blocks, drifting clouds). */
+/** A route walked there and back (patrollers, sliding blocks, drifting Snatchwings). */
 export interface PathRun {
   /** Points in grid coordinates (tile centres). */
   readonly pts: readonly { x: number; y: number }[];
@@ -74,7 +74,7 @@ export interface EnemyState {
   /** Rolling (Lunger, Mole): its own physics while it moves. */
   body: ShotState | null;
   bodySpiked: boolean;
-  bodyZapped: string[];
+  bodyGrabbed: string[];
   /** Patroller route and how far along it (there and back) it has gone. */
   path: PathRun | null;
   pathDist: number;
@@ -260,9 +260,9 @@ export interface BreakableState {
   lastHitClock: number;
 }
 
-export interface CloudState {
+export interface SnatcherState {
   readonly uid: string;
-  readonly def: CloudDef;
+  readonly def: SnatcherDef;
   x: number;
   y: number;
   readonly path: PathRun | null;
@@ -309,7 +309,7 @@ export type PlayEvent =
   | { kind: 'shotOrb' }
   | { kind: 'hit'; enemy: string; damage: number; blocked: boolean }
   | { kind: 'defeat'; enemy: string; stars: number }
-  | { kind: 'damage'; amount: number; cause: 'spikes' | 'sunk' | 'out' | 'enemy' | 'seed' | 'zap' | 'slam' | 'burn' | 'blast' | 'charge' | 'bite' | 'ring' | 'quill' | 'sweep' | 'burst' }
+  | { kind: 'damage'; amount: number; cause: 'spikes' | 'sunk' | 'out' | 'enemy' | 'seed' | 'grab' | 'slam' | 'burn' | 'blast' | 'charge' | 'bite' | 'ring' | 'quill' | 'sweep' | 'burst' }
   | { kind: 'exitOpen' }
   | { kind: 'recover' }
   | { kind: 'enemyTurn' }
@@ -332,7 +332,9 @@ export type PlayEvent =
   | { kind: 'abilityUsed'; ability: string }
   | { kind: 'crateHit'; uid: string }
   | { kind: 'break'; uid: string; wild: boolean }
-  | { kind: 'zap'; target: string }
+  /** A Snatchwing grabbed the ball or a rolling enemy; `fling`: it let go and threw it. */
+  | { kind: 'grab'; target: string }
+  | { kind: 'fling'; target: string }
   | { kind: 'knocked' }
   /** The ball came to rest in water and stays there (owner, 2026-11-15). */
   | { kind: 'underwater' }
@@ -483,7 +485,7 @@ export interface PlayState {
   /** Links whose switch has been pressed this course ("a" -> true). */
   readonly linksOn: Record<string, boolean>;
   readonly breakables: BreakableState[];
-  readonly clouds: CloudState[];
+  readonly snatchers: SnatcherState[];
   readonly flags: FlagState[];
   seeds: SeedState[];
   /** Milestone 8: Explosive blasts waiting for their fuse. */
@@ -556,8 +558,8 @@ export interface PlayState {
   readonly enemyModifiers: readonly Modifier[];
   /** Minions summoned so far (for their ids). */
   summoned: number;
-  /** Clouds that already zapped the ball in this motion. */
-  zapped: string[];
+  /** Snatchwings that already grabbed the ball in this motion. */
+  grabbed: string[];
   /** Ball and rolling things touching right now, so each meeting counts once. */
   touching: string[];
   /** Enemy turns still to run, the one running, its actions left, and the wait before the next action. */

@@ -16,7 +16,7 @@ export {
   type SwitchState,
   type DrawbridgeState,
   type BreakableState,
-  type CloudState,
+  type SnatcherState,
   type FlagState,
   type SeedState,
   type SteerState,

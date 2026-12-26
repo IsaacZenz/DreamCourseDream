@@ -86,7 +86,7 @@ export function newEnemy(play: PlayState, opts: PlayOptions, def: EnemyDef, o: C
     insideInner: false,
     body: null,
     bodySpiked: false,
-    bodyZapped: [],
+    bodyGrabbed: [],
     path,
     pathDist: path ? o.phase * path.total * 2 : 0,
     vx: 0,
@@ -353,7 +353,7 @@ export function launchEnemy(play: PlayState, e: EnemyState, vx: number, vy: numb
   e.body.frozen = play.frozen;
   e.launchedAt = play.clock;
   e.bodySpiked = false;
-  e.bodyZapped = [];
+  e.bodyGrabbed = [];
   play.world.obstacles = obstaclesOf(play);
 }
 
