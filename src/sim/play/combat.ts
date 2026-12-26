@@ -12,9 +12,11 @@ import { STATUSES } from '../../content/statuses.ts';
 import { type ContactResult, type Obstacle, type ShotState, startBody } from '../ball.ts';
 import type { Course } from '../course.ts';
 import { computeHit, wedgeOf } from '../damage.ts';
+import { behaviourOf } from './behaviours.ts';
 import { coilObstacles, coilSoft, hitQuill, scab } from './bosses/coil.ts';
+import { gimmickOf, type HitPart } from './bosses/gimmicks.ts';
 import { bossDefeated, bossDefOf, bossPhaseCheck } from './bosses/index.ts';
-import { launchEnemy, puff, respond, rollSpeedFor, traitsOnDefeat } from './enemies.ts';
+import { launchEnemy, respond, rollSpeedFor, traitsOnDefeat } from './enemies.ts';
 import { addStars, dropPickup, gearFx, gearFxItems, gearWith, giveAbility, shieldsLeft, successRoll, unequipItem } from './gear.ts';
 import {
   type BreakableState,
@@ -25,7 +27,6 @@ import {
   hidden,
   type PlayEvent,
   type PlayState,
-  shellIsOpen,
   standing,
   steps,
 } from './state.ts';
@@ -80,8 +81,8 @@ export function obstaclesOf(play: PlayState): Obstacle[] {
   for (const e of play.enemies) {
     if (!standing(e)) continue;
     const knock = e.def.behaviour.kind === 'patrol' ? e.def.behaviour.knock : 0;
-    const gim = e.def.behaviour.kind === 'boss' ? BOSSES.get(e.def.behaviour.boss)?.gimmick : null;
-    const bounce = gim?.kind === 'shell' && !shellIsOpen(play, e) ? gim.closedBounce : e.def.bounce;
+    const gim = gimmickOf(e);
+    const bounce = gim?.rules.bounce?.(play, e, gim.boss) ?? e.def.bounce;
     out.push({ id: e.uid, kind: 'enemy', x: e.x, y: e.y, base: e.z, height: e.def.height, shape: e.def.shape, bounce, vx: e.vx, vy: e.vy, knock });
   }
   // The body stays as the wall after it is beaten, so the ball cannot roll off the edge.
@@ -256,7 +257,7 @@ function hitStats(play: PlayState, s: ShotState): { base: number; element: Abili
 }
 
 /** The ball hits an enemy (FEATURES.md section 2). Returns what the ball does next. */
-export function hitEnemy(play: PlayState, e: EnemyState, s: ShotState, part?: 'weak' | 'armour' | 'head'): ContactResult {
+export function hitEnemy(play: PlayState, e: EnemyState, s: ShotState, part?: HitPart): ContactResult {
   if (e.defeated) return part ? 'bounce' : 'pass';
   // Owner, 2026-11-14: the ball only damages an enemy during the player's own action (a shot).
   // A ball that was knocked while standing still does no damage and sets off no hit trigger.
@@ -269,9 +270,8 @@ export function hitEnemy(play: PlayState, e: EnemyState, s: ShotState, part?: 'w
   }
   // Milestone 7: a boss takes only so many hits per shot.
   const bossDef = e.def.behaviour.kind === 'boss' ? BOSSES.get(e.def.behaviour.boss) : undefined;
-  // Gloamhorn (Milestone 8): its closed shell blocks every hit.
-  const gim = bossDef?.gimmick ?? null;
-  if (counted && gim?.kind === 'shell' && play.shotNumber > e.shellOpenShot) {
+  const gim = gimmickOf(e);
+  if (counted && gim?.rules.blocksHit?.(play, e)) {
     counted = false;
     e.lastHitClock = play.clock;
     play.log.push({ kind: 'hit', enemy: e.uid, damage: 0, blocked: true });
@@ -281,12 +281,11 @@ export function hitEnemy(play: PlayState, e: EnemyState, s: ShotState, part?: 'w
       e.hitShot = play.shotNumber;
       e.hitsInShot = 0;
     }
-    const limit = gim?.kind === 'shell' ? gim.openHits : bossDef.hitsPerShot;
+    const limit = gim?.rules.hitsPerShot?.(gim.boss) ?? bossDef.hitsPerShot;
     if (e.hitsInShot >= limit) counted = false;
     else e.hitsInShot++;
   }
-  // The Brood Queen (Milestone 8): her sides bite a ball that runs into them.
-  if (gim?.kind === 'crown' && s.ball.grounded && !e.defeated) damageBall(play, gim.biteDamage, 'bite', e);
+  gim?.rules.onHit?.(play, e, s, gim.boss);
   if (counted) {
     e.lastHitClock = play.clock;
     const { base: plain, element } = hitStats(play, s);
@@ -304,8 +303,7 @@ export function hitEnemy(play: PlayState, e: EnemyState, s: ShotState, part?: 'w
       { weakTo: e.weakTo, resists: e.resists, weakSpots: e.weakSpots, guardedSides: e.guardedSides, shieldUp: e.shield && e.shieldMotion !== play.motion },
     );
     if (res.shieldUsed) e.shieldMotion = play.motion;
-    // Stinkpuff (Milestone 8): hit, it puffs at once, unless the ball came down on its back.
-    if (e.def.behaviour.kind === 'pulse' && s.ball.grounded) puff(play, e, e.def.behaviour.hitRadius);
+    behaviourOf(e).onHit?.(play, e, s);
     // Echo Shell: the first hit each shot counts twice.
     // Owner, 2026-11-17: one success roll, on the first hit each shot.
     let echo = false;
@@ -315,8 +313,7 @@ export function hitEnemy(play: PlayState, e: EnemyState, s: ShotState, part?: 'w
       if (echo) play.log.push({ kind: 'echo' });
     }
     let damage = res.damage * (echo ? 2 : 1);
-    // Round 4: the centipede's head is its weak spot: a hit on it does double.
-    if (part === 'head' && bossDef?.gimmick?.kind === 'coil') damage *= bossDef.gimmick.head.damageMul;
+    damage *= gim?.rules.damageMul?.(gim.boss, part) ?? 1;
     // Chilled (Milestone 8): the next hit that does damage does double, and ends the chill.
     const chill = damage > 0 ? e.statuses.find((st) => STATUSES.get(st.id)?.nextHitDouble) : undefined;
     if (chill) {
@@ -347,7 +344,7 @@ export function hitEnemy(play: PlayState, e: EnemyState, s: ShotState, part?: 'w
   }
   if (e.def.contact === 'survives') {
     damageBall(play, e.stats.get('attackDamage'), 'enemy', e);
-    return e.def.behaviour.kind === 'patrol' ? 'knock' : 'bounce';
+    return behaviourOf(e).survivedContact ?? 'bounce';
   }
   // Trapjaw (Milestone 8): its front bites a ball that runs into it, unless the ball comes down from above.
   if (e.def.contact === 'front' && s.ball.grounded && wedgeOf(s.ball.x, s.ball.y, e.x, e.y, e.fx, e.fy) === 'front') damageBall(play, e.stats.get('attackDamage'), 'bite', e);

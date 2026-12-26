@@ -12,8 +12,8 @@ import { surfacePhysics, type Tuning } from '../../content/tuning.ts';
 import { type BallState, DT, groundAt, type ShotState, type ShotWorld, startBody, stepShot, surfaceOf } from '../ball.ts';
 import { type CourseObject, enemyStarValue, tileAt } from '../course.ts';
 import { StatSheet } from '../stats.ts';
-import { newCoil } from './bosses/coil.ts';
-import { bossAction, bossDefOf } from './bosses/index.ts';
+import { behaviourOf } from './behaviours.ts';
+import { gimmickOf } from './bosses/gimmicks.ts';
 import { breakIt, damageBall, defeat, ensureBallMoving, hitEnemy, hurtEnemy, obstaclesOf } from './combat.ts';
 import { dropPickup } from './gear.ts';
 import {
@@ -37,7 +37,6 @@ import {
   steps,
   tileKeyOf,
 } from './state.ts';
-import { applyBallStatus, cannotMove } from './statuses.ts';
 
 // ---------------------------------------------------------------------------
 // Gear (Milestone 6)
@@ -122,8 +121,8 @@ export function newEnemy(play: PlayState, opts: PlayOptions, def: EnemyDef, o: C
     ringMark: null,
     coil: null,
   };
-  const coilDef = boss ? BOSSES.get((def.behaviour as { boss: string }).boss) : undefined;
-  if (coilDef?.gimmick?.kind === 'coil') e.coil = newCoil(play, coilDef, coilDef.gimmick);
+  const gim = gimmickOf(e);
+  gim?.rules.create?.(play, e, gim.boss);
   setElement(e, x.element ?? def.element);
   if (x.spot) {
     const sp = SPOTS[x.spot];
@@ -246,7 +245,7 @@ export function stepBlasts(play: PlayState): void {
 
 /** A sentinel that something woke (a blast): it starts acting on enemy turns, as if hit, without acting at once. */
 function wake(play: PlayState, e: EnemyState): void {
-  if (e.defeated || e.activated || e.def.triggers.hit === 'none' || !actsOnTurns(e)) return;
+  if (e.defeated || e.activated || e.def.triggers.hit === 'none' || !behaviourOf(e).actsOnTurns) return;
   e.activated = true;
   play.log.push({ kind: 'activated', enemy: e.uid });
 }
@@ -259,77 +258,15 @@ export function respond(play: PlayState, e: EnemyState, trigger: 'hit' | 'rest' 
   if (r === 'none' || e.defeated) return;
   play.log.push({ kind: 'trigger', enemy: e.uid, trigger });
   if (r === 'immediate') act(play, e);
-  if ((r === 'activated' || r === 'immediate') && actsOnTurns(e) && !e.activated) {
+  if ((r === 'activated' || r === 'immediate') && behaviourOf(e).actsOnTurns && !e.activated) {
     e.activated = true;
     play.log.push({ kind: 'activated', enemy: e.uid });
   }
 }
 
-/** Behaviours that take actions on enemy turns once activated. */
-function actsOnTurns(e: EnemyState): boolean {
-  const k = e.def.behaviour.kind;
-  return k === 'lob' || k === 'launch' || k === 'boss' || k === 'face' || k === 'pulse';
-}
-
 /** One action: on an enemy turn, or as an immediate response mid-shot. */
 export function act(play: PlayState, e: EnemyState): void {
-  const bh = e.def.behaviour;
-  if (bh.kind === 'lob') {
-    if (e.lobTarget) fireSeed(play, e, e.lobTarget);
-    const b = ballNow(play);
-    if (Math.hypot(b.x - e.x, b.y - e.y) <= bh.range) {
-      e.lobTarget = { x: b.x, y: b.y };
-      play.log.push({ kind: 'lobMark', enemy: e.uid, x: b.x, y: b.y });
-    } else e.lobTarget = null;
-  } else if (bh.kind === 'launch') {
-    if (cannotMove(e)) {
-      play.log.push({ kind: 'skip', enemy: e.uid });
-      return;
-    }
-    const b = ballNow(play);
-    const dx = b.x - e.x;
-    const dy = b.y - e.y;
-    const d = Math.hypot(dx, dy);
-    if (d < 1e-6) return;
-    const speed = Math.min(bh.maxSpeed, rollSpeedFor(play.tuning, d));
-    e.fx = dx / d;
-    e.fy = dy / d;
-    launchEnemy(play, e, (dx / d) * speed, (dy / d) * speed);
-    play.log.push({ kind: 'launch', enemy: e.uid });
-  } else if (bh.kind === 'face') {
-    // Trapjaw: turns to face the ball (not while chilled).
-    if (cannotMove(e)) return;
-    const b = ballNow(play);
-    const d = Math.hypot(b.x - e.x, b.y - e.y);
-    if (d < 1e-6) return;
-    e.fx = (b.x - e.x) / d;
-    e.fy = (b.y - e.y) / d;
-    play.log.push({ kind: 'turn', enemy: e.uid });
-  } else if (bh.kind === 'pulse') {
-    // Stinkpuff: puff the ring marked last turn, then mark the next one.
-    if (e.slamMark) puff(play, e, e.slamMark.r);
-    e.slamMark = { x: e.x, y: e.y, r: bh.radius };
-    play.log.push({ kind: 'puffMark', enemy: e.uid, x: e.x, y: e.y, r: bh.radius });
-  } else if (bh.kind === 'boss') {
-    bossAction(play, e);
-  } else if (bh.kind === 'burrow') {
-    // Owner, 2026-11-14: it waits a moment (the hill rumbles), then shoots up out of the ground.
-    if (!e.burrowed || e.popAt !== null || cannotMove(e)) return;
-    e.popAt = play.clock + steps(e.traits.includes('swift') ? TRAIT_RULES.swiftPopDelay : bh.delay);
-    play.log.push({ kind: 'rumble', enemy: e.uid });
-  }
-}
-
-/** A Stinkpuff puffs: a ball on the ground within `r` gets its status (no damage). */
-export function puff(play: PlayState, e: EnemyState, r: number): void {
-  const bh = e.def.behaviour;
-  if (bh.kind !== 'pulse') return;
-  e.slamMark = null;
-  const b = ballNow(play);
-  const g = groundAt(play.course, b.x, b.y);
-  const hit = !!g && b.z <= g.h + 0.3 && Math.hypot(b.x - e.x, b.y - e.y) <= r;
-  play.log.push({ kind: 'puff', enemy: e.uid, x: e.x, y: e.y, r, hit });
-  if (hit) applyBallStatus(play, bh.status);
+  behaviourOf(e).act?.(play, e);
 }
 
 /** Moles whose wait is over shoot out of the ground: up in the air and off in a random direction. */
@@ -412,12 +349,6 @@ export function lobSpeedFor(t: Tuning, d: number, angleDeg: number, h: number): 
   return hi;
 }
 
-function fireSeed(play: PlayState, e: EnemyState, target: { x: number; y: number }): void {
-  const bh = e.def.behaviour;
-  if (bh.kind !== 'lob') return;
-  launchSeed(play, e, target, bh.loftAngle, bh.seedRadius);
-}
-
 /** Lob a seed (or a boss's glob) at a spot: it has ball physics and hurts the ball it hits. */
 export function launchSeed(play: PlayState, e: EnemyState, target: { x: number; y: number }, loftAngle: number, seedRadius: number): void {
   const bh = { loftAngle, seedRadius };
@@ -462,12 +393,7 @@ export function stepBodies(play: PlayState): void {
     if (body.outcome || body.step >= maxSteps || (ch && body.step >= steps(ch.maxSeconds))) {
       e.body = null;
       e.z = heightAt(play.course, e.x, e.y);
-      // Gloamhorn: after a charge its shell opens for the player's next shot.
-      const g = bossDefOf(play, e)?.gimmick;
-      if (g?.kind === 'shell' && e.def.behaviour.kind === 'boss') {
-        e.shellOpenShot = play.shotNumber + 1;
-        play.log.push({ kind: 'shellOpen', enemy: e.uid });
-      }
+      gimmickOf(e)?.rules.onRollEnd?.(play, e);
       if (body.outcome === 'out' || body.outcome === 'sunk') {
         // Should not happen with walls at drops and water, but never leave an enemy off the course.
         const g = groundAt(play.course, e.x, e.y);
